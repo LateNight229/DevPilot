@@ -1,0 +1,37 @@
+{
+  "record_type": "approved_design_overlay",
+  "revision": "v1.0-d2-freeze-2026-12-08",
+  "date": "2026-12-08",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "owner": "Phạm Quốc Tiến",
+  "owner_message_excerpt": [
+    "Tôi duyệt freeze bản thiết kế vừa trình.",
+    "Tôi chốt D2-01 theo phương án cho phép khởi công kỹ thuật khi lịch và capacity còn Unknown."
+  ],
+  "scope": "v1.0 M0–M6 / T001–T078; v1.1 chỉ review tương thích",
+  "base_commit": "6f333d963c0674cb1c9cbfe569680d23059205f8",
+  "snapshot_inventory": {
+    "path": "docs/review/DESIGN_SHA256.json",
+    "sha256": "e4a3c7450ed1fee0c1569960dbb2015a09c6ceacb7b4ac5e6f848146a502104f",
+    "verified_files": 93,
+    "total_files": 93
+  },
+  "prior_decision_record": {
+    "path": "docs/review/D2_OWNER_DISPOSITIONS_2026-12-08.json",
+    "sha256": "cafd5b2ab83d001d58afbdf4902fc227692b29fe09363b21cc6f64c53796574b"
+  },
+  "approved_overrides": {
+    "CR-C01": "INTEGRATION_SPEC §8/§20.1 và quy tắc đã duyệt trong prior_decision_record giải nghĩa các ví dụ split trong PRD và Architecture. Split là input import qua preview; SQLite standalone giữ technical authority.",
+    "CR-C02": "INTEGRATION_SPEC §9.2/§20.1 và schema V1 chuẩn hóa các ví dụ report cũ. status_proposal, UUID task_id, task_code hiển thị; Done chỉ tạo ứng viên InReview.",
+    "K-D01": "Áp dụng quyền ledger/app và cutover M4 theo prior_decision_record.",
+    "D2-01": "Cho phép khởi công kỹ thuật khi lịch và capacity Unknown. Giữ hai giá trị Unknown cho đến khi có dữ liệu lập baseline; không đặt ngày, capacity hay baseline giả.",
+    "D2-02": "M3 mặc định yêu cầu G-M2 Accepted. Mọi ngoại lệ cần Owner duyệt riêng phạm vi và bằng chứng technical gate.",
+    "D2-03": "Standalone giữ luồng context/checkpoint thủ công. Packet JSON V1 yêu cầu UUID repo thật; T044/T045 kiểm chứng. Mapping AW theo CR-C07."
+  },
+  "evidence_limits": [
+    "Owner freeze bản được trình. Các phép kiểm hash và traceability là kiểm tra tài liệu tham chiếu.",
+    "D2 trước freeze đối chiếu theo lát cắt; không có tuyên bố kiểm đủ từng oracle, từng điều khoản hay có bằng chứng nghiệm thu app. Các kiểm tra còn thiếu theo AC được theo dõi tại task/milestone liên quan.",
+    "Các tài liệu gốc và references giữ nguyên byte; áp dụng overlay đã duyệt tại các phần nêu trên."
+  ],
+  "design_gate": "Accepted"
+}

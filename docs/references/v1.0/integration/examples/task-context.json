@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "context_id": "00000000-0000-4000-8000-000000000009",
+  "project_id": "00000000-0000-4000-8000-000000000002",
+  "repository_id": "00000000-0000-4000-8000-000000000008",
+  "task_id": "00000000-0000-4000-8000-000000000005",
+  "task_code": "T010",
+  "base_revision": 3,
+  "base_manifest_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "generated_at": "2026-12-07T14:00:00Z",
+  "task_title": "Verify migration",
+  "goal": "Reproducible schema",
+  "scope": "Migration test only",
+  "input_spec": "Empty test database",
+  "output_spec": "Test results",
+  "next_action": "Run migration tests",
+  "criteria": [
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "revision": 0,
+      "description": "Migration test passes"
+    }
+  ],
+  "dependencies": [],
+  "confirmed_checkpoint": null,
+  "source_refs": []
+}

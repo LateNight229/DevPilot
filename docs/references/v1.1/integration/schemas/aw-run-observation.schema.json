@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://projectos.example/contracts/aw/v1/aw-run-observation.schema.json",
+  "title": "aw-run-observation",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "run_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "source": {
+      "enum": [
+        "Provider",
+        "ProcessSupervisor",
+        "Reconciler"
+      ]
+    },
+    "event_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "kind": {
+      "enum": [
+        "SessionObserved",
+        "RunningObserved",
+        "PermissionRequested",
+        "StopRequested",
+        "TerminalObserved",
+        "StreamLost",
+        "Diagnostic"
+      ]
+    },
+    "provider_session_ref": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "provider_turn_ref": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "provider_seq": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "provider_at": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "terminal_outcome": {
+      "anyOf": [
+        {
+          "enum": [
+            "Succeeded",
+            "Failed",
+            "Cancelled",
+            "Interrupted"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    }
+  },
+  "required": [
+    "schema_version",
+    "run_id",
+    "source",
+    "event_key",
+    "kind",
+    "provider_session_ref",
+    "provider_turn_ref",
+    "provider_seq",
+    "provider_at",
+    "observed_at",
+    "terminal_outcome",
+    "summary"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "TerminalObserved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "terminal_outcome": {
+            "enum": [
+              "Succeeded",
+              "Failed",
+              "Cancelled",
+              "Interrupted"
+            ]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "terminal_outcome": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "SessionObserved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "provider_session_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        }
+      }
+    }
+  ]
+}

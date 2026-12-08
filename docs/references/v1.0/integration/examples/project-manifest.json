@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "manifest_id": "00000000-0000-4000-8000-000000000001",
+  "manifest_revision": 0,
+  "previous_sha256": null,
+  "project": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "code": "DEMO",
+    "name": "Demo project",
+    "description": null
+  },
+  "timezone": "Asia/Ho_Chi_Minh",
+  "goals": [
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "title": "Web demo",
+      "description": null
+    }
+  ],
+  "milestones": [
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "code": "M1",
+      "title": "Web demo",
+      "goal_id": "00000000-0000-4000-8000-000000000003",
+      "deliverable": "Demo build",
+      "start_date": "2026-12-07",
+      "due_date": "2026-12-15",
+      "weight_mode": "EffortMinutes",
+      "rollup_weight": null,
+      "required": true,
+      "criteria": [
+        {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "revision": 0,
+          "description": "Demo opens"
+        }
+      ]
+    }
+  ],
+  "phases": [],
+  "tasks": [
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "code": "T010",
+      "title": "Verify migration",
+      "milestone_id": "00000000-0000-4000-8000-000000000004",
+      "phase_id": null,
+      "parent_task_id": null,
+      "is_container": false,
+      "goal": "Reproducible schema",
+      "scope": "Migration test only",
+      "input_spec": "Empty test database",
+      "output_spec": "Test results",
+      "next_action": "Run migration tests",
+      "estimate_minutes": 60,
+      "weight": 60,
+      "planned_completion_date": "2026-12-08",
+      "required": true,
+      "dependency_reviewed": true,
+      "criteria": [
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "revision": 0,
+          "description": "Migration test passes"
+        }
+      ]
+    }
+  ],
+  "dependencies": []
+}

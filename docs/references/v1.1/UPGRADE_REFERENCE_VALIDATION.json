@@ -1,0 +1,103 @@
+{
+  "scope": "Archive parity and synthetic file-based SQLite reference checks only; all actual application AW-UP tests NOT_RUN",
+  "sqlite_version": "3.46.1",
+  "passed": 19,
+  "total": 19,
+  "tests": [
+    {
+      "id": "AW-UP-REF-01",
+      "name": "ZIP CRC PROJECT_OS_DESIGN_V1.zip",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-02",
+      "name": "ZIP CRC PROJECT_OS_SHARED_DESIGN.zip",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-03",
+      "name": "ZIP CRC PROJECT_OS_V1_1_ERD_PACK.zip",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-04",
+      "name": "ZIP CRC PROJECT_OS_V1_1_INTEGRATION_PACK.zip",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-05",
+      "name": "Ten original Core docs byte-identical",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-06",
+      "name": "Three shared docs byte-identical",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-07",
+      "name": "Healthy populated 70-table Core fixture in WAL",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-08",
+      "name": "SQLite backup captures committed WAL data",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-09",
+      "name": "Additive schema 70 + 41 tables",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-10",
+      "name": "All original schema objects and rows preserved",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-11",
+      "name": "Fixture progress arithmetic 120/360 unchanged",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-12",
+      "name": "Pending sync and cursor/tombstone preserved",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-13",
+      "name": "No AW runtime authority or execution rows seeded",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-14",
+      "name": "Migrated DB integrity and FK",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-15",
+      "name": "Reopen persisted migrated DB without data changes",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-16",
+      "name": "Reference migration rerun rejected without data change",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-17",
+      "name": "Injected mid-DDL error rolls back earlier marker",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-18",
+      "name": "Pre-upgrade backup restores original schema and all rows",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-UP-REF-19",
+      "name": "Original backup still intact after successful and failed migration",
+      "status": "PASS"
+    }
+  ]
+}

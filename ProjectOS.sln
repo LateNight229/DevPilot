@@ -1,0 +1,62 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectOS.Application", "src\ProjectOS.Application\ProjectOS.Application.csproj", "{4D0311B0-FB7B-46D0-90DE-BB7C7EA8338F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectOS.Domain", "src\ProjectOS.Domain\ProjectOS.Domain.csproj", "{076D379D-64D9-4803-A350-40EB5EC0EA87}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectOS.Contracts", "src\ProjectOS.Contracts\ProjectOS.Contracts.csproj", "{4F3D8DCD-5721-4A76-9AB8-3E1FB9D399DC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectOS.Desktop", "src\ProjectOS.Desktop\ProjectOS.Desktop.csproj", "{6D2B8480-BA3A-4FC5-A375-07339899B24C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectOS.Infrastructure", "src\ProjectOS.Infrastructure\ProjectOS.Infrastructure.csproj", "{B26517C7-D413-4BD7-BAB1-F79A2E43817A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectOS.Persistence", "src\ProjectOS.Persistence\ProjectOS.Persistence.csproj", "{D376AB66-2F6B-4142-93D7-21A9F43CEB23}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{4D0311B0-FB7B-46D0-90DE-BB7C7EA8338F}.Debug|x64.ActiveCfg = Debug|x64
+		{4D0311B0-FB7B-46D0-90DE-BB7C7EA8338F}.Debug|x64.Build.0 = Debug|x64
+		{4D0311B0-FB7B-46D0-90DE-BB7C7EA8338F}.Release|x64.ActiveCfg = Release|x64
+		{4D0311B0-FB7B-46D0-90DE-BB7C7EA8338F}.Release|x64.Build.0 = Release|x64
+		{076D379D-64D9-4803-A350-40EB5EC0EA87}.Debug|x64.ActiveCfg = Debug|x64
+		{076D379D-64D9-4803-A350-40EB5EC0EA87}.Debug|x64.Build.0 = Debug|x64
+		{076D379D-64D9-4803-A350-40EB5EC0EA87}.Release|x64.ActiveCfg = Release|x64
+		{076D379D-64D9-4803-A350-40EB5EC0EA87}.Release|x64.Build.0 = Release|x64
+		{4F3D8DCD-5721-4A76-9AB8-3E1FB9D399DC}.Debug|x64.ActiveCfg = Debug|x64
+		{4F3D8DCD-5721-4A76-9AB8-3E1FB9D399DC}.Debug|x64.Build.0 = Debug|x64
+		{4F3D8DCD-5721-4A76-9AB8-3E1FB9D399DC}.Release|x64.ActiveCfg = Release|x64
+		{4F3D8DCD-5721-4A76-9AB8-3E1FB9D399DC}.Release|x64.Build.0 = Release|x64
+		{6D2B8480-BA3A-4FC5-A375-07339899B24C}.Debug|x64.ActiveCfg = Debug|x64
+		{6D2B8480-BA3A-4FC5-A375-07339899B24C}.Debug|x64.Build.0 = Debug|x64
+		{6D2B8480-BA3A-4FC5-A375-07339899B24C}.Release|x64.ActiveCfg = Release|x64
+		{6D2B8480-BA3A-4FC5-A375-07339899B24C}.Release|x64.Build.0 = Release|x64
+		{B26517C7-D413-4BD7-BAB1-F79A2E43817A}.Debug|x64.ActiveCfg = Debug|x64
+		{B26517C7-D413-4BD7-BAB1-F79A2E43817A}.Debug|x64.Build.0 = Debug|x64
+		{B26517C7-D413-4BD7-BAB1-F79A2E43817A}.Release|x64.ActiveCfg = Release|x64
+		{B26517C7-D413-4BD7-BAB1-F79A2E43817A}.Release|x64.Build.0 = Release|x64
+		{D376AB66-2F6B-4142-93D7-21A9F43CEB23}.Debug|x64.ActiveCfg = Debug|x64
+		{D376AB66-2F6B-4142-93D7-21A9F43CEB23}.Debug|x64.Build.0 = Debug|x64
+		{D376AB66-2F6B-4142-93D7-21A9F43CEB23}.Release|x64.ActiveCfg = Release|x64
+		{D376AB66-2F6B-4142-93D7-21A9F43CEB23}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{4D0311B0-FB7B-46D0-90DE-BB7C7EA8338F} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{076D379D-64D9-4803-A350-40EB5EC0EA87} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{4F3D8DCD-5721-4A76-9AB8-3E1FB9D399DC} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{6D2B8480-BA3A-4FC5-A375-07339899B24C} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{B26517C7-D413-4BD7-BAB1-F79A2E43817A} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{D376AB66-2F6B-4142-93D7-21A9F43CEB23} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+	EndGlobalSection
+EndGlobal

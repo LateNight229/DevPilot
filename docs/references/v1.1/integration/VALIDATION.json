@@ -1,0 +1,422 @@
+{
+  "scope": "Offline schema, strict parser and selected reference semantic checks; no live provider, OS isolation, JCS, C# or database tests",
+  "total": 83,
+  "passed": 83,
+  "results": [
+    {
+      "id": "AW-REF-001",
+      "name": "aw-approval-preview schema and positive example",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-002",
+      "name": "aw-artifact schema and positive example",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-003",
+      "name": "aw-capability schema and positive example",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-004",
+      "name": "aw-context schema and positive example",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-005",
+      "name": "aw-handoff schema and positive example",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-006",
+      "name": "aw-role-report schema and positive example",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-007",
+      "name": "aw-run-observation schema and positive example",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-008",
+      "name": "aw-usage schema and positive example",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-009",
+      "name": "legacy task-context",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-010",
+      "name": "legacy agent-report",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-011",
+      "name": "legacy ai-proposal",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-012",
+      "name": "aw-approval-preview rejects unknown schema version",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-013",
+      "name": "aw-approval-preview rejects unexpected authority field",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-014",
+      "name": "aw-artifact rejects unknown schema version",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-015",
+      "name": "aw-artifact rejects unexpected authority field",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-016",
+      "name": "aw-capability rejects unknown schema version",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-017",
+      "name": "aw-capability rejects unexpected authority field",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-018",
+      "name": "aw-context rejects unknown schema version",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-019",
+      "name": "aw-context rejects unexpected authority field",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-020",
+      "name": "aw-handoff rejects unknown schema version",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-021",
+      "name": "aw-handoff rejects unexpected authority field",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-022",
+      "name": "aw-role-report rejects unknown schema version",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-023",
+      "name": "aw-role-report rejects unexpected authority field",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-024",
+      "name": "aw-run-observation rejects unknown schema version",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-025",
+      "name": "aw-run-observation rejects unexpected authority field",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-026",
+      "name": "aw-usage rejects unknown schema version",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-027",
+      "name": "aw-usage rejects unexpected authority field",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-028",
+      "name": "context requires criteria",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-029",
+      "name": "context requires task UUID, not task code",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-030",
+      "name": "ready cannot have missing facts",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-031",
+      "name": "required source needs provenance",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-032",
+      "name": "standalone context nullable repository",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-033",
+      "name": "artifact rejects traversal",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-034",
+      "name": "artifact rejects drive path",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-035",
+      "name": "artifact rejects UNC",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-036",
+      "name": "artifact requires actual hash for source",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-037",
+      "name": "git pin requires head",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-038",
+      "name": "agent cannot supply command to execute",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-039",
+      "name": "agent cannot supply verified runtime outcome",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-040",
+      "name": "report rejects non-enum result",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-041",
+      "name": "review requires artifact",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-042",
+      "name": "report rejects traversal",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-043",
+      "name": "approval preview cannot import active grant",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-044",
+      "name": "single intent limits dispatch count",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-045",
+      "name": "approval disallows production operations",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-046",
+      "name": "denied network may not specify destinations",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-047",
+      "name": "resume requires exact session",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-048",
+      "name": "new session cannot carry old session",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-049",
+      "name": "exact member needs prompt hash",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-050",
+      "name": "member cannot use unknown provider",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-051",
+      "name": "zero duration invalid",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-052",
+      "name": "terminal needs outcome",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-053",
+      "name": "nonterminal cannot claim outcome",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-054",
+      "name": "session event requires ID",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-055",
+      "name": "unknown usage must not be zero",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-056",
+      "name": "negative usage rejected",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-057",
+      "name": "cost must use decimal and currency",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-058",
+      "name": "unknown usage represented by null",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-059",
+      "name": "cost estimate is valid shape",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-060",
+      "name": "capability set is closed",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-061",
+      "name": "unknown capability enum rejected",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-062",
+      "name": "handoff cannot instruct launch",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-063",
+      "name": "aw-approval-preview reference semantic positive",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-064",
+      "name": "aw-approval-preview semantic attempt cap smaller",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-065",
+      "name": "aw-approval-preview semantic expiry invalid",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-066",
+      "name": "aw-approval-preview semantic wall cap smaller",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-067",
+      "name": "aw-approval-preview semantic duplicate members",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-068",
+      "name": "aw-handoff reference semantic positive",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-069",
+      "name": "aw-handoff semantic same assignment",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-070",
+      "name": "aw-artifact reference semantic positive",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-071",
+      "name": "aw-artifact semantic duplicate entry",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-072",
+      "name": "aw-capability reference semantic positive",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-073",
+      "name": "aw-capability semantic verified without evidence",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-074",
+      "name": "aw-capability semantic expiry invalid",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-075",
+      "name": "strict parser rejects {\"x\":1,\"x\":2}",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-076",
+      "name": "strict parser rejects {\"x\":NaN}",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-077",
+      "name": "strict parser rejects {\"x\":Infinity}",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-078",
+      "name": "legacy bytes agent-report.json",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-079",
+      "name": "legacy bytes agent-report.schema.json",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-080",
+      "name": "legacy bytes ai-proposal.json",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-081",
+      "name": "legacy bytes ai-proposal.schema.json",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-082",
+      "name": "legacy bytes task-context.json",
+      "pass": true
+    },
+    {
+      "id": "AW-REF-083",
+      "name": "legacy bytes task-context.schema.json",
+      "pass": true
+    }
+  ]
+}

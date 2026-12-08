@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "handoff_id": "00000000-0000-4000-8000-000000000013",
+  "source_assignment_id": "00000000-0000-4000-8000-000000000005",
+  "source_result_id": "00000000-0000-4000-8000-000000000014",
+  "source_run_id": "00000000-0000-4000-8000-000000000012",
+  "target_assignment_id": "00000000-0000-4000-8000-000000000015",
+  "target_generation": 1,
+  "artifact_id": "00000000-0000-4000-8000-000000000009",
+  "report_id": "00000000-0000-4000-8000-00000000000c",
+  "summary": "Synthetic verified result reference",
+  "remaining": [
+    "Review"
+  ],
+  "next_action": "Review exact artifact",
+  "created_at": "2026-12-08T10:00:00Z"
+}

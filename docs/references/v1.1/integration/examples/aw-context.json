@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "packet_id": "00000000-0000-4000-8000-00000000000a",
+  "packet_version": 1,
+  "project_id": "00000000-0000-4000-8000-000000000001",
+  "repository_id": "00000000-0000-4000-8000-000000000002",
+  "task_id": "00000000-0000-4000-8000-000000000003",
+  "task_revision": 3,
+  "plan_revision_id": "00000000-0000-4000-8000-000000000004",
+  "assignment_id": "00000000-0000-4000-8000-000000000005",
+  "stage_id": "00000000-0000-4000-8000-000000000006",
+  "role": "Coding",
+  "template_revision_id": "00000000-0000-4000-8000-000000000007",
+  "renderer_version": "1.0",
+  "workspace_binding_id": "00000000-0000-4000-8000-000000000008",
+  "artifact_id": "00000000-0000-4000-8000-000000000009",
+  "checkpoint_revision_id": null,
+  "objective": "Implement sample validation",
+  "scope": "Sample module only",
+  "out_of_scope": [
+    "Deployment"
+  ],
+  "input_spec": "Fixture",
+  "output_spec": "Code and test evidence",
+  "next_action": "Implement validator",
+  "estimate_minutes": 60,
+  "criteria": [
+    {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "revision": 0,
+      "description": "Required test passes"
+    }
+  ],
+  "accepted_dependencies": [],
+  "rule_refs": [
+    "AW-BR-023"
+  ],
+  "test_refs": [
+    "sample-test"
+  ],
+  "sources": [
+    {
+      "kind": "Document",
+      "safe_ref": "docs/TASKS.md",
+      "revision": "3",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "span": "T010",
+      "mandatory": true,
+      "reason": "Task criteria"
+    }
+  ],
+  "permission_summary": "Read/write approved sample root, no tool network",
+  "readiness": "Ready",
+  "missing": [],
+  "created_at": "2026-12-08T10:00:00Z"
+}

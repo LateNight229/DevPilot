@@ -1,0 +1,25 @@
+{
+  "scope": "Packaging checks only, D2 semantic review not completed, no runtime tests executed",
+  "checks": {
+    "PROJECT_OS_DESIGN_V1.zip_crc": true,
+    "v1.0_byte_identity": true,
+    "PROJECT_OS_SHARED_DESIGN.zip_crc": true,
+    "shared_byte_identity": true,
+    "v1.1_byte_identity": true,
+    "design_count_25": true,
+    "T_ids": true,
+    "T_effort": true,
+    "T_dag": true,
+    "AW-T_ids": true,
+    "AW-T_effort": true,
+    "AW-T_dag": true,
+    "ledger_all_backlog": true,
+    "gate_locked": true,
+    "six_root_files": true
+  },
+  "passed": 15,
+  "total": 15,
+  "design_documents": 25,
+  "core_tasks": 78,
+  "future_tasks": 70
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "dataset_id": "00000000-0000-4000-8000-000000000015",
+  "device_id": "00000000-0000-4000-8000-000000000016",
+  "request_id": "00000000-0000-4000-8000-000000000017",
+  "changes": [
+    {
+      "change_id": "00000000-0000-4000-8000-000000000014",
+      "created_at": "2026-12-07T14:00:00Z",
+      "command_type": "UpdateProject",
+      "aggregate_versions": [
+        {
+          "aggregate_kind": "Portfolio",
+          "aggregate_id": "00000000-0000-4000-8000-000000000002",
+          "base_server_revision": 4,
+          "local_revision": 6
+        }
+      ],
+      "command_payload": {
+        "project_id": "00000000-0000-4000-8000-000000000002",
+        "name": "Demo project revised"
+      },
+      "payload_hash": "287a33a8057f7f8b7ec0f3055f0868342d6329235338900164f8f35eb1145436"
+    }
+  ]
+}

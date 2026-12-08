@@ -1,0 +1,893 @@
+{
+  "version": "1.1",
+  "status": "DRAFT_NOT_STARTED",
+  "prerequisite": "G-M6 accepted unless explicit owner rebaseline",
+  "estimate_unit": "net focused person-hour",
+  "milestones": [
+    {
+      "id": "S0",
+      "name": "Compatibility & Technical Spike",
+      "release": "1.1-discovery",
+      "gate": "AW-Ready",
+      "outcome": "Evidence & approved backlog; no real production run",
+      "low": 42,
+      "base": 70,
+      "high": 128,
+      "cumulative": 70,
+      "packages": 6
+    },
+    {
+      "id": "S1",
+      "name": "Manual Agent Workspace",
+      "release": "1.1-alpha-manual",
+      "gate": "G-AW-S1",
+      "outcome": "Manual usable independently; no managed runtime",
+      "low": 55,
+      "base": 89,
+      "high": 150,
+      "cumulative": 159,
+      "packages": 7
+    },
+    {
+      "id": "S2",
+      "name": "Managed Single Dispatch",
+      "release": "1.1-alpha-managed",
+      "gate": "G-AW-S2",
+      "outcome": "One verified Codex managed run; safe mixed mode",
+      "low": 72,
+      "base": 116,
+      "high": 204,
+      "cumulative": 275,
+      "packages": 7
+    },
+    {
+      "id": "S3",
+      "name": "Role Chain & Handoff",
+      "release": "1.1-beta-handoff",
+      "gate": "G-AW-S3",
+      "outcome": "Role sessions, exact Resume, takeover, Auto Prepare Next draft",
+      "low": 44,
+      "base": 68,
+      "high": 118,
+      "cumulative": 343,
+      "packages": 5
+    },
+    {
+      "id": "S4",
+      "name": "Approved Queue & Budget",
+      "release": "1.1-beta-queue",
+      "gate": "G-AW-S4",
+      "outcome": "Bounded automatic dispatch; verified provider(s); optional multi-run",
+      "low": 52,
+      "base": 86,
+      "high": 154,
+      "cumulative": 429,
+      "packages": 5
+    },
+    {
+      "id": "S5",
+      "name": "Full Integration & Release",
+      "release": "1.1",
+      "gate": "AW-Release",
+      "outcome": "Integrated PM, regression, upgrade, UAT and signed release",
+      "low": 48,
+      "base": 82,
+      "high": 144,
+      "cumulative": 511,
+      "packages": 5
+    }
+  ],
+  "work_packages": [
+    {
+      "id": "WP-AW-00-01",
+      "stage": "S0",
+      "name": "Actual v1.0 compatibility and CR disposition",
+      "low": 8,
+      "base": 12,
+      "high": 20,
+      "deps": [],
+      "fr": [],
+      "deliverable": "Compare accepted binary/schema/ports, C01–C23 and CR-C01–08; baseline disposition and representative backup fixture.",
+      "es": 0,
+      "ef": 12,
+      "ls": 0,
+      "lf": 12,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-00-02",
+      "stage": "S0",
+      "name": "Provider/auth protocol spike",
+      "low": 6,
+      "base": 10,
+      "high": 18,
+      "deps": [
+        "WP-AW-00-01"
+      ],
+      "fr": [],
+      "deliverable": "SP-01/02/03: pinned Codex protocol/version, auth route and exact session identity; disposable repo only.",
+      "es": 12,
+      "ef": 22,
+      "ls": 12,
+      "lf": 22,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-00-03",
+      "stage": "S0",
+      "name": "Windows isolation and authority spike",
+      "low": 8,
+      "base": 14,
+      "high": 26,
+      "deps": [
+        "WP-AW-00-02"
+      ],
+      "fr": [],
+      "deliverable": "SP-04/05/06/07: sentinel deny, child/process stop, fence durability, permission and uncertainty evidence.",
+      "es": 22,
+      "ef": 36,
+      "ls": 22,
+      "lf": 36,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-00-04",
+      "stage": "S0",
+      "name": "Contract, artifact and usage spike",
+      "low": 6,
+      "base": 10,
+      "high": 18,
+      "deps": [
+        "WP-AW-00-02"
+      ],
+      "fr": [],
+      "deliverable": "SP-08/09/11/12: malformed events, usage semantics, manual/legacy mapping, recipe and queue feasibility prototype.",
+      "es": 22,
+      "ef": 32,
+      "ls": 26,
+      "lf": 36,
+      "float": 4
+    },
+    {
+      "id": "WP-AW-00-05",
+      "stage": "S0",
+      "name": "Claude isolated-host feasibility",
+      "low": 8,
+      "base": 14,
+      "high": 28,
+      "deps": [
+        "WP-AW-00-02"
+      ],
+      "fr": [],
+      "deliverable": "SP-10: isolated WSL2/host bridge, auth/terms, permission and stop feasibility; document unsupported modes.",
+      "es": 22,
+      "ef": 36,
+      "ls": 22,
+      "lf": 36,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-00-06",
+      "stage": "S0",
+      "name": "AW-Ready decision and migration rehearsal",
+      "low": 6,
+      "base": 10,
+      "high": 18,
+      "deps": [
+        "WP-AW-00-03",
+        "WP-AW-00-04",
+        "WP-AW-00-05"
+      ],
+      "fr": [],
+      "deliverable": "Rehearse migration on actual v1.0 fixture, establish provider scope, revise estimates and approve production backlog; no managed runtime authority.",
+      "es": 36,
+      "ef": 46,
+      "ls": 36,
+      "lf": 46,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-01-01",
+      "stage": "S1",
+      "name": "AW persistence, schema gate, feature flags",
+      "low": 10,
+      "base": 16,
+      "high": 26,
+      "deps": [
+        "WP-AW-00-06"
+      ],
+      "fr": [
+        "AW-FR-062"
+      ],
+      "deliverable": "DB-A/B ordered migrations, actual EF parity, old binary guard, Core data and protected storage preserved; runtime disabled.",
+      "es": 46,
+      "ef": 62,
+      "ls": 46,
+      "lf": 62,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-01-02",
+      "stage": "S1",
+      "name": "Profiles, provider registry and role templates",
+      "low": 7,
+      "base": 11,
+      "high": 18,
+      "deps": [
+        "WP-AW-01-01"
+      ],
+      "fr": [
+        "AW-FR-001",
+        "AW-FR-002",
+        "AW-FR-003",
+        "AW-FR-005"
+      ],
+      "deliverable": "Versioned profile and capability metadata; archive history, credential refs, no execution.",
+      "es": 62,
+      "ef": 73,
+      "ls": 62,
+      "lf": 73,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-01-03",
+      "stage": "S1",
+      "name": "Mode policy, inheritance and Auto denial",
+      "low": 6,
+      "base": 10,
+      "high": 16,
+      "deps": [
+        "WP-AW-01-01"
+      ],
+      "fr": [
+        "AW-FR-006",
+        "AW-FR-007",
+        "AW-FR-011"
+      ],
+      "deliverable": "Manual default; project/task overrides and invalid values blocked at application boundary.",
+      "es": 62,
+      "ef": 72,
+      "ls": 63,
+      "lf": 73,
+      "float": 1
+    },
+    {
+      "id": "WP-AW-01-04",
+      "stage": "S1",
+      "name": "Assignments and deterministic eligibility",
+      "low": 8,
+      "base": 13,
+      "high": 22,
+      "deps": [
+        "WP-AW-01-02",
+        "WP-AW-01-03"
+      ],
+      "fr": [
+        "AW-FR-004",
+        "AW-FR-013",
+        "AW-FR-014",
+        "AW-FR-015"
+      ],
+      "deliverable": "Stable task UUID; one task/acceptance; lifecycle, WIP/dependency and priority checks; single-stage manual chain.",
+      "es": 73,
+      "ef": 86,
+      "ls": 73,
+      "lf": 86,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-01-05",
+      "stage": "S1",
+      "name": "Context, prompt studio and artifact inputs",
+      "low": 10,
+      "base": 16,
+      "high": 28,
+      "deps": [
+        "WP-AW-01-04"
+      ],
+      "fr": [
+        "AW-FR-018",
+        "AW-FR-019",
+        "AW-FR-020",
+        "AW-FR-021",
+        "AW-FR-022",
+        "AW-FR-023"
+      ],
+      "deliverable": "Required context, pinned sources, immutable revision/hash, redaction, role templates, preview and export; token estimate labeled.",
+      "es": 86,
+      "ef": 102,
+      "ls": 86,
+      "lf": 102,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-01-06",
+      "stage": "S1",
+      "name": "Manual report and owner workflow",
+      "low": 8,
+      "base": 13,
+      "high": 22,
+      "deps": [
+        "WP-AW-01-05"
+      ],
+      "fr": [
+        "AW-FR-008",
+        "AW-FR-045"
+      ],
+      "deliverable": "V1/AW report mapping, dedup/quarantine, standalone manual observation, Core evidence/acceptance; no synthetic run.",
+      "es": 102,
+      "ef": 115,
+      "ls": 102,
+      "lf": 115,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-01-07",
+      "stage": "S1",
+      "name": "Manual UI and dogfood gate",
+      "low": 6,
+      "base": 10,
+      "high": 18,
+      "deps": [
+        "WP-AW-01-06"
+      ],
+      "fr": [],
+      "deliverable": "AW-UI-01–05/10/11 manual slices; existing task/Resume/Inbox routes; offline usability and three-workday dogfood evidence.",
+      "es": 115,
+      "ef": 125,
+      "ls": 115,
+      "lf": 125,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-02-01",
+      "stage": "S2",
+      "name": "Runtime persistence and local authority",
+      "low": 10,
+      "base": 16,
+      "high": 28,
+      "deps": [
+        "WP-AW-01-07"
+      ],
+      "fr": [
+        "AW-FR-061"
+      ],
+      "deliverable": "DB-C/D minimum FK-ordered runtime tables, designated device and durable external fence, epoch, audit and disabled recovery latch.",
+      "es": 125,
+      "ef": 141,
+      "ls": 125,
+      "lf": 141,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-02-02",
+      "stage": "S2",
+      "name": "Approval and dispatch eligibility",
+      "low": 10,
+      "base": 16,
+      "high": 28,
+      "deps": [
+        "WP-AW-02-01"
+      ],
+      "fr": [
+        "AW-FR-025",
+        "AW-FR-026",
+        "AW-FR-028",
+        "AW-FR-029",
+        "AW-FR-030"
+      ],
+      "deliverable": "Typed owner grant, exact packet/scope hashes, generation and final gate; no AI authority or stale launch.",
+      "es": 141,
+      "ef": 157,
+      "ls": 141,
+      "lf": 157,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-02-03",
+      "stage": "S2",
+      "name": "Atomic claim, lease and minimum budget guard",
+      "low": 10,
+      "base": 16,
+      "high": 28,
+      "deps": [
+        "WP-AW-02-02"
+      ],
+      "fr": [
+        "AW-FR-039",
+        "AW-FR-044",
+        "AW-FR-058",
+        "AW-FR-059"
+      ],
+      "deliverable": "Single intent, writer root checks, slot + budget reservation, durable launch marker; runtime caps and hard-cap deny before first live run.",
+      "es": 157,
+      "ef": 173,
+      "ls": 157,
+      "lf": 173,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-02-04",
+      "stage": "S2",
+      "name": "Codex managed adapter and host bridge",
+      "low": 12,
+      "base": 20,
+      "high": 36,
+      "deps": [
+        "WP-AW-02-03"
+      ],
+      "fr": [
+        "AW-FR-031",
+        "AW-FR-032"
+      ],
+      "deliverable": "Version-pinned App Server, validated stdio requests, new thread/turn, event parsing, no GUI automation, safe auth routing.",
+      "es": 173,
+      "ef": 193,
+      "ls": 173,
+      "lf": 193,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-02-05",
+      "stage": "S2",
+      "name": "Observe, stop, reconcile and runtime isolation",
+      "low": 12,
+      "base": 20,
+      "high": 36,
+      "deps": [
+        "WP-AW-02-04"
+      ],
+      "fr": [
+        "AW-FR-034",
+        "AW-FR-035",
+        "AW-FR-036",
+        "AW-FR-038"
+      ],
+      "deliverable": "Verified identity, bounded event pump, emergency stop, child/process reconciliation and Unknown retention; core UI responsive.",
+      "es": 193,
+      "ef": 213,
+      "ls": 193,
+      "lf": 213,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-02-06",
+      "stage": "S2",
+      "name": "Single-run evidence, usage and safety verification",
+      "low": 10,
+      "base": 16,
+      "high": 28,
+      "deps": [
+        "WP-AW-02-05"
+      ],
+      "fr": [
+        "AW-FR-009",
+        "AW-FR-037",
+        "AW-FR-040",
+        "AW-FR-057",
+        "AW-FR-060",
+        "AW-FR-063"
+      ],
+      "deliverable": "Structured output, permission handling, minimal usage, protected logs, deny sentinels, fault injection, single-task gate; actual Codex Windows pilot only on pass.",
+      "es": 213,
+      "ef": 229,
+      "ls": 213,
+      "lf": 229,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-02-07",
+      "stage": "S2",
+      "name": "Approval/monitor/recovery UX and mixed mode pilot",
+      "low": 8,
+      "base": 12,
+      "high": 20,
+      "deps": [
+        "WP-AW-02-06"
+      ],
+      "fr": [
+        "AW-FR-010",
+        "AW-FR-012"
+      ],
+      "deliverable": "Preview, run monitor, blocked reason, pause/cancel, mode switch and safe stop-before-takeover minimum; owner Manual A + Agent B dogfood.",
+      "es": 229,
+      "ef": 241,
+      "ls": 229,
+      "lf": 241,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-03-01",
+      "stage": "S3",
+      "name": "Role chain and assignment revision",
+      "low": 8,
+      "base": 12,
+      "high": 20,
+      "deps": [
+        "WP-AW-02-07"
+      ],
+      "fr": [
+        "AW-FR-016",
+        "AW-FR-017"
+      ],
+      "deliverable": "Coding-only and multi-role graph, reassign/supersede; stage start/stop under explicit authority.",
+      "es": 241,
+      "ef": 253,
+      "ls": 241,
+      "lf": 253,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-03-02",
+      "stage": "S3",
+      "name": "Artifact pin and role report validation",
+      "low": 10,
+      "base": 16,
+      "high": 28,
+      "deps": [
+        "WP-AW-03-01"
+      ],
+      "fr": [
+        "AW-FR-046",
+        "AW-FR-047",
+        "AW-FR-048"
+      ],
+      "deliverable": "Pin commit/dirty/untracked/test inputs; typed findings and test outcomes; artifact drift invalidation.",
+      "es": 253,
+      "ef": 269,
+      "ls": 253,
+      "lf": 269,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-03-03",
+      "stage": "S3",
+      "name": "Handoff, rework, evidence and acceptance",
+      "low": 10,
+      "base": 16,
+      "high": 28,
+      "deps": [
+        "WP-AW-03-02"
+      ],
+      "fr": [
+        "AW-FR-049",
+        "AW-FR-050",
+        "AW-FR-051"
+      ],
+      "deliverable": "Same-task rework, stale evidence, owner acceptance, report history; no automatic rework by default.",
+      "es": 269,
+      "ef": 285,
+      "ls": 269,
+      "lf": 285,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-03-04",
+      "stage": "S3",
+      "name": "Exact Resume and context renewal",
+      "low": 8,
+      "base": 12,
+      "high": 22,
+      "deps": [
+        "WP-AW-03-02"
+      ],
+      "fr": [
+        "AW-FR-024",
+        "AW-FR-033"
+      ],
+      "deliverable": "Same task/role/session and approval, explicit fallback draft, no implicit new turn.",
+      "es": 269,
+      "ef": 281,
+      "ls": 273,
+      "lf": 285,
+      "float": 4
+    },
+    {
+      "id": "WP-AW-03-05",
+      "stage": "S3",
+      "name": "Takeover, Auto Prepare Next and dogfood",
+      "low": 8,
+      "base": 12,
+      "high": 20,
+      "deps": [
+        "WP-AW-03-03",
+        "WP-AW-03-04"
+      ],
+      "fr": [
+        "AW-FR-041"
+      ],
+      "deliverable": "Full checkpoint handover, next context draft only, old writer verified stopped; role chain UX; independent new sessions on owner approval.",
+      "es": 285,
+      "ef": 297,
+      "ls": 285,
+      "lf": 297,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-04-01",
+      "stage": "S4",
+      "name": "Bounded grant membership and queue scheduling",
+      "low": 12,
+      "base": 20,
+      "high": 34,
+      "deps": [
+        "WP-AW-03-05"
+      ],
+      "fr": [
+        "AW-FR-027",
+        "AW-FR-042",
+        "AW-FR-043"
+      ],
+      "deliverable": "Explicit approved members/recipe, deterministic dispatch, owner dependency gate, stop conditions and expiry; no queue expansion.",
+      "es": 297,
+      "ef": 317,
+      "ls": 297,
+      "lf": 317,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-04-02",
+      "stage": "S4",
+      "name": "Budget ledger and usage analytics",
+      "low": 8,
+      "base": 14,
+      "high": 24,
+      "deps": [
+        "WP-AW-04-01"
+      ],
+      "fr": [
+        "AW-FR-064"
+      ],
+      "deliverable": "Complete DB-D budget settlement, unknown coverage, per-project/provider accounting; no false actual billing.",
+      "es": 317,
+      "ef": 331,
+      "ls": 317,
+      "lf": 331,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-04-03",
+      "stage": "S4",
+      "name": "Claude managed adapter and isolated bridge",
+      "low": 14,
+      "base": 24,
+      "high": 44,
+      "deps": [
+        "WP-AW-03-05"
+      ],
+      "fr": [],
+      "deliverable": "Production Claude Agent SDK bridge (not just spike), exact session/permission/cancel, isolated host tests, separate auth approval; fail closed if unsupported.",
+      "es": 297,
+      "ef": 321,
+      "ls": 307,
+      "lf": 331,
+      "float": 10
+    },
+    {
+      "id": "WP-AW-04-04",
+      "stage": "S4",
+      "name": "Queue recovery, concurrency and stress",
+      "low": 10,
+      "base": 16,
+      "high": 30,
+      "deps": [
+        "WP-AW-04-02",
+        "WP-AW-04-03"
+      ],
+      "fr": [],
+      "deliverable": "Fault injection and race tests, one writer, Unknown holds resources, controlled multi-run validation; >1 remains disabled until owner gate.",
+      "es": 331,
+      "ef": 347,
+      "ls": 331,
+      "lf": 347,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-04-05",
+      "stage": "S4",
+      "name": "Queue UX, role-chain automatic continuation pilot",
+      "low": 8,
+      "base": 12,
+      "high": 22,
+      "deps": [
+        "WP-AW-04-04"
+      ],
+      "fr": [],
+      "deliverable": "Approve bounded queue, automatic new session on validated next member; pause at owner acceptance; re-probe and provider-specific regression.",
+      "es": 347,
+      "ef": 359,
+      "ls": 347,
+      "lf": 359,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-05-01",
+      "stage": "S5",
+      "name": "AI PM proposal/synthesis",
+      "low": 8,
+      "base": 14,
+      "high": 24,
+      "deps": [
+        "WP-AW-04-05"
+      ],
+      "fr": [
+        "AW-FR-052",
+        "AW-FR-053"
+      ],
+      "deliverable": "Structured proposal validation, consent, source refs, no execution or approval privilege; deterministic fallback.",
+      "es": 359,
+      "ef": 373,
+      "ls": 377,
+      "lf": 391,
+      "float": 18
+    },
+    {
+      "id": "WP-AW-05-02",
+      "stage": "S5",
+      "name": "Core integration and analytics",
+      "low": 8,
+      "base": 14,
+      "high": 24,
+      "deps": [
+        "WP-AW-04-05"
+      ],
+      "fr": [
+        "AW-FR-054",
+        "AW-FR-055",
+        "AW-FR-056"
+      ],
+      "deliverable": "Today, Resume, Inbox, tray, priority/progress/forecast integration; separate human/agent time and workload.",
+      "es": 359,
+      "ef": 373,
+      "ls": 359,
+      "lf": 373,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-05-03",
+      "stage": "S5",
+      "name": "Upgrade, installer, backup, sync and old-client drills",
+      "low": 10,
+      "base": 18,
+      "high": 32,
+      "deps": [
+        "WP-AW-05-02"
+      ],
+      "fr": [],
+      "deliverable": "Complete DB-A–D parity, protected payload/restore fence, actual old binary gate, Core sync allowlist, rollback/forward recovery.",
+      "es": 373,
+      "ef": 391,
+      "ls": 373,
+      "lf": 391,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-05-04",
+      "stage": "S5",
+      "name": "Full regression, security, performance and accessibility",
+      "low": 14,
+      "base": 24,
+      "high": 42,
+      "deps": [
+        "WP-AW-05-01",
+        "WP-AW-05-03"
+      ],
+      "fr": [],
+      "deliverable": "Core and AW test plan, real provider negatives, Windows DPI, resource tests, release diagnostics; no unresolved blocking defects.",
+      "es": 391,
+      "ef": 415,
+      "ls": 391,
+      "lf": 415,
+      "float": 0
+    },
+    {
+      "id": "WP-AW-05-05",
+      "stage": "S5",
+      "name": "Owner UAT, operational handover and release",
+      "low": 8,
+      "base": 12,
+      "high": 22,
+      "deps": [
+        "WP-AW-05-04"
+      ],
+      "fr": [],
+      "deliverable": "Five-workday mixed-mode dogfood, accepted evidence, known limitations, versioned installer/runbook; R1–R8 owner sign-off.",
+      "es": 415,
+      "ef": 427,
+      "ls": 415,
+      "lf": 427,
+      "float": 0
+    }
+  ],
+  "totals": {
+    "low": 313,
+    "base": 511,
+    "high": 898,
+    "reserve_percent": 25,
+    "reserve": 128,
+    "envelope": 639,
+    "wp_cpm": 427,
+    "critical_path": [
+      "WP-AW-00-01",
+      "WP-AW-00-02",
+      "WP-AW-00-03",
+      "WP-AW-00-06",
+      "WP-AW-01-01",
+      "WP-AW-01-02",
+      "WP-AW-01-04",
+      "WP-AW-01-05",
+      "WP-AW-01-06",
+      "WP-AW-01-07",
+      "WP-AW-02-01",
+      "WP-AW-02-02",
+      "WP-AW-02-03",
+      "WP-AW-02-04",
+      "WP-AW-02-05",
+      "WP-AW-02-06",
+      "WP-AW-02-07",
+      "WP-AW-03-01",
+      "WP-AW-03-02",
+      "WP-AW-03-03",
+      "WP-AW-03-05",
+      "WP-AW-04-01",
+      "WP-AW-04-02",
+      "WP-AW-04-04",
+      "WP-AW-04-05",
+      "WP-AW-05-02",
+      "WP-AW-05-03",
+      "WP-AW-05-04",
+      "WP-AW-05-05"
+    ],
+    "zero_float": [
+      "WP-AW-00-01",
+      "WP-AW-00-02",
+      "WP-AW-00-03",
+      "WP-AW-00-05",
+      "WP-AW-00-06",
+      "WP-AW-01-01",
+      "WP-AW-01-02",
+      "WP-AW-01-04",
+      "WP-AW-01-05",
+      "WP-AW-01-06",
+      "WP-AW-01-07",
+      "WP-AW-02-01",
+      "WP-AW-02-02",
+      "WP-AW-02-03",
+      "WP-AW-02-04",
+      "WP-AW-02-05",
+      "WP-AW-02-06",
+      "WP-AW-02-07",
+      "WP-AW-03-01",
+      "WP-AW-03-02",
+      "WP-AW-03-03",
+      "WP-AW-03-05",
+      "WP-AW-04-01",
+      "WP-AW-04-02",
+      "WP-AW-04-04",
+      "WP-AW-04-05",
+      "WP-AW-05-02",
+      "WP-AW-05-03",
+      "WP-AW-05-04",
+      "WP-AW-05-05"
+    ]
+  },
+  "source_sha256": {
+    "PRODUCT_REQUIREMENTS_DELTA.md": "aaed325ee25d54bf917a91c8dbb75c16c31689585666616e1a185e10459c19e2",
+    "AGENT_WORKSPACE_SPEC.md": "92c21c8cab04e0417ad54a82441d10740c3ed01008b3881a3b7fcccf1da6a927",
+    "USER_WORKFLOW_DELTA.md": "b8bc784d77f7e8c2e6456e83de29173b12680f67c0453a90fbfb960c03438be7",
+    "BUSINESS_RULES_DELTA.md": "a85a44b4e8b86d079da426b54755f771bccc196462cdd62181ea002c0ff0a82a",
+    "ERD_EXTENSION.md": "572d719576d8cacfb4951144f0c8c126e933836f0359bf8148b79abdb12b73d8",
+    "ARCHITECTURE_EXTENSION.md": "2770c66fef72f4711937069e77dd82e293f12f5759c046e3250eb9ff1677236e",
+    "UI_UX_EXTENSION.md": "7239fe2a4ac9e4a5f674ca6367388c03077395317c9ed4b90205ddeb32618e75",
+    "INTEGRATION_EXTENSION.md": "fb7e721fc3dff84de507995c1a5f01625b6565ba448501f062f5472b6500556a",
+    "UPGRADE_PLAN.md": "90d4c448548332e3b8ba88d89469de0187a184f64f00c74ecf4369c89197c527"
+  },
+  "checks": {
+    "primary_fr_coverage": "64/64",
+    "dag": "PASS",
+    "v1_docs_zip_match": "10/10",
+    "shared_docs_zip_match": "3/3",
+    "zip_crc": "PASS",
+    "runtime_tests": "NOT_RUN"
+  }
+}

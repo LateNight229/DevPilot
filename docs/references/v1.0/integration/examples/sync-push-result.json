@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "request_id": "00000000-0000-4000-8000-000000000017",
+  "dataset_id": "00000000-0000-4000-8000-000000000015",
+  "results": [
+    {
+      "change_id": "00000000-0000-4000-8000-000000000014",
+      "status": "Applied",
+      "sequence": 51,
+      "versions": [
+        {
+          "aggregate_kind": "Portfolio",
+          "aggregate_id": "00000000-0000-4000-8000-000000000002",
+          "server_revision": 5,
+          "state_hash": "274727ffaadd5d9c2904b71b5ccef8a3fb87f097f627c44f6bd1d18864e98d80"
+        }
+      ],
+      "error_code": null
+    }
+  ],
+  "watermark": 51
+}

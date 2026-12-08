@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "run_id": "00000000-0000-4000-8000-000000000012",
+  "source": "Provider",
+  "event_key": "demo-usage",
+  "metric": "InputTokens",
+  "counter_epoch": "turn-1",
+  "counter_kind": "Final",
+  "quality": "Actual",
+  "units_int": 1000,
+  "amount_decimal": null,
+  "currency": null,
+  "basis": "Synthetic provider counter",
+  "observed_at": "2026-12-08T10:00:00Z"
+}

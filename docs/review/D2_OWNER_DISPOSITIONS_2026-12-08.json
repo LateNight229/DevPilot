@@ -1,0 +1,24 @@
+{
+  "record_type": "d2_owner_dispositions",
+  "owner": "Phạm Quốc Tiến",
+  "date": "2026-12-08",
+  "owner_message_excerpt": "Quyết định cần Owner chốt trước freeze chốt theo NOTE bạn đề xuất.",
+  "reviewed_base_commit": "6f333d963c0674cb1c9cbfe569680d23059205f8",
+  "reviewed_snapshot": "docs/review/DESIGN_SHA256.json",
+  "scope": "v1.0 M0–M6 / T001–T078; v1.1 chỉ review tương thích",
+  "dispositions": {
+    "CR-C01": "Một .projectos/project.json cho repo-master; split chỉ import qua preview; standalone dùng SQLite; quyền execution status theo K-D01.",
+    "CR-C02": "Report V1 dùng status_proposal, UUID task_id và task_code hiển thị; Done chỉ tạo ứng viên InReview; đồng bộ ví dụ, schema và oracle ở T044–T046.",
+    "K-D01": "Trước M4, repo ledger sở hữu trạng thái task kỹ thuật; app sở hữu work session và checkpoint của app, trạng thái task phản chiếu có đối soát. Owner duyệt cutover tại M4 sau preview, mapping UUID và backup/export; sau cutover, repo giữ snapshot.",
+    "D2-01": "Baseline lịch đang Unknown. NOTE trước đưa hai phương án; tin nhắn duyệt chung chưa chỉ rõ phương án. Cần xác nhận được khởi công kỹ thuật khi lịch Unknown hoặc duyệt baseline theo ROADMAP §6.2.",
+    "D2-02": "M3 mặc định yêu cầu G-M2 Accepted. Nếu xen M3, Owner duyệt riêng phạm vi và bằng chứng technical gate; G-M2 vẫn nghiệm thu sau khi đủ dogfood.",
+    "D2-03": "Standalone giữ luồng context/checkpoint thủ công. Chỉ xuất task-context JSON V1 khi có UUID repo thật; T044/T045 kiểm chứng luồng thủ công. Mapping report standalone AW thuộc CR-C07."
+  },
+  "status": "dispositions_recorded_design_signoff_pending",
+  "design_gate": "NOT_ACCEPTED",
+  "remaining": [
+    "Hoàn tất đối chiếu ngữ nghĩa D2, bao gồm oracle test và invariant ERD với hợp đồng tương ứng.",
+    "Chốt phương án D2-01, đồng bộ các chỗ được duyệt và xác minh references/hash cho snapshot trình ký.",
+    "Owner xác nhận snapshot freeze và quyền Git trong task packet T001."
+  ]
+}

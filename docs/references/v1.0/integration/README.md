@@ -1,0 +1,3 @@
+# Project OS Integration V1 reference pack
+
+Read INTEGRATION_SPEC.md first. Schemas are Draft 2020-12, examples synthetic. Validate locally with format checker and strict JSON parser. Do not fetch $id URLs. Shape validation is not domain validation. Sync command_payload/state are envelope placeholders until strict per-command/aggregate registries implemented in M6. Examples are not real credentials, reports, or repo state. Agent instruction templates must be merged into existing instructions, never replace them blindly. Gitignore defaults keep reports/context local. See VALIDATION.txt for actual checks run. No live service configured.

@@ -1,0 +1,601 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://projectos.example/contracts/aw/v1/aw-capability.schema.json",
+  "title": "aw-capability",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "snapshot_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "device_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "provider": {
+      "enum": [
+        "Codex",
+        "Claude"
+      ]
+    },
+    "adapter_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "provider_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "platform": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "auth_mode": {
+      "enum": [
+        "VendorLogin",
+        "ApiKey",
+        "Unknown"
+      ]
+    },
+    "credential_ref": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "config_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "NewSession": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "ExactResume": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "StructuredOutput": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "EventStream": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "CorrelatedStop": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "Reconcile": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "ReadBoundary": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "WriteBoundary": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "NetworkBoundary": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "ToolBoundary": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "PermissionResponse": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "Usage": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "HardTokenCap": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "HardCostCap": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "ChildContainment": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        },
+        "CredentialIsolation": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "enum": [
+                "Verified",
+                "Unsupported",
+                "Unknown",
+                "Failed"
+              ]
+            },
+            "evidence_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "evidence_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "NewSession",
+        "ExactResume",
+        "StructuredOutput",
+        "EventStream",
+        "CorrelatedStop",
+        "Reconcile",
+        "ReadBoundary",
+        "WriteBoundary",
+        "NetworkBoundary",
+        "ToolBoundary",
+        "PermissionResponse",
+        "Usage",
+        "HardTokenCap",
+        "HardCostCap",
+        "ChildContainment",
+        "CredentialIsolation"
+      ],
+      "additionalProperties": false
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    }
+  },
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "device_id",
+    "provider",
+    "adapter_version",
+    "provider_version",
+    "platform",
+    "auth_mode",
+    "credential_ref",
+    "model",
+    "config_hash",
+    "capabilities",
+    "observed_at",
+    "expires_at"
+  ],
+  "additionalProperties": false
+}

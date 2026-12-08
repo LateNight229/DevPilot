@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "run_id": "00000000-0000-4000-8000-000000000012",
+  "source": "Provider",
+  "event_key": "demo-event-1",
+  "kind": "SessionObserved",
+  "provider_session_ref": "synthetic-session",
+  "provider_turn_ref": null,
+  "provider_seq": 1,
+  "provider_at": null,
+  "observed_at": "2026-12-08T10:00:00Z",
+  "terminal_outcome": null,
+  "summary": "Synthetic session observation"
+}

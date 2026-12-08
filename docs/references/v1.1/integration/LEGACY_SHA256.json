@@ -1,0 +1,8 @@
+{
+  "agent-report.json": "9e6e1377841761086a805f81639423deb5bfea33f4f3b7f365855063aa42418b",
+  "agent-report.schema.json": "3ee7c842d939f0daaa68aeefe5c9c67ff62059b07f384a82e996407e4b2fa304",
+  "ai-proposal.json": "2c35e2164a244f7ce473c72fd6719ff0ad063260ae2258c6a0d3953717979eaf",
+  "ai-proposal.schema.json": "316dc254bb31591964428e688a404d984e6263c15997b449b38547c40509d812",
+  "task-context.json": "afdbc8ad5ae19fb2274b24a1e49b1dbc18b45473f5a28130221e4a8fde110fcc",
+  "task-context.schema.json": "567f61b9249ac712b3ec12baadde3dc9c93f36058ae0c29e2dc103074da6e441"
+}

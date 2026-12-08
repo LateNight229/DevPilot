@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "dataset_id": "00000000-0000-4000-8000-000000000015",
+  "after_cursor": 50,
+  "next_cursor": 51,
+  "watermark": 51,
+  "has_more": false,
+  "changes": [
+    {
+      "sequence": 51,
+      "change_id": "00000000-0000-4000-8000-000000000014",
+      "origin_device_id": "00000000-0000-4000-8000-000000000016",
+      "committed_at": "2026-12-07T14:00:00Z",
+      "postimages": [
+        {
+          "aggregate_kind": "Portfolio",
+          "aggregate_id": "00000000-0000-4000-8000-000000000002",
+          "server_revision": 5,
+          "state_hash": "274727ffaadd5d9c2904b71b5ccef8a3fb87f097f627c44f6bd1d18864e98d80",
+          "state": {
+            "project_id": "00000000-0000-4000-8000-000000000002",
+            "name": "Demo project revised"
+          }
+        }
+      ]
+    }
+  ]
+}

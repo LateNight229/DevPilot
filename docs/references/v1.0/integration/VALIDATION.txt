@@ -1,0 +1,2 @@
+PASS: 9 schema definitions; 9 positive fixtures; 16 negative fixtures.
+Shape validation only; semantic validation, Git, Windows filesystem, HTTP, and cloud execution not tested.

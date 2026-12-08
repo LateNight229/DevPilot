@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "snapshot_id": "00000000-0000-4000-8000-000000000016",
+  "device_id": "00000000-0000-4000-8000-000000000011",
+  "provider": "Codex",
+  "adapter_version": "not-tested",
+  "provider_version": "not-tested",
+  "platform": "Windows 11 (fixture)",
+  "auth_mode": "Unknown",
+  "credential_ref": null,
+  "model": "not-tested",
+  "config_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "capabilities": {
+    "NewSession": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "ExactResume": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "StructuredOutput": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "EventStream": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "CorrelatedStop": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "Reconcile": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "ReadBoundary": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "WriteBoundary": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "NetworkBoundary": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "ToolBoundary": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "PermissionResponse": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "Usage": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "HardTokenCap": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "HardCostCap": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "ChildContainment": {
+      "state": "Unknown",
+      "evidence_ref": null
+    },
+    "CredentialIsolation": {
+      "state": "Unknown",
+      "evidence_ref": null
+    }
+  },
+  "observed_at": "2026-12-08T10:00:00Z",
+  "expires_at": "2026-12-08T11:00:00Z"
+}

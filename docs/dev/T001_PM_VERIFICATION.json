@@ -1,0 +1,20 @@
+{
+  "task": "T001",
+  "date": "2026-12-08",
+  "base_commit": "6f333d963c0674cb1c9cbfe569680d23059205f8",
+  "candidate": {
+    "file_count": 20,
+    "sha256": "c12312aee8c0a0a156b3598c28bc66d0999e1ae91bec66a7293be7b31b2d9294",
+    "hash_input": "UTF-8 lines SHA256 uppercase + space + repo-relative path, sorted by path and joined with LF, no trailing LF. Scope: root solution/config/.gitignore and non-ignored src files."
+  },
+  "environment": "Windows win-x64, OS build 26300, SDK 10.0.404",
+  "checkout_method": "Copied only candidate files into a disposable Git repository, staged them there and used git checkout-index --all --prefix to create an empty-destination checkout. All 20 hashes matched the real workspace. No commit required for that checkout.",
+  "checks": [
+    {"command": "dotnet restore ProjectOS.sln --locked-mode -p:Platform=x64", "exit_code": 0, "result": "Six projects restored successfully."},
+    {"command": "dotnet build ProjectOS.sln -c Release -p:Platform=x64 --no-restore", "exit_code": 0, "result": "Six projects built, 0 warnings and 0 errors; Desktop PE machine 0x8664 AMD64."},
+    {"command": "PowerShell XML comparison of six .csproj files to SYSTEM_ARCHITECTURE §4", "exit_code": 0, "result": "All edges matched exactly; the expected graph is acyclic."}
+  ],
+  "recovered_failure": "First independent restore hit NU1004 on the intermediate Desktop lock file. After the candidate lock file was updated, the independent checkout and all checks above succeeded.",
+  "limits": "T001 solution only. Product UI, CI and architecture test suite are outside the implemented slice and were not run.",
+  "proposed_state": "InReview"
+}

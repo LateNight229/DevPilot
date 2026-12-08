@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ProjectOS.Application/ProjectOS.Application.csproj" />
+    <ProjectReference Include="../ProjectOS.Contracts/ProjectOS.Contracts.csproj" />
+  </ItemGroup>
+</Project>

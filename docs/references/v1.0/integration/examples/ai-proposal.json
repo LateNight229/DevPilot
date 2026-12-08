@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "proposal_id": "00000000-0000-4000-8000-00000000000c",
+  "request_id": "00000000-0000-4000-8000-00000000000b",
+  "project_id": "00000000-0000-4000-8000-000000000002",
+  "created_at": "2026-12-07T14:00:00Z",
+  "type": "Clarification",
+  "facts": [],
+  "assumptions": [
+    "Test database is available"
+  ],
+  "unknowns": [
+    "Test result not verified"
+  ],
+  "suggestions": [
+    "Define a reproducible test"
+  ],
+  "confidence": "Unknown",
+  "estimate_basis": "Initial estimate only",
+  "changes": [
+    {
+      "op": "ClarifyTask",
+      "task_id": "00000000-0000-4000-8000-000000000005",
+      "base_revision": 3,
+      "goal": "Reproducible schema",
+      "scope": "Migration test only",
+      "input_spec": "Empty test DB",
+      "output_spec": "Test log",
+      "next_action": "Run migration test",
+      "estimate_minutes": 60,
+      "criteria_draft": [
+        "Migration passes on clean DB"
+      ]
+    }
+  ]
+}

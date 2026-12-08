@@ -1,0 +1,3839 @@
+{
+  "schema_version": 1,
+  "kind": "projectos-test-catalogue-reference",
+  "status": "draft",
+  "source_sha256": {
+    "PRODUCT_REQUIREMENTS.md": "7729a20a0ed91a8798db3fd25f7f3c16797982d6882025c07e880e532fe4c9d2",
+    "USER_WORKFLOW.md": "2f537d05cdbd8057b275abede3f65ddff35b19147576e6e86a3c3ce4b04abdd7",
+    "BUSINESS_RULES.md": "92cab6609655e4bd106a9c5b7619a3a820bd6a5859e53e49cb8372ff1f056ed6",
+    "ERD_DETAIL.md": "b4c40ccaf6acfb392b717fe3a48a03f0bc317e17afd38a5246b8db84d6e987a2",
+    "SYSTEM_ARCHITECTURE.md": "0da2b1372776a69d9c1d5381aa94001b7a66b1b51209326883d62067cfa94a5a",
+    "UI_UX_DESIGN.md": "dda48dde7c3366256b3e8e47da9652165fe49b32bdf260f639de8f062bae0c62",
+    "INTEGRATION_SPEC.md": "972b0015652d0635dc6021cc247642932025ab5ccbf969c063f90147a05b2387",
+    "ROADMAP.md": "48377d5c0da01124a04a513279adf0f58decc965c8b3db400acecc4a4330165f",
+    "TASKS.md": "2d9d834c8f7742ccd0c0c0bfed9030e8dc91d33e55bac2948f071ebf668d61f5",
+    "TASKS_REFERENCE.json": "5c1934436ea301080c048768716265f10ec0f5b9b9037ef03b9b98297c7ee661"
+  },
+  "profiles": {
+    "DOMAIN": {
+      "environment": "E0",
+      "setup": "xUnit, injected clock/IDs/rules, deterministic in-memory domain fixture",
+      "evidence": "Assert raw result, reason codes, input unchanged; for mutation commands inspect before/after revision."
+    },
+    "SQLITE": {
+      "environment": "E1",
+      "setup": "xUnit + EF Core SQLite temp file (not EF InMemory), foreign_keys ON, real migrations",
+      "evidence": "Assert persisted rows/revisions/audit, reopen DB; integrity_check + foreign_key_check where relevant."
+    },
+    "WINDOWS": {
+      "environment": "E2",
+      "setup": "Windows 11 x64 interactive desktop VM/PC, WPF UI Automation or manual steps",
+      "evidence": "Capture screenshot/route/automation IDs + persisted state where relevant; do not rely on color alone."
+    },
+    "GIT": {
+      "environment": "E3",
+      "setup": "Temporary Git repository on Windows, fake watcher/clock plus real filesystem; read-only adapter",
+      "evidence": "Record Git status/HEAD, input hashes, command log, candidate/audit counts; no unsafe process or remote writes."
+    },
+    "HTTP": {
+      "environment": "E4",
+      "setup": "Mock HTTP/AI transport; live read-only or opt-in smoke separately",
+      "evidence": "Capture sanitized requests, status/retry counts, source revision and DB diff; no secret or paid calls in CI."
+    },
+    "CLOUD": {
+      "environment": "E5",
+      "setup": "Isolated Supabase sandbox/local equivalent for automated tests; two users/two device identities for live gate",
+      "evidence": "Capture sanitized server receipts, CAS revision, cursor, RLS result, local/server state; no production data."
+    },
+    "PERF": {
+      "environment": "E6",
+      "setup": "Windows 11 x64 reference machine, Release build and fixed fixture, no debugger",
+      "evidence": "Record hardware, version, seed, timings, CPU/RAM and sample counts; attach raw sanitized measurements."
+    }
+  },
+  "cases": [
+    {
+      "id": "AT-01",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "Web demo deadline đã qua, task chưa hoàn tất",
+      "procedure": "Tạo milestone chưa accepted với current due đã qua; mở Overview; mở Recovery, thử phương án rồi duyệt current revision; so sánh B0.",
+      "expected": "Overdue, baseline giữ nguyên, recovery action",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M5",
+      "candidate_tasks": [
+        "T016",
+        "T017",
+        "T035",
+        "T036",
+        "T056",
+        "T057",
+        "T062",
+        "T063",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-02",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "Quay lại project sau 14 ngày",
+      "procedure": "Lưu confirmed checkpoint có done/remaining/blocker/next action; tiến clock 14 ngày, tạo pending mới, đổi Git HEAD khi M4; mở Resume và kiểm tra nguồn.",
+      "expected": "Resume card có checkpoint, blocker, next action, freshness",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M2",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T022",
+        "T023",
+        "T026",
+        "T027",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-03",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "8h capacity, buffer 1h, tasks tổng 10h",
+      "procedure": "Khai báo 480 phút khả dụng và buffer cố định 60 phút, tạo tasks 600 phút đã Ready; generate plan, approve và cộng duration.",
+      "expected": "Plan ≤7h, phần dư unscheduled",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T032",
+        "T033",
+        "T034",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-04",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "Task score cao nhưng dependency chưa Done",
+      "procedure": "Tạo prerequisite A chưa Done và dependent B score cao; thêm C Ready score thấp; generate Today, thử start B, mở Unblock.",
+      "expected": "Không auto schedule execution; đề xuất unblock",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T032",
+        "T033",
+        "T034",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-05",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "Git commit mới nhưng AC chưa đạt",
+      "procedure": "Commit file trong repo test liên kết task chưa accepted; scan; đối chiếu activity, status và earned weight trước/sau.",
+      "expected": "Activity cập nhật, task không tự Done",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-06",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "Import cùng report hai lần",
+      "procedure": "Publish một report hợp lệ hai lần (cùng ID/hash); restart giữa hai lần; kiểm tra Inbox, audit, checkpoint count.",
+      "expected": "Một candidate duy nhất, audit có kết quả dedup",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-07",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "Task thiếu AC/next action",
+      "procedure": "Tạo task có mục tiêu nhưng thiếu AC/next action; mở Task Detail và Today; thử chuyển Ready; bổ sung clarity qua draft.",
+      "expected": "Needs Clarification, có clarify action",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T024",
+        "T025",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-08",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "Project paused 14 ngày",
+      "procedure": "Pause project có review due, advance 14 ngày đủ điều kiện; evaluate nhiều lần; kiểm tra review và neglect notifications.",
+      "expected": "Không neglect spam, review due nếu tới lịch",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T035",
+        "T036",
+        "T051",
+        "T052",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-09",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "App crash giữa session",
+      "procedure": "Start session, persist heartbeat, kill process sau heartbeat; restart sau vài giờ; kiểm tra Interrupted, xác nhận correction và pending checkpoint.",
+      "expected": "Interrupted, xác nhận thời gian, checkpoint pending",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M2",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T020",
+        "T021",
+        "T026",
+        "T027",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-10",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "Hai thiết bị sửa cùng deadline offline",
+      "procedure": "Hai client từ cùng revision ngắt mạng; sửa due khác nhau; reconnect A rồi B; mở diff, resolve với owner, pull cả hai.",
+      "expected": "Conflict rõ ràng, không silent overwrite",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076",
+        "T077",
+        "T078"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-11",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "AI/remote API mất kết nối",
+      "procedure": "Tắt mạng hoặc inject lỗi remote, AI và cloud lần lượt; mở portfolio, chỉnh task, lưu checkpoint, tạo plan; kiểm tra lỗi và manual fallback.",
+      "expected": "Core vẫn sử dụng, lỗi có retry/manual fallback",
+      "environment": "HTTP",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T049",
+        "T050",
+        "T058",
+        "T059",
+        "T062",
+        "T063",
+        "T076",
+        "T077",
+        "T078"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-12",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "Scope tăng sau baseline",
+      "procedure": "Approve B0 600 weight, accept 300; add 400 qua scope revision; mở timeline và snapshot cũ, so sánh hai denominator.",
+      "expected": "Lưu revision; không viết lại snapshot cũ",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T014",
+        "T015",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-13",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "Repo bị xóa hoặc di chuyển",
+      "procedure": "Di chuyển repo test khi watcher tắt; chạy reconciliation; mở relink preview và chọn root mới đúng identity.",
+      "expected": "Project còn nguyên, Git stale, relink action",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-14",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "Milestone 100% task nhưng chưa accepted",
+      "procedure": "Accept tất cả task lá nhưng không sign-off milestone; mở progress, thử chuyển milestone Done không qua AC; sau đó sign-off hợp lệ.",
+      "expected": "Hiện Pending Acceptance, không tự Done",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "AT-15",
+      "source": "PRODUCT_REQUIREMENTS.md",
+      "given": "Restore backup trên DB trống",
+      "procedure": "Tạo project/history/AC/session fixture theo milestone đang test; backup, restore sang DB trống, kiểm tra integrity và dữ liệu; scan credential/export.",
+      "expected": "Project/task/history phục hồi, credentials không xuất hiện",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M0",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T007",
+        "T008",
+        "T018",
+        "T019",
+        "T076",
+        "T077",
+        "T078"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T01",
+      "source": "BUSINESS_RULES.md",
+      "given": "Scope leaf weights 120/180/240/60; first two Done",
+      "procedure": "Tạo parent không tính weight và 4 leaf; accept hai leaf đầu; gọi ProgressEngine tại revision cố định.",
+      "expected": "actual 50%; parent weight excluded",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T016",
+        "T017",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T02",
+      "source": "BUSINESS_RULES.md",
+      "given": "Add 400-weight undone leaf to T01 via revision",
+      "procedure": "Từ BR-T01 approve revision bổ sung leaf 400; evaluate B0/current, đọc snapshot trước revision.",
+      "expected": "current 30%; original 50%; old snapshot unchanged",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T014",
+        "T015",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T03",
+      "source": "BUSINESS_RULES.md",
+      "given": "One mandatory weight missing",
+      "procedure": "Xóa estimate của một mandatory leaf trong current scope; evaluate total và coverage.",
+      "expected": "total Unknown; coverage 3/4; partial clearly labeled",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T016",
+        "T017",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T04",
+      "source": "BUSINESS_RULES.md",
+      "given": "Scope empty",
+      "procedure": "Tạo milestone không có leaf; evaluate và thử sign-off khi thiếu deliverable.",
+      "expected": "actual Unknown, no auto accepted",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T016",
+        "T017",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T05",
+      "source": "BUSINESS_RULES.md",
+      "given": "T01 planned due A/B/C at as_of",
+      "procedure": "Từ BR-T01 đặt planned finish A/B/C trước as_of, D sau; evaluate cùng revision.",
+      "expected": "expected 90%, gap -40pp",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T016",
+        "T017",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T06",
+      "source": "BUSINESS_RULES.md",
+      "given": "Add E to T05, E planned future",
+      "procedure": "Từ BR-T05 thêm E=400 due tương lai; evaluate current và original riêng.",
+      "expected": "current expected 54%, actual 30%, gap -24pp; original -40pp",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T014",
+        "T015",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T07",
+      "source": "BUSINESS_RULES.md",
+      "given": "Task Cancelled but not removed by approved scope change",
+      "procedure": "Cancel một leaf chưa accepted nhưng không approve removal; tính lại progress và reason.",
+      "expected": "denominator unchanged, earned 0, inconsistency warning",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T014",
+        "T015",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T08",
+      "source": "BUSINESS_RULES.md",
+      "given": "Split original unaccepted 100-weight leaf into two; only one accepted",
+      "procedure": "Tạo mapping B0 leaf=100 sang hai current leaf; accept từng leaf, evaluate baseline sau từng bước.",
+      "expected": "baseline earned 0 for leaf; both accepted with approved mapping => 100",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T014",
+        "T015",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T09",
+      "source": "BUSINESS_RULES.md",
+      "given": "Milestone due date 05/12/2026 Asia/Ho_Chi_Minh; now 05/12 23:59 local",
+      "procedure": "Set timezone HCM và fake clock đúng 23:59 local ngày due; evaluate health.",
+      "expected": "not Overdue solely by deadline",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T016",
+        "T017",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T10",
+      "source": "BUSINESS_RULES.md",
+      "given": "Same fixture at 06/12 00:00 local (05/12 17:00 UTC)",
+      "procedure": "Advance BR-T09 một phút qua midnight; bỏ schedule, giữ milestone unaccepted; evaluate health.",
+      "expected": "Overdue when unaccepted; even if schedule missing",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T016",
+        "T017",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T11",
+      "source": "BUSINESS_RULES.md",
+      "given": "Current due future, B0 past; current gap 0, no other risk",
+      "procedure": "Tạo current revision due tương lai, B0 quá hạn, gap 0; evaluate current và baseline flag.",
+      "expected": "current On Track, original missed flag retained",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T014",
+        "T015",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T12",
+      "source": "BUSINESS_RULES.md",
+      "given": "Actual 100%, milestone sign-off absent",
+      "procedure": "Accept tất cả leaf nhưng chưa sign-off milestone; evaluate trước/sau due; thử auto transition.",
+      "expected": "Pending Acceptance, not accepted; overdue if due passed",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T016",
+        "T017",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T13",
+      "source": "BUSINESS_RULES.md",
+      "given": "Overdue and critical blocker both true",
+      "procedure": "Tạo due đã qua và blocker critical; evaluate health và reason list.",
+      "expected": "primary Overdue; both reasons",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T016",
+        "T017",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T14",
+      "source": "BUSINESS_RULES.md",
+      "given": "No due, no schedule, no known risk",
+      "procedure": "Tạo milestone chưa có due và schedule; evaluate health khi không có known risk.",
+      "expected": "Health Unknown/Needs Planning, not On Track",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T016",
+        "T017",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T15",
+      "source": "BUSINESS_RULES.md",
+      "given": "Clarity 2/7",
+      "procedure": "Điền đúng 2/7 clarity fields hợp lệ; gọi readiness/clarify candidate builder.",
+      "expected": "28.6%; Clarify, not Ready",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T024",
+        "T025",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T16",
+      "source": "BUSINESS_RULES.md",
+      "given": "Clarity 7/7 but prerequisite In Progress",
+      "procedure": "Điền đủ 7/7 nhưng prerequisite chưa accepted; thử Ready/start, evaluate candidate.",
+      "expected": "not eligible; Unblock/prerequisite action",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T024",
+        "T025",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T17",
+      "source": "BUSINESS_RULES.md",
+      "given": "A→B→C, add C→A cross-project",
+      "procedure": "Tạo A→B→C ở hai project; thêm C→A qua command; kiểm tra graph trước/sau.",
+      "expected": "reject atomically and show cycle",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T18",
+      "source": "BUSINESS_RULES.md",
+      "given": "Agent says Done, test AC fail",
+      "procedure": "Import report Done với mandatory test Fail; thử apply và acceptance; xem trạng thái.",
+      "expected": "no Done, owner review/rework",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M2",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T024",
+        "T025",
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T19",
+      "source": "BUSINESS_RULES.md",
+      "given": "Priority factors [100,90,100,50,60]",
+      "procedure": "Inject 5 factor values đúng thứ tự weight registry; gọi score; assert raw precision và coverage.",
+      "expected": "86.0, coverage 100%",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T030",
+        "T031",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T20",
+      "source": "BUSINESS_RULES.md",
+      "given": "[80,Unknown,75,50,Unknown]",
+      "procedure": "Inject missing Delay/Impact với các factor còn lại; tính weighted normalized score, coverage và auto eligibility.",
+      "expected": "71.538... coverage 65%; no auto coding",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T030",
+        "T031",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T21",
+      "source": "BUSINESS_RULES.md",
+      "given": "High score task blocked, lower score Ready",
+      "procedure": "Tạo B blocked score cao, A Ready score thấp; chạy candidate filter/rank/plan.",
+      "expected": "blocked coding excluded regardless of score",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T030",
+        "T031",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T22",
+      "source": "BUSINESS_RULES.md",
+      "given": "Same score/tier/coverage/due/continuity/activity for A/B",
+      "procedure": "Tạo hai candidate giống mọi tie-break ngoại trừ UUID; đảo input order, chạy lại nhiều lần.",
+      "expected": "stable ID order; repeat deterministic",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T030",
+        "T031",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T23",
+      "source": "BUSINESS_RULES.md",
+      "given": "480 availability, 60 buffer, no commitments",
+      "procedure": "Set capacity 480, fixed buffer 60, commitments rỗng; generate plan với workload lớn hơn net.",
+      "expected": "net 420; scheduled <=420",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T028",
+        "T029",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T24",
+      "source": "BUSINESS_RULES.md",
+      "given": "480 availability, 30 union commitment, 60 buffer",
+      "procedure": "Thêm commitment giao nhau có union 30 phút; tính net với buffer 60; kiểm tra slots không chồng.",
+      "expected": "net 390; overlapping commitment not double counted",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T028",
+        "T029",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T25",
+      "source": "BUSINESS_RULES.md",
+      "given": "Availability 0 or Unknown",
+      "procedure": "Chạy hai fixture availability explicit 0 và null; generate plan, kiểm tra distinct reason.",
+      "expected": "empty execution for 0; planning action for Unknown",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T028",
+        "T029",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T26",
+      "source": "BUSINESS_RULES.md",
+      "given": "Pinned 240 minutes with only 180 net",
+      "procedure": "Pin slot 240 trong draft có net 180; thử approve; đọc draft lại.",
+      "expected": "approval blocked, pin not silently removed",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T032",
+        "T033",
+        "T034",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T27",
+      "source": "BUSINESS_RULES.md",
+      "given": "Task A planned, B depends on A; A not accepted",
+      "procedure": "Tạo A Ready, B depends A; plan A rồi thử start B trước khi A accepted; accept A và re-evaluate.",
+      "expected": "B conditional candidate only; cannot start B",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T032",
+        "T033",
+        "T034",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T28",
+      "source": "BUSINESS_RULES.md",
+      "given": "WIP cap 2, 2 In Progress; new Ready C",
+      "procedure": "Tạo 2 In Progress và C Ready; thử start C rồi resume A; kiểm tra WIP và status.",
+      "expected": "cannot start C; resume existing eligible A allowed",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T030",
+        "T031",
+        "T032",
+        "T033",
+        "T034",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T29",
+      "source": "BUSINESS_RULES.md",
+      "given": "60 min completed item + future replan",
+      "procedure": "Approve plan, hoàn thành item 60 phút, replan tương lai và carry-over hai lần.",
+      "expected": "history immutable, no duplicate task carry-over",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T032",
+        "T033",
+        "T034",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T30",
+      "source": "BUSINESS_RULES.md",
+      "given": "Forecast remaining 600, factor 1.25, 180 min/day, acceptance 30",
+      "procedure": "Inject 600 phút, factor 1.25, calendar 180/day, acceptance 30; chạy ba scenario theo rule factors.",
+      "expected": "day 5 base, day 4 optimistic, day 6 conservative",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M5",
+      "full_feature_gate": "M5",
+      "candidate_tasks": [
+        "T053",
+        "T054",
+        "T055",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T31",
+      "source": "BUSINESS_RULES.md",
+      "given": "Forecast external mandatory blocker release unknown",
+      "procedure": "Tạo mandatory external blocker không có release date; forecast.",
+      "expected": "Unknown with reason, no date",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M5",
+      "full_feature_gate": "M5",
+      "candidate_tasks": [
+        "T053",
+        "T054",
+        "T055",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T32",
+      "source": "BUSINESS_RULES.md",
+      "given": "Forecast calendar confirmed zero through horizon",
+      "procedure": "Set calendar zero trong toàn horizon; forecast.",
+      "expected": "NO_CAPACITY_IN_HORIZON, no date",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M5",
+      "full_feature_gate": "M5",
+      "candidate_tasks": [
+        "T053",
+        "T054",
+        "T055",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T33",
+      "source": "BUSINESS_RULES.md",
+      "given": "What-if move 120 min from B to A",
+      "procedure": "Chụp snapshot A/B; tạo what-if chuyển 120 phút B→A; chạy simulate và so sánh DB trước/sau.",
+      "expected": "scenario only; total capacity conserved, both impacts shown, no mutation",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M5",
+      "full_feature_gate": "M5",
+      "candidate_tasks": [
+        "T056",
+        "T057",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T34",
+      "source": "BUSINESS_RULES.md",
+      "given": "30m Running, 20m paused, 40m Running",
+      "procedure": "Start, advance 30, pause 20, resume 40, stop bằng fake clock; kiểm tra confirmed segments và task.",
+      "expected": "confirmed 70m; stop not Done",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M2",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T020",
+        "T021",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T35",
+      "source": "BUSINESS_RULES.md",
+      "given": "Crash heartbeat at 10:30, restart 14:00",
+      "procedure": "Persist heartbeat 10:30; simulate crash, restart 14:00; chạy recover, kiểm tra tail.",
+      "expected": "Interrupted, tail uncertain; no 3.5h credit",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M2",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T020",
+        "T021",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T36",
+      "source": "BUSINESS_RULES.md",
+      "given": "PC A 09:00–10:00, laptop B 09:30–10:30",
+      "procedure": "Tạo segment A 09–10, B 09:30–10:30 khác device; aggregate union và unresolved allocation.",
+      "expected": "portfolio union 90m; overlap 30m uncertain; project allocation 30m each before resolution",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T37",
+      "source": "BUSINESS_RULES.md",
+      "given": "Confirmed checkpoint old 14 days, newer Pending",
+      "procedure": "Tạo confirmed cũ 14 ngày và pending mới; mở context; kiểm tra chosen revision và warning.",
+      "expected": "show both, stale; context review before execution",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M2",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T022",
+        "T023",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T38",
+      "source": "BUSINESS_RULES.md",
+      "given": "Switch without complete checkpoint",
+      "procedure": "Switch đang Running mà checkpoint thiếu; chọn Pending; start task mới đủ điều kiện; kiểm tra old/new session.",
+      "expected": "pending recorded, old session closed; new session allowed if eligible",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M2",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T026",
+        "T027",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T39",
+      "source": "BUSINESS_RULES.md",
+      "given": "Active project inactivity 3/7 eligible completed days",
+      "procedure": "Tạo project Active rồi advance 3/7 eligible completed days; repeat Paused; kiểm tra alert severity.",
+      "expected": "Review/Warning respectively; Paused suppress neglect",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T035",
+        "T036",
+        "T051",
+        "T052",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T40",
+      "source": "BUSINESS_RULES.md",
+      "given": "Project budget 8h/20h, actual 12h/15h, confirmed",
+      "procedure": "Seed budget và confirmed actual theo fixture; evaluate share delta, overage và warning.",
+      "expected": "share delta +40pp, overage 4h; alert",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T051",
+        "T052",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T41",
+      "source": "BUSINESS_RULES.md",
+      "given": "Rolling total sample 60m, no other risk",
+      "procedure": "Seed rolling sample 60 phút; gọi imbalance; kiểm tra không emit.",
+      "expected": "no share imbalance alert (<120m gate)",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T051",
+        "T052",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T42",
+      "source": "BUSINESS_RULES.md",
+      "given": "Same alert reevaluated 10 times within cooldown",
+      "procedure": "Trigger cùng notification 10 lần trong cooldown; inspect toast adapter và center; thử escalation.",
+      "expected": "one toast, center current; escalation at most once",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T035",
+        "T036",
+        "T051",
+        "T052",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T43",
+      "source": "BUSINESS_RULES.md",
+      "given": "Wake after 5 days, multiple overdue alerts",
+      "procedure": "Simulate sleep 5 ngày qua nhiều deadline; wake, reconcile notification; kiểm tra aggregate.",
+      "expected": "aggregate catch-up, no 5-day replay",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T035",
+        "T036",
+        "T051",
+        "T052",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T44",
+      "source": "BUSINESS_RULES.md",
+      "given": "Same report ID and payload imported twice",
+      "procedure": "Ingest report ID/hash giống nhau hai lần; kiểm tra candidate count và audit.",
+      "expected": "single candidate, idempotent no-op audit",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T45",
+      "source": "BUSINESS_RULES.md",
+      "given": "Same report ID, changed payload",
+      "procedure": "Ingest ID cũ payload khác; inspect conflict variants và state trước/sau.",
+      "expected": "conflict, preserve both",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T46",
+      "source": "BUSINESS_RULES.md",
+      "given": "Repo moved, watcher event missing",
+      "procedure": "Rename repo, drop watcher event; reconcile; verify stale, then relink correct repo.",
+      "expected": "project/history intact, stale/relink; reconcile finds update",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T47",
+      "source": "BUSINESS_RULES.md",
+      "given": "AI invalid schema or API offline",
+      "procedure": "Mock malformed AI output rồi offline; invoke assistant; kiểm tra mutation count và fallback.",
+      "expected": "no mutation; manual fallback",
+      "environment": "HTTP",
+      "first_candidate_gate": "M5",
+      "full_feature_gate": "M5",
+      "candidate_tasks": [
+        "T058",
+        "T059",
+        "T060",
+        "T061",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T48",
+      "source": "BUSINESS_RULES.md",
+      "given": "Two devices same deadline edit offline",
+      "procedure": "Từ cùng base, offline edit due ở A/B, push lần lượt; kiểm tra CAS conflict và original versions.",
+      "expected": "explicit conflict, no last-write-wins",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T49",
+      "source": "BUSINESS_RULES.md",
+      "given": "Remote tombstone vs stale local edit",
+      "procedure": "Delete remote, local offline stale edit; push; check tombstone và conflict.",
+      "expected": "no silent resurrection; conflict retained",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T50",
+      "source": "BUSINESS_RULES.md",
+      "given": "Backup checksum invalid",
+      "procedure": "Corrupt checksum backup fixture; thử restore; hash DB gốc và kiểm tra safe mode.",
+      "expected": "original DB unchanged, restore blocked",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M0",
+      "full_feature_gate": "M0",
+      "candidate_tasks": [
+        "T007",
+        "T008",
+        "T076",
+        "T077",
+        "T078"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T51",
+      "source": "BUSINESS_RULES.md",
+      "given": "Account switch while pending outbox",
+      "procedure": "Queue mutation account A; logout/switch B; attempt sync; inspect network requests/outbox ownership.",
+      "expected": "no upload old dataset to new account without approval",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T52",
+      "source": "BUSINESS_RULES.md",
+      "given": "Settings weights sum 105 or negative",
+      "procedure": "Try activate weights tổng 105 rồi có số âm; verify active version unchanged.",
+      "expected": "reject config; previous valid version active",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M0",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T005",
+        "T006",
+        "T028",
+        "T029",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T53",
+      "source": "BUSINESS_RULES.md",
+      "given": "Reopen accepted prerequisite with Done dependent",
+      "procedure": "Accept A và B phụ thuộc A; reopen A; review dependent B/history và new execution eligibility.",
+      "expected": "dependent review-required, no new dependent execution until review; history remains",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T54",
+      "source": "BUSINESS_RULES.md",
+      "given": "Two milestones weights points vs minutes, no rollup weights",
+      "procedure": "Tạo milestone minutes và points không có rollup weights; query aggregate/per-milestone.",
+      "expected": "project aggregate Unknown, per-milestone valid",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T016",
+        "T017",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T55",
+      "source": "BUSINESS_RULES.md",
+      "given": "Changed deadline after plan approval",
+      "procedure": "Approve plan, đổi current due bằng revision; re-evaluate, check proposed plan vs approved.",
+      "expected": "replan suggestion, existing plan retained, baseline immutable",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M5",
+      "candidate_tasks": [
+        "T032",
+        "T033",
+        "T034",
+        "T056",
+        "T057",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T56",
+      "source": "BUSINESS_RULES.md",
+      "given": "Quiet hours suppress toast, overdue active",
+      "procedure": "Set quiet hours, generate overdue alert; kiểm tra toast suppressed và center entry.",
+      "expected": "notification center still shows risk",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T035",
+        "T036",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T57",
+      "source": "BUSINESS_RULES.md",
+      "given": "Report contains command or path outside authorized root",
+      "procedure": "Import report có command/path escape; kiểm tra quarantine, no process invocation và no mutation.",
+      "expected": "not executed; quarantine invalid ref, no mutation",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T58",
+      "source": "BUSINESS_RULES.md",
+      "given": "Restore while cloud enabled",
+      "procedure": "Restore older DB khi sync enabled; check pause, receipt reconciliation và không replay trước approval.",
+      "expected": "sync paused; reconcile before resume, no stale replay",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T59",
+      "source": "BUSINESS_RULES.md",
+      "given": "Git new commit, no task acceptance",
+      "procedure": "Tạo commit mới trên repo task chưa accepted; reconcile; assert activity and unchanged progress.",
+      "expected": "activity updated, no progress credit",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T60",
+      "source": "BUSINESS_RULES.md",
+      "given": "3 completed eligible days after anchor; calendar includes vacation",
+      "procedure": "Set calendar có vacation; advance qua 3 eligible completed days thực tế; evaluate từng ngày.",
+      "expected": "vacation excluded, no premature neglect",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T035",
+        "T036",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T61",
+      "source": "BUSINESS_RULES.md",
+      "given": "Ready task has no prior session/checkpoint",
+      "procedure": "Tạo task Ready chưa từng có session/checkpoint; evaluate eligibility/start.",
+      "expected": "eligible if all other gates pass; no artificial context blocker",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M2",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T022",
+        "T023",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T62",
+      "source": "BUSINESS_RULES.md",
+      "given": "Replan after 2h of a 4h availability interval elapsed, no other reservations",
+      "procedure": "Set 4h availability; advance 2h; replan; verify future minutes <=120 trước buffer.",
+      "expected": "max 2h remaining before buffer, no reuse elapsed time",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T032",
+        "T033",
+        "T034",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T63",
+      "source": "BUSINESS_RULES.md",
+      "given": "Original B0 expected 90%, current actual 30% after scope change",
+      "procedure": "Dùng B0/current khác denominator; query gap; verify pair matching và historical record.",
+      "expected": "do not calculate mixed-denominator gap; display paired revisions",
+      "environment": "DOMAIN",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T014",
+        "T015",
+        "T016",
+        "T017",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "BR-T64",
+      "source": "BUSINESS_RULES.md",
+      "given": "Concurrent repo write changes expected hash after approval",
+      "procedure": "Approve writeback expected hash H; external edit tạo H2 trước write; attempt apply, inspect intent/status và preserved bytes.",
+      "expected": "write-back conflict, no mark Applied until reconciled",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T047",
+        "T048",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T01",
+      "source": "UI_UX_DESIGN.md",
+      "given": "First launch offline",
+      "procedure": "Start app trên profile Windows mới, disable network; hoàn thành onboarding không đăng nhập.",
+      "expected": "Local workspace works without account; optional setup skipped",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M0",
+      "full_feature_gate": "M0",
+      "candidate_tasks": [
+        "T007",
+        "T008",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T02",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Project lacks estimate",
+      "procedure": "Tạo task mandatory thiếu estimate; mở project và Overview; kiểm tra placeholder, coverage, action.",
+      "expected": "Unknown progress/coverage per rule; actionable missing inputs",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T016",
+        "T017",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T03",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Active + Overdue, Paused + Overdue",
+      "procedure": "Tạo Active+Overdue và Paused+Overdue; filter theo lifecycle rồi health; kiểm tra cả hai nhãn.",
+      "expected": "Separate lifecycle and health; no misleading healthy state",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T009",
+        "T010",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T04",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Open top risk in dashboard",
+      "procedure": "Từ Overview chọn risk cao nhất; đếm thao tác đến detail và reason.",
+      "expected": "≤2 interactions to project detail and reason",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T018",
+        "T019",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T05",
+      "source": "UI_UX_DESIGN.md",
+      "given": "No daily capacity configured",
+      "procedure": "Xóa cấu hình availability; mở Today; kiểm tra không có capacity giả và mở cấu hình.",
+      "expected": "No fake 8h; configure/review action",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T028",
+        "T029",
+        "T037",
+        "T038",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T06",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Explicit zero capacity",
+      "procedure": "Đặt availability 0; generate Today; mở unscheduled reasons.",
+      "expected": "No execution auto-plan; unscheduled reason",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T028",
+        "T029",
+        "T037",
+        "T038",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T07",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Task missing scope/AC",
+      "procedure": "Tạo task thiếu scope/AC; mở detail; thử nút coding; mở Clarify.",
+      "expected": "Clarify visible; coding start unavailable",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T024",
+        "T025",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T08",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Dependency incomplete",
+      "procedure": "Tạo dependency chưa accepted; mở detail, click Unblock/review và target link; thử override.",
+      "expected": "Unblock/review, link target; priority cannot bypass",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T024",
+        "T025",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T09",
+      "source": "UI_UX_DESIGN.md",
+      "given": "100% tasks without milestone acceptance",
+      "procedure": "Accept tất cả leaf nhưng chưa milestone sign-off; mở roadmap/detail; kiểm tra review action.",
+      "expected": "Pending Acceptance and review action",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T10",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Add scope 600→1000, earned 300",
+      "procedure": "Approve B0=600, accept 300, add 400; mở diff và progress pairs.",
+      "expected": "B0 50%, current 30%, diff shown; no rewrite",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T014",
+        "T015",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T11",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Git commit observed",
+      "procedure": "Commit repo test; refresh Git; so sánh status, earned và activity UI.",
+      "expected": "Git activity changes, task remains unaccepted",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T12",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Approved plan and changed priority",
+      "procedure": "Approve Today; đổi priority; mở plan và replan indicator; không approve proposal.",
+      "expected": "Proposal indicator, approved plan unchanged",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T032",
+        "T033",
+        "T034",
+        "T037",
+        "T038",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T13",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Replan with pinned/completed item",
+      "procedure": "Pin item, complete item khác; generate replan đủ/thiếu capacity; inspect preview và protected slots.",
+      "expected": "Protected items remain; conflict if impossible",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T032",
+        "T033",
+        "T034",
+        "T037",
+        "T038",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T14",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Resume after 14 days",
+      "procedure": "Set checkpoint cũ 14 ngày + pending mới; mở Resume; kiểm tra nguồn và review route.",
+      "expected": "Context stale, confirmed vs pending report, review action",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M2",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T022",
+        "T023",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T15",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Switch project without completed checkpoint",
+      "procedure": "Start A, switch B, bỏ trống checkpoint bắt buộc; chọn Pending; reopen A.",
+      "expected": "Save Pending permitted; old session handled safely",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M2",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T026",
+        "T027",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T16",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Sleep/crash during session",
+      "procedure": "Start session; sleep hoặc kill/restart; mở session recovery và correction.",
+      "expected": "Interrupted/pause, no downtime credited; correction review",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M2",
+      "full_feature_gate": "M2",
+      "candidate_tasks": [
+        "T020",
+        "T021",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T17",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Agent duplicate / invalid / conflicting report",
+      "procedure": "Import duplicate, malformed và same-ID/different-hash report; xem các entry tương ứng trong Inbox.",
+      "expected": "Dedup/quarantine/conflict respectively, no silent mutation",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T18",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Source moved",
+      "procedure": "Rename repo; refresh; click Relink; kiểm tra history trước/sau.",
+      "expected": "Relink action; project and history intact",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T19",
+      "source": "UI_UX_DESIGN.md",
+      "given": "What-if scenario stale",
+      "procedure": "Generate what-if rồi đổi source revision; thử approve từ màn hình cũ.",
+      "expected": "Recalculate/compare before approval",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M5",
+      "full_feature_gate": "M5",
+      "candidate_tasks": [
+        "T056",
+        "T057",
+        "T062",
+        "T063",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T20",
+      "source": "UI_UX_DESIGN.md",
+      "given": "AI quota/offline",
+      "procedure": "Mock quota/offline AI; mở assistant; chạy request rồi manual fallback.",
+      "expected": "Manual fallback; core works",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M5",
+      "full_feature_gate": "M5",
+      "candidate_tasks": [
+        "T058",
+        "T059",
+        "T062",
+        "T063",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T21",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Cloud conflicting deadline",
+      "procedure": "Hai client tạo deadline conflict; mở Inbox diff; chọn local/remote/merge và preview B0.",
+      "expected": "Base/local/remote diff, owner choice, B0 preserved",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T22",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Restore invalid backup",
+      "procedure": "Chọn backup sai checksum; thử restore; verify error, DB cũ vẫn mở được.",
+      "expected": "Safe error, old DB retained",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M0",
+      "full_feature_gate": "M0",
+      "candidate_tasks": [
+        "T007",
+        "T008",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T23",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Close to tray then Exit",
+      "procedure": "Bấm X, verify tray/worker; mở lại; chọn Exit và verify process/worker dừng.",
+      "expected": "Close keeps workers; Exit actually stops",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M0",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T003",
+        "T004",
+        "T073",
+        "T074",
+        "T075",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T24",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Hotkey collision",
+      "procedure": "Đăng ký hotkey trùng trước launch; mở app; dùng tray fallback, đổi hotkey.",
+      "expected": "Non-blocking warning and tray fallback",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M0",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T003",
+        "T004",
+        "T073",
+        "T074",
+        "T075",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T25",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Quiet hours and missed alerts",
+      "procedure": "Set quiet hours; tạo alert; simulate wake nhiều ngày; mở center và catch-up.",
+      "expected": "In-app history and grouped catch-up, no flood",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T035",
+        "T036",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T26",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Change filters then slow response returns",
+      "procedure": "Đổi filter A→B trong lúc query A delay; trả B rồi A; inspect selected/filter results.",
+      "expected": "No stale result overwrite; selection preserved where possible",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T018",
+        "T019",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T27",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Keyboard-only entire Today flow",
+      "procedure": "Dùng Tab/Shift+Tab/Enter/Esc và shortcuts để approve, start, pause, checkpoint Today không mouse.",
+      "expected": "Navigate, approve, start, pause, checkpoint without mouse",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M2",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T026",
+        "T027",
+        "T037",
+        "T038",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T28",
+      "source": "UI_UX_DESIGN.md",
+      "given": "DPI 100–200%, compact monitor",
+      "procedure": "Chạy app ở 100/125/150/200% DPI và compact resolution; mở dialog, scroll, verify required actions.",
+      "expected": "No inaccessible modal button or cut-off required text",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T073",
+        "T074",
+        "T075",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T29",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Dark/light/high contrast",
+      "procedure": "Đổi dark/light/high contrast; inspect icon+text, focus ring và trạng thái disabled.",
+      "expected": "Status independent of color; focus visible",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M0",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T001",
+        "T002",
+        "T073",
+        "T074",
+        "T075",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T30",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Screen reader / chart",
+      "procedure": "Bật Narrator; đi qua chart/table/session timer; kiểm tra UIA labels, alternative summary và announcements.",
+      "expected": "Descriptive labels, table summary, no heartbeat spam",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T073",
+        "T074",
+        "T075",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T31",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Long Vietnamese title / invalid form",
+      "procedure": "Nhập tiêu đề tiếng Việt dài, field invalid; submit; verify wrap/full tooltip và focus lỗi đầu tiên.",
+      "expected": "Wrap/full label, inline error, focus first invalid",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M0",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T001",
+        "T002",
+        "T018",
+        "T019",
+        "T073",
+        "T074",
+        "T075",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T32",
+      "source": "UI_UX_DESIGN.md",
+      "given": "20 projects / 10k tasks",
+      "procedure": "Seed 20 project/10k tasks; đo warm/cold, scroll/filter; inspect virtualization và responsiveness.",
+      "expected": "Paging/virtualization, measured open targets not assumed",
+      "environment": "PERF",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T073",
+        "T074",
+        "T075",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T33",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Pending writeback + conflict",
+      "procedure": "Tạo writeback intent pending và external edit; mở Inbox; verify diff/conflict, không hiện applied.",
+      "expected": "Preview and compare, not false success",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T047",
+        "T048",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T34",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Credential input / diagnostics",
+      "procedure": "Nhập sentinel credential vào protected settings; export diagnostics, log, toast; scan sentinel.",
+      "expected": "No secret echo in logs, export, notifications",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M0",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T007",
+        "T008",
+        "T073",
+        "T074",
+        "T075",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T35",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Two devices overlapping sessions",
+      "procedure": "Sync hai session overlap; mở analytics và resolution; kiểm tra aggregate trước/sau.",
+      "expected": "Flag overlap, corrected aggregate avoids double count",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T36",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Owner changes rule weights invalid total",
+      "procedure": "Nhập weights tổng khác 100; Save draft nếu hỗ trợ; thử activate; verify active rule unchanged.",
+      "expected": "Save draft allowed if policy; activation blocked",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T028",
+        "T029",
+        "T037",
+        "T038",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T37",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Archived project deep link",
+      "procedure": "Archive project rồi mở deep link lịch sử; thử mutation; thử ID đã mất.",
+      "expected": "Valid history/read-only view or safe missing target",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M1",
+      "full_feature_gate": "M1",
+      "candidate_tasks": [
+        "T009",
+        "T010",
+        "T018",
+        "T019",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T38",
+      "source": "UI_UX_DESIGN.md",
+      "given": "No forecast data",
+      "procedure": "Tạo forecast thiếu capacity/estimate; mở recovery; kiểm tra unknown reason và không có ngày giả.",
+      "expected": "Unknown with missing capacity/estimate; no invented date",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M5",
+      "full_feature_gate": "M5",
+      "candidate_tasks": [
+        "T053",
+        "T054",
+        "T055",
+        "T062",
+        "T063",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T39",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Catch-up daily review",
+      "procedure": "Bỏ qua daily review, advance next day; mở catch-up; carry-over 2 lần, verify task ID.",
+      "expected": "Carry-over preserves original task ID",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M3",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T032",
+        "T033",
+        "T034",
+        "T037",
+        "T038",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "UX-T40",
+      "source": "UI_UX_DESIGN.md",
+      "given": "Plan block finished, task not accepted",
+      "procedure": "Kết thúc plan time block nhưng task chưa AC; mở Today và task detail; kiểm tra hai trạng thái.",
+      "expected": "Plan completion and task status distinct",
+      "environment": "WINDOWS",
+      "first_candidate_gate": "M2",
+      "full_feature_gate": "M3",
+      "candidate_tasks": [
+        "T026",
+        "T027",
+        "T032",
+        "T033",
+        "T034",
+        "T037",
+        "T038",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T01",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Link repo / duplicate path",
+      "procedure": "Init repo temp, link đúng root, thử link alias/case/path trùng; assert identity/binding count.",
+      "expected": "Correct identity; reject duplicate binding",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T02",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Detached HEAD/unborn/SHA256 repo",
+      "procedure": "Tạo repo unborn, detached HEAD và SHA-256 nếu Git hỗ trợ; scan từng fixture; nullable metadata đúng.",
+      "expected": "Nullable branch/HEAD correct, no crash",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T03",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Unicode rename and NUL status",
+      "procedure": "Tạo file unicode, newline và rename; đọc porcelain NUL output; compare path bytes và states.",
+      "expected": "Accurate safe refs, no localized parser",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T04",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Git timeout / malicious config",
+      "procedure": "Inject Git timeout, config/hook canary không an toàn; chạy read-only scan; assert cancel, không có canary execution.",
+      "expected": "Bounded cancellation; no unsafe execution",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T05",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Repo moved",
+      "procedure": "Move repo khi đã có history; scan; relink preview đúng root; confirm project/checkpoint không mất.",
+      "expected": "Retain task/checkpoint, stale, relink preview",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T06",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Watcher event burst/overflow",
+      "procedure": "Phát burst thay đổi và simulate watcher overflow; đợi debounce qua fake clock; periodic reconcile.",
+      "expected": "Coalesce, periodic reconcile finds changes",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T07",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Partial report write",
+      "procedure": "Ghi report JSON nửa chừng rồi hoàn tất atomic publish; scan từng thời điểm; verify stable import.",
+      "expected": "Wait stable; no premature candidate",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T08",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Path escape/junction/oversize",
+      "procedure": "Thử ../, symlink/junction ra ngoài root và oversized payload trong sandbox; scan; verify reject/quarantine.",
+      "expected": "Reject/quarantine metadata",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T09",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Markdown ambiguous date/id",
+      "procedure": "Import Markdown với date mơ hồ và ID trùng; inspect mapping preview; không approve tự động.",
+      "expected": "Null/issue, no automatic approval",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T042",
+        "T043",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T10",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Reimport same plan",
+      "procedure": "Import và confirm plan, reimport byte-identical; inspect count, revision và duplicate receipts.",
+      "expected": "No duplicate task or scope",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T042",
+        "T043",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T11",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Missing row on import",
+      "procedure": "Xóa một row khỏi input; reimport; kiểm tra explicit removal proposal, giữ dữ liệu gốc.",
+      "expected": "No delete; explicit removal proposal",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T042",
+        "T043",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T12",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Manifest cyclic parent/dependency",
+      "procedure": "Validate manifest có cyclic parent/dependency; attempt import transaction; verify graph unchanged.",
+      "expected": "Reject semantic invalid",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T042",
+        "T043",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T13",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Scope change after approved baseline",
+      "procedure": "Approve B0; modify manifest scope; preview/approve new revision; compare B0 hash.",
+      "expected": "New revision only; B0 unchanged",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T042",
+        "T043",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T14",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Valid report from Codex/Claude",
+      "procedure": "Publish valid Codex và Claude reports khác ID; ingest; inspect provenance và pending state.",
+      "expected": "PendingReview with provenance",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T15",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Same ID/hash reimport",
+      "procedure": "Replay identical ID/hash sau restart; compare candidate count, audit và receipt.",
+      "expected": "Idempotent no duplicate",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T16",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Same ID/different hash",
+      "procedure": "Replay same ID/different content; verify conflict variants, no status change.",
+      "expected": "Conflict, preserve variants",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T17",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Unknown project/task or stale revision",
+      "procedure": "Ingest unknown project/task và stale base revision; inspect mapping/stale state, no mutation.",
+      "expected": "Mapping/review, no mutation",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T18",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Agent Done and missing AC",
+      "procedure": "Send status Done với missing AC; review proposal; attempt acceptance; check status/earned.",
+      "expected": "Candidate InReview, no progress",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T19",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Report contains shell/prompt injection",
+      "procedure": "Send unsupported command field và prompt injection text; assert no process start, no unauthorized write.",
+      "expected": "No execution, reject unsupported field",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T20",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Evidence file missing/hash changed",
+      "procedure": "Reference file missing rồi changed hash; validate evidence before acceptance; verify stale/unverified.",
+      "expected": "Unverified/stale, acceptance gate",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T21",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Approve then task revision changes",
+      "procedure": "Load review preview, mutate aggregate via other command, approve stale revision; verify reject.",
+      "expected": "Stale preview; no apply",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T22",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Writeback source hash unchanged",
+      "procedure": "Approve writeback unchanged source hash; stage/replace/readback; retry; check one applied intent.",
+      "expected": "Readback reconciles intent once",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T047",
+        "T048",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T23",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Crash before/after replacement",
+      "procedure": "Kill at before replace và after replace before DB commit; restart recovery each; compare base/postimage.",
+      "expected": "Retry base or reconcile postimage",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T047",
+        "T048",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T24",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Concurrent external file edit",
+      "procedure": "Inject external edit sau preview/trước replace và sau replace; inspect conflict, preserve actual bytes.",
+      "expected": "Conflict and preserved replaced bytes; no auto rollback",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T047",
+        "T048",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T25",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Unsupported filesystem / lock",
+      "procedure": "Simulate file lock/unsupported FS; try writeback; verify manual export and old source untouched.",
+      "expected": "Manual export fallback",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T047",
+        "T048",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T26",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Remote page next/PR issue duplicate",
+      "procedure": "Mock paginated issue/PR/MR responses including duplicate; scan; verify normalized mapping and bounded pages.",
+      "expected": "Bounded paging, correct normalized identity",
+      "environment": "HTTP",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T049",
+        "T050",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T27",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "401/403/429/5xx",
+      "procedure": "Return 401,403,429 Retry-After,500 separately; assert backoff/re-auth and cached stale state.",
+      "expected": "Appropriate auth/retry and cached stale data",
+      "environment": "HTTP",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T049",
+        "T050",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T28",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Remote 404/partial page",
+      "procedure": "Return 404 and incomplete page; verify existing linked entities not deleted.",
+      "expected": "No implicit deletion",
+      "environment": "HTTP",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T049",
+        "T050",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T29",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "AI unavailable/budget/timeout",
+      "procedure": "Mock AI timeout, offline và budget exhausted; invoke request; assert no paid retry beyond policy, no mutation.",
+      "expected": "Core unchanged, manual fallback",
+      "environment": "HTTP",
+      "first_candidate_gate": "M5",
+      "full_feature_gate": "M5",
+      "candidate_tasks": [
+        "T058",
+        "T059",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T30",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "AI proposal unsupported op or fabricated source",
+      "procedure": "Return unsupported AI op và unknown source ref; validate proposal; reject/quarantine.",
+      "expected": "Reject invalid output",
+      "environment": "HTTP",
+      "first_candidate_gate": "M5",
+      "full_feature_gate": "M5",
+      "candidate_tasks": [
+        "T060",
+        "T061",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T31",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "AI input changed during request",
+      "procedure": "Start AI call then mutate source revision; return response; mark stale; attempt apply.",
+      "expected": "Stale review, no mutation",
+      "environment": "HTTP",
+      "first_candidate_gate": "M5",
+      "full_feature_gate": "M5",
+      "candidate_tasks": [
+        "T060",
+        "T061",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T32",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Secret fixture in export/report",
+      "procedure": "Insert canary secret into allowed test input; preview/send/export/log; inspect serialized payload and outputs.",
+      "expected": "No external transmission/log raw secret",
+      "environment": "HTTP",
+      "first_candidate_gate": "M5",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T058",
+        "T059",
+        "T060",
+        "T061",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T33",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Local offline edit then restart",
+      "procedure": "Offline create accepted local command; kill/restart; inspect domain state and persistent outbox together.",
+      "expected": "Domain + outbox durable",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T067",
+        "T068",
+        "T069",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T34",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Push ack lost",
+      "procedure": "Push once commit server, drop ack; replay same change ID; assert one sequence and same receipt.",
+      "expected": "Same change ID receipt, one sequence",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T067",
+        "T068",
+        "T069",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T35",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Batch cross-aggregate invariant fails",
+      "procedure": "Send typed group violating cross-aggregate invariant; assert rollback all in group, dependent deferred.",
+      "expected": "Atomic group rollback, dependent deferred",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T064",
+        "T065",
+        "T066",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T36",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Pull replay/cursor gap/schema unsupported",
+      "procedure": "Pull duplicate page, gap sequence, unsupported schema in separate cases; inspect cursor and data.",
+      "expected": "No duplicate, stop at gap, no silent advance",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T067",
+        "T068",
+        "T069",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T37",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Pull conflict capture then crash",
+      "procedure": "Inject crash before durable conflict/cursor commit and after commit before ack; restart, replay, ack.",
+      "expected": "Durable conflict/cursor, ack safe",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T067",
+        "T068",
+        "T069",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T38",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Two devices change deadline",
+      "procedure": "Two devices same base offline edit deadline, reconnect; verify CAS conflict, preserve both, resolve owner.",
+      "expected": "Three-way review, no last-write-wins",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T39",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Offline sessions overlap",
+      "procedure": "Create overlapping offline segments on devices; sync; check union, attribution unresolved, resolve.",
+      "expected": "Union portfolio time, attribution review",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T40",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Delete vs offline edit",
+      "procedure": "Delete on A and stale edit B; sync; verify tombstone and no resurrect.",
+      "expected": "Tombstone visibility, no resurrection",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T41",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Different account/revoked device",
+      "procedure": "Queue account A data, switch B and try push; revoke device and retry; assert deny and local preserved.",
+      "expected": "Denied; local preserved",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T42",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Cross-user read/write/direct CRUD",
+      "procedure": "Use two authenticated sandbox users; attempt cross-user GET/push/pull, direct table CRUD incl owner field spoof; verify deny.",
+      "expected": "Deny at server and RLS",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T064",
+        "T065",
+        "T066",
+        "T076",
+        "T077",
+        "T078"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T43",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Snapshot+concurrent changes",
+      "procedure": "Start paged snapshot at fixed watermark; write concurrent change; finish bootstrap, pull from watermark; compare all IDs.",
+      "expected": "Pinned watermark, then pull without gap",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T067",
+        "T068",
+        "T069",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T44",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Restore old DB/cloud binding",
+      "procedure": "Restore old local backup with cloud enabled; verify pause; compare receipts and explicit rebootstrap/reconcile preview.",
+      "expected": "Pause, receipt check/rebootstrap preview",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076",
+        "T077",
+        "T078"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T45",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Local backup restore invalid",
+      "procedure": "Try restore damaged backup into active test workspace; verify original DB hash and data unchanged.",
+      "expected": "Original database preserved",
+      "environment": "SQLITE",
+      "first_candidate_gate": "M0",
+      "full_feature_gate": "M0",
+      "candidate_tasks": [
+        "T007",
+        "T008",
+        "T076",
+        "T077",
+        "T078"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T46",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Queue flood / many repos",
+      "procedure": "Generate large watcher/command queue and many repos, cancel/reconcile; measure queue bound, UI latency and recovery.",
+      "expected": "Bounded memory/time, UI responsive",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T47",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Sync command unknown/extra payload",
+      "procedure": "Push unknown command and extra unallowlisted field; verify UNSUPPORTED_COMMAND, no arbitrary mutation.",
+      "expected": "UNSUPPORTED_COMMAND; no generic mutation",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T064",
+        "T065",
+        "T066",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T48",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Repo source projection synced to other PC",
+      "procedure": "Sync source projection PC→laptop without local repo; verify binding/path absent, no write until reconcile.",
+      "expected": "No path/source write until actual repo reconciled",
+      "environment": "CLOUD",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T49",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Owner approves subset of report",
+      "procedure": "Approve only subset of report proposal; inspect exact fields/audit; reject stale second application.",
+      "expected": "Only approved fields commit, audit exact diff",
+      "environment": "GIT",
+      "first_candidate_gate": "M4",
+      "full_feature_gate": "M4",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T076"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "INT-T50",
+      "source": "INTEGRATION_SPEC.md",
+      "given": "Disconnect cloud/API provider",
+      "procedure": "Disconnect cloud, remote and AI individually while local data exists; operate core and inspect local data.",
+      "expected": "Local core unaffected, no data delete",
+      "environment": "HTTP",
+      "first_candidate_gate": "M6",
+      "full_feature_gate": "M6",
+      "candidate_tasks": [
+        "T070",
+        "T071",
+        "T072",
+        "T076",
+        "T077",
+        "T078"
+      ],
+      "regression_task": "T076",
+      "status": "NOT_RUN"
+    }
+  ],
+  "fr_traceability": [
+    {
+      "id": "FR-001",
+      "gate": "G-M1",
+      "requirement": "Tạo/sửa/archive/restore project; tên, mô tả, mục tiêu, giá trị, owner, repo, tag, lịch review",
+      "acceptance_criteria": "Tạo project không repo được; archive không mất lịch sử; khôi phục được",
+      "candidate_tasks": [
+        "T009",
+        "T010"
+      ]
+    },
+    {
+      "id": "FR-002",
+      "gate": "G-M1",
+      "requirement": "Trạng thái Draft, Active, Paused, Completed, Archived",
+      "acceptance_criteria": "Paused loại khỏi hàng đợi tự động; vẫn xem deadline và ngày review; completed cần xác nhận mục tiêu",
+      "candidate_tasks": [
+        "T009",
+        "T010"
+      ]
+    },
+    {
+      "id": "FR-003",
+      "gate": "G-M1",
+      "requirement": "Dashboard tổng số dự án theo trạng thái, health, deadline, milestone, task, lần hoạt động/review",
+      "acceptance_criteria": "Có filter, sort, search; số liệu khớp dữ liệu; Unknown không hiện 0%",
+      "candidate_tasks": [
+        "T018",
+        "T019"
+      ]
+    },
+    {
+      "id": "FR-004",
+      "gate": "G-M1",
+      "requirement": "Project detail: mục tiêu, timeline, tiến độ, blocker, session, repo, tài liệu, next action",
+      "acceptance_criteria": "Từ dashboard truy cập chi tiết trong tối đa 2 thao tác",
+      "candidate_tasks": [
+        "T009",
+        "T010",
+        "T018",
+        "T019"
+      ]
+    },
+    {
+      "id": "FR-005",
+      "gate": "G-M1",
+      "requirement": "Phát hiện thiếu mục tiêu, deadline, milestone, estimate hoặc next action",
+      "acceptance_criteria": "Hiện Needs Planning và chỉ rõ trường thiếu, đề xuất hành động làm rõ",
+      "candidate_tasks": [
+        "T009",
+        "T010",
+        "T016",
+        "T017",
+        "T018",
+        "T019"
+      ]
+    },
+    {
+      "id": "FR-006",
+      "gate": "G-M3",
+      "requirement": "Phân bổ giờ theo tuần và ngày review riêng cho dự án; giới hạn WIP configurable",
+      "acceptance_criteria": "Dự án pause có lý do, ngày review; app cảnh báo nếu vượt capacity",
+      "candidate_tasks": [
+        "T009",
+        "T010",
+        "T028",
+        "T029"
+      ]
+    },
+    {
+      "id": "FR-010",
+      "gate": "G-M1",
+      "requirement": "Cấu trúc Project → Goal → Milestone → Phase (optional) → Task → Subtask",
+      "acceptance_criteria": "Mọi task gắn milestone hoặc backlog chưa lập lịch; không đếm trùng parent/child",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T018",
+        "T019"
+      ]
+    },
+    {
+      "id": "FR-011",
+      "gate": "G-M1",
+      "requirement": "Milestone có deliverable, tiêu chí nghiệm thu, start, baseline due, current due, forecast due",
+      "acceptance_criteria": "Lưu baseline bất biến theo revision; deadline mới có lý do và lịch sử",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T014",
+        "T015"
+      ]
+    },
+    {
+      "id": "FR-012",
+      "gate": "G-M1",
+      "requirement": "Task có ID, mô tả, estimate, remaining effort, priority, status, input/output, AC, next action, liên kết tài liệu",
+      "acceptance_criteria": "Có thể lưu draft chưa đầy đủ; task Ready phải vượt readiness gate",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T018",
+        "T019",
+        "T024",
+        "T025"
+      ]
+    },
+    {
+      "id": "FR-013",
+      "gate": "G-M1",
+      "requirement": "Task status: Backlog, Ready, In Progress, Blocked, In Review, Done, Cancelled",
+      "acceptance_criteria": "Done cần evidence hoặc xác nhận owner; reopen lưu lịch sử; cancelled không tính done",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T024",
+        "T025"
+      ]
+    },
+    {
+      "id": "FR-014",
+      "gate": "G-M1",
+      "requirement": "Dependency trong/cross-project; loại finish-to-start ban đầu",
+      "acceptance_criteria": "Chặn cycle; task chưa đủ dependency không được auto-plan; chỉ rõ blocker",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013"
+      ]
+    },
+    {
+      "id": "FR-015",
+      "gate": "G-M1",
+      "requirement": "Timeline milestone cơ bản, backlog, filter và milestone acceptance",
+      "acceptance_criteria": "Milestone chỉ Done khi tiêu chí bắt buộc đạt và owner xác nhận; không tự Done khi task đạt 100%",
+      "candidate_tasks": [
+        "T011",
+        "T012",
+        "T013",
+        "T014",
+        "T015",
+        "T018",
+        "T019"
+      ]
+    },
+    {
+      "id": "FR-016",
+      "gate": "G-M1",
+      "requirement": "Thay đổi scope, estimate, deadline theo revision",
+      "acceptance_criteria": "Có diff, lý do, thời điểm, người/tác nhân thay đổi; giữ baseline cũ",
+      "candidate_tasks": [
+        "T014",
+        "T015"
+      ]
+    },
+    {
+      "id": "FR-020",
+      "gate": "G-M1",
+      "requirement": "Tiến độ weighted theo effort hoặc point thống nhất trong milestone",
+      "acceptance_criteria": "Chỉ tính task lá Done; nếu thiếu weight quan trọng hiển thị Unknown/partial coverage",
+      "candidate_tasks": [
+        "T016",
+        "T017"
+      ]
+    },
+    {
+      "id": "FR-021",
+      "gate": "G-M1",
+      "requirement": "Expected progress theo lịch task và baseline",
+      "acceptance_criteria": "Hiển thị actual, expected, gap theo điểm %; không giả định có lịch khi chưa nhập",
+      "candidate_tasks": [
+        "T014",
+        "T015",
+        "T016",
+        "T017"
+      ]
+    },
+    {
+      "id": "FR-022",
+      "gate": "G-M1",
+      "requirement": "Project health: On Track, At Risk, Overdue, Blocked, Unknown; lifecycle riêng",
+      "acceptance_criteria": "Hiện lý do, dữ liệu nguồn và timestamp; overdue chưa hoàn thành có ưu tiên cảnh báo",
+      "candidate_tasks": [
+        "T016",
+        "T017"
+      ]
+    },
+    {
+      "id": "FR-023",
+      "gate": "G-M1",
+      "requirement": "Progress snapshot, biểu đồ actual vs baseline, lịch sử thay đổi scope",
+      "acceptance_criteria": "Xem lại trạng thái theo ngày; không sửa ngược lịch sử khi đổi plan",
+      "candidate_tasks": [
+        "T014",
+        "T015",
+        "T016",
+        "T017"
+      ]
+    },
+    {
+      "id": "FR-024",
+      "gate": "G-M5",
+      "requirement": "Forecast theo remaining effort, dependency, lịch làm việc và tốc độ quan sát",
+      "acceptance_criteria": "Không forecast nếu thiếu capacity hoặc estimate; hiển thị giả định và độ tin cậy; phân biệt baseline/current/forecast",
+      "candidate_tasks": [
+        "T053",
+        "T054",
+        "T055",
+        "T062",
+        "T063"
+      ]
+    },
+    {
+      "id": "FR-025",
+      "gate": "G-M5",
+      "requirement": "Recovery Plan khi deadline risk/overdue",
+      "acceptance_criteria": "Đề xuất giảm scope, tăng capacity, dời mốc hoặc gỡ blocker; owner duyệt; không tự đổi baseline",
+      "candidate_tasks": [
+        "T035",
+        "T036",
+        "T056",
+        "T057",
+        "T062",
+        "T063"
+      ]
+    },
+    {
+      "id": "FR-030",
+      "gate": "G-M2",
+      "requirement": "Start/Pause/Resume/Stop session theo project/task; một session chính tại một thời điểm",
+      "acceptance_criteria": "Lưu thời gian active, loại pause; switch yêu cầu checkpoint hoặc đánh dấu pending",
+      "candidate_tasks": [
+        "T020",
+        "T021",
+        "T026",
+        "T027"
+      ]
+    },
+    {
+      "id": "FR-031",
+      "gate": "G-M2",
+      "requirement": "Checkpoint: done, remaining, blocker, decisions, next action, AC, branch/commit/file refs, estimate",
+      "acceptance_criteria": "Lưu draft và lịch sử; không bắt nhập lại thông tin tự thu thập; không lưu secrets",
+      "candidate_tasks": [
+        "T022",
+        "T023",
+        "T026",
+        "T027"
+      ]
+    },
+    {
+      "id": "FR-032",
+      "gate": "G-M4",
+      "requirement": "Resume card từ checkpoint mới nhất, trạng thái task và Git hiện tại",
+      "acceptance_criteria": "Phân biệt dữ liệu checkpoint với Git mới; cảnh báo stale/conflict; có nút mở IDE/repo/docs",
+      "candidate_tasks": [
+        "T022",
+        "T023",
+        "T026",
+        "T027",
+        "T039",
+        "T040",
+        "T041"
+      ]
+    },
+    {
+      "id": "FR-033",
+      "gate": "G-M2",
+      "requirement": "Khôi phục phiên khi app crash/restart",
+      "acceptance_criteria": "Session bị gián đoạn được gắn Interrupted; người dùng xác nhận giờ kết thúc; không tính toàn bộ downtime",
+      "candidate_tasks": [
+        "T020",
+        "T021",
+        "T026",
+        "T027"
+      ]
+    },
+    {
+      "id": "FR-034",
+      "gate": "G-M4",
+      "requirement": "Session analytics theo dự án/ngày/tuần; manual correction",
+      "acceptance_criteria": "Phân biệt thời gian session, Git activity, idle; correction có lịch sử; không suy đoán giờ làm chỉ từ commit",
+      "candidate_tasks": [
+        "T020",
+        "T021",
+        "T051",
+        "T052"
+      ]
+    },
+    {
+      "id": "FR-035",
+      "gate": "G-M4",
+      "requirement": "Agent checkpoint import, quick capture, pending checkpoint inbox",
+      "acceptance_criteria": "Report hợp lệ tạo candidate; duplicate không tạo bản ghi mới; owner có thể sửa/xác nhận",
+      "candidate_tasks": [
+        "T022",
+        "T023",
+        "T026",
+        "T027",
+        "T044",
+        "T045",
+        "T046"
+      ]
+    },
+    {
+      "id": "FR-040",
+      "gate": "G-M3",
+      "requirement": "Daily Briefing khi mở máy/lần đầu mở app trong ngày",
+      "acceptance_criteria": "Hiện deadline, risk, dự án quên, task dang dở, capacity và đề xuất kế hoạch",
+      "candidate_tasks": [
+        "T035",
+        "T036",
+        "T037",
+        "T038"
+      ]
+    },
+    {
+      "id": "FR-041",
+      "gate": "G-M3",
+      "requirement": "Khai báo giờ rảnh, buffer, lịch làm việc, nghỉ, time block cố định",
+      "acceptance_criteria": "Không xếp quá capacity; việc không vừa nằm unscheduled kèm lý do",
+      "candidate_tasks": [
+        "T028",
+        "T029",
+        "T037",
+        "T038"
+      ]
+    },
+    {
+      "id": "FR-042",
+      "gate": "G-M3",
+      "requirement": "Sinh plan từ priority, readiness, dependency, estimate và continuity",
+      "acceptance_criteria": "Mỗi item có project/task, duration, lý do; task blocked chỉ xếp hành động gỡ blocker",
+      "candidate_tasks": [
+        "T032",
+        "T033",
+        "T034",
+        "T037",
+        "T038"
+      ]
+    },
+    {
+      "id": "FR-043",
+      "gate": "G-M3",
+      "requirement": "Owner chỉnh, pin, reorder, approve, replan",
+      "acceptance_criteria": "Không ghi đè item pinned/completed; thay đổi plan có lịch sử; không tự sinh task giả",
+      "candidate_tasks": [
+        "T032",
+        "T033",
+        "T034",
+        "T037",
+        "T038"
+      ]
+    },
+    {
+      "id": "FR-044",
+      "gate": "G-M3",
+      "requirement": "Daily Review: planned vs actual, hoàn thành, chuyển tiếp, blocker, checkpoint",
+      "acceptance_criteria": "Carry-over giữ liên kết task gốc, không nhân bản; đề xuất ngày mai",
+      "candidate_tasks": [
+        "T032",
+        "T033",
+        "T034",
+        "T037",
+        "T038"
+      ]
+    },
+    {
+      "id": "FR-045",
+      "gate": "G-M4",
+      "requirement": "Weekly Review: tiến độ, allocation, overdue, forecast, scope và mục tiêu tuần sau",
+      "acceptance_criteria": "So sánh plan/actual theo tuần; lưu quyết định pause/resume/replan",
+      "candidate_tasks": [
+        "T051",
+        "T052"
+      ]
+    },
+    {
+      "id": "FR-050",
+      "gate": "G-M3",
+      "requirement": "Chấm điểm dự án/task dựa trên urgency, gap, value, neglect, dependency impact",
+      "acceptance_criteria": "Hiển thị từng thành phần, trọng số, tổng và lý do; trọng số có version",
+      "candidate_tasks": [
+        "T030",
+        "T031",
+        "T037",
+        "T038"
+      ]
+    },
+    {
+      "id": "FR-051",
+      "gate": "G-M3",
+      "requirement": "Hard rules và eligibility trước scoring",
+      "acceptance_criteria": "Paused/archived/cancelled loại khỏi execution; task blocked chuyển sang unblock; task mơ hồ chuyển clarify",
+      "candidate_tasks": [
+        "T030",
+        "T031",
+        "T037",
+        "T038"
+      ]
+    },
+    {
+      "id": "FR-052",
+      "gate": "G-M3",
+      "requirement": "Manual override, pin, due date override có lý do",
+      "acceptance_criteria": "Owner có thể ưu tiên khác; ghi nhận lý do; không tự đổi baseline",
+      "candidate_tasks": [
+        "T030",
+        "T031",
+        "T037",
+        "T038"
+      ]
+    },
+    {
+      "id": "FR-053",
+      "gate": "G-M4",
+      "requirement": "Đề xuất allocation, cảnh báo thiếu capacity và starvation",
+      "acceptance_criteria": "Không cam kết lịch bất khả thi; hiển thị trade-off nếu ưu tiên A thay B",
+      "candidate_tasks": [
+        "T051",
+        "T052"
+      ]
+    },
+    {
+      "id": "FR-060",
+      "gate": "G-M4",
+      "requirement": "Link nhiều local repo/project; discover Git root; branch, commit, dirty status, changed file refs",
+      "acceptance_criteria": "Repo mất/di chuyển không mất task; trạng thái stale rõ; read-only mặc định",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041"
+      ]
+    },
+    {
+      "id": "FR-061",
+      "gate": "G-M4",
+      "requirement": "File watcher + debounce + periodic reconciliation + manual refresh",
+      "acceptance_criteria": "Bắt thay đổi file/repo và khôi phục event bị lỡ; lỗi sync không làm crash app",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041"
+      ]
+    },
+    {
+      "id": "FR-062",
+      "gate": "G-M4",
+      "requirement": "Import PLAN/TASKS/ARCHITECTURE và manifest JSON theo mapping",
+      "acceptance_criteria": "Preview diff, validate, stable ID; nội dung Markdown mơ hồ phải review; không tự ghi đè",
+      "candidate_tasks": [
+        "T042",
+        "T043",
+        "T047",
+        "T048"
+      ]
+    },
+    {
+      "id": "FR-063",
+      "gate": "G-M4",
+      "requirement": "Chuẩn .projectos và agent report; AGENTS.md/CLAUDE.md hướng dẫn cập nhật",
+      "acceptance_criteria": "Schema version, report ID, project/task ID, source/time, evidence; duplicate idempotent; lỗi quarantine",
+      "candidate_tasks": [
+        "T044",
+        "T045",
+        "T046",
+        "T047",
+        "T048"
+      ]
+    },
+    {
+      "id": "FR-064",
+      "gate": "G-M4",
+      "requirement": "GitHub/GitLab issue/milestone adapter",
+      "acceptance_criteria": "Có cấu hình mapping source, xác thực, pagination/rate limit, offline fallback; không push/delete tự động",
+      "candidate_tasks": [
+        "T049",
+        "T050"
+      ]
+    },
+    {
+      "id": "FR-065",
+      "gate": "G-M4",
+      "requirement": "Link task với branch/commit/MR/PR/test evidence",
+      "acceptance_criteria": "Commit chỉ là activity/evidence candidate; không tự đổi Done khi chưa đủ AC",
+      "candidate_tasks": [
+        "T039",
+        "T040",
+        "T041",
+        "T044",
+        "T045",
+        "T046",
+        "T047",
+        "T048",
+        "T049",
+        "T050"
+      ]
+    },
+    {
+      "id": "FR-070",
+      "gate": "G-M0",
+      "requirement": "Tray, close-to-tray, open/exit, auto-start tùy chọn, hotkey tùy chỉnh",
+      "acceptance_criteria": "Đóng window không dừng monitoring khi bật tray; Exit thực sự dừng; hotkey conflict có fallback",
+      "candidate_tasks": [
+        "T001",
+        "T002",
+        "T003",
+        "T004",
+        "T073",
+        "T074",
+        "T075"
+      ]
+    },
+    {
+      "id": "FR-071",
+      "gate": "G-M3",
+      "requirement": "Cảnh báo deadline, inactivity, gap, missing checkpoint, review due",
+      "acceptance_criteria": "Có giải thích, open relevant screen, snooze/dismiss, cooldown, quiet hours",
+      "candidate_tasks": [
+        "T035",
+        "T036",
+        "T037",
+        "T038"
+      ]
+    },
+    {
+      "id": "FR-072",
+      "gate": "G-M4",
+      "requirement": "Cảnh báo lệch allocation theo rolling 7 ngày, thiếu review và WIP",
+      "acceptance_criteria": "Chỉ dùng session đáng tin cậy; không cảnh báo neglect cho paused trừ review due",
+      "candidate_tasks": [
+        "T051",
+        "T052"
+      ]
+    },
+    {
+      "id": "FR-073",
+      "gate": "G-M4",
+      "requirement": "Notification center, log và catch-up sau sleep/restart",
+      "acceptance_criteria": "Không phát hàng loạt cảnh báo cũ; tổng hợp theo project; log có trạng thái",
+      "candidate_tasks": [
+        "T051",
+        "T052"
+      ]
+    },
+    {
+      "id": "FR-080",
+      "gate": "G-M2",
+      "requirement": "Definition of Ready checklist và clarity score",
+      "acceptance_criteria": "Goal, scope, input/output, dependency, AC, next action, estimate; thiếu mục bắt buộc không Ready",
+      "candidate_tasks": [
+        "T024",
+        "T025"
+      ]
+    },
+    {
+      "id": "FR-081",
+      "gate": "G-M2",
+      "requirement": "Clarification task/unblock task có timebox",
+      "acceptance_criteria": "Không sửa nội dung task gốc khi chưa duyệt; link tới task cần làm rõ",
+      "candidate_tasks": [
+        "T024",
+        "T025"
+      ]
+    },
+    {
+      "id": "FR-082",
+      "gate": "G-M5",
+      "requirement": "AI đề xuất phân rã task, AC, estimate, next action và giải thích priority",
+      "acceptance_criteria": "Output có schema, source refs, giả định; review diff trước apply; không phát minh trạng thái",
+      "candidate_tasks": [
+        "T060",
+        "T061",
+        "T062",
+        "T063"
+      ]
+    },
+    {
+      "id": "FR-083",
+      "gate": "G-M5",
+      "requirement": "AI tóm tắt checkpoint, daily/weekly briefing và recovery plan",
+      "acceptance_criteria": "Chỉ đọc nguồn được cấp; dữ kiện không chắc được gắn nhãn; không tự thay đổi deadline/status",
+      "candidate_tasks": [
+        "T060",
+        "T061",
+        "T062",
+        "T063"
+      ]
+    },
+    {
+      "id": "FR-084",
+      "gate": "G-M5",
+      "requirement": "Provider interface, cấu hình API, timeout, budget, manual trigger, fallback",
+      "acceptance_criteria": "App core hoạt động khi AI lỗi/offline; không gửi secrets; lưu token ở Windows protected storage",
+      "candidate_tasks": [
+        "T058",
+        "T059",
+        "T062",
+        "T063"
+      ]
+    },
+    {
+      "id": "FR-085",
+      "gate": "G-M5",
+      "requirement": "PM assistant trả lời tình hình portfolio và what-if",
+      "acceptance_criteria": "Câu trả lời dẫn tới task/milestone/source và thời điểm; không tự chạy code hay điều phối agent toàn phần",
+      "candidate_tasks": [
+        "T060",
+        "T061",
+        "T062",
+        "T063"
+      ]
+    },
+    {
+      "id": "FR-090",
+      "gate": "G-M1",
+      "requirement": "Local SQLite, backup/restore, export/import JSON hoặc Markdown",
+      "acceptance_criteria": "Backup nhất quán; thử restore thành công; export không kèm credential; lỗi không phá DB cũ",
+      "candidate_tasks": [
+        "T005",
+        "T006",
+        "T007",
+        "T008",
+        "T018",
+        "T019",
+        "T073",
+        "T074",
+        "T075",
+        "T076",
+        "T077",
+        "T078"
+      ]
+    },
+    {
+      "id": "FR-091",
+      "gate": "G-M6",
+      "requirement": "Optional Supabase sync giữa PC/laptop, authentication, per-user access",
+      "acceptance_criteria": "Offline tạo dữ liệu; reconnect sync idempotent; dữ liệu user khác không truy cập được",
+      "candidate_tasks": [
+        "T064",
+        "T065",
+        "T066",
+        "T067",
+        "T068",
+        "T069",
+        "T076",
+        "T077",
+        "T078"
+      ]
+    },
+    {
+      "id": "FR-092",
+      "gate": "G-M6",
+      "requirement": "Conflict resolution, version, tombstone, local repo path per-device",
+      "acceptance_criteria": "Không silent overwrite plan/status; cho chọn local/remote/merge; delete đồng bộ có khả năng khôi phục theo retention",
+      "candidate_tasks": [
+        "T064",
+        "T065",
+        "T066",
+        "T070",
+        "T071",
+        "T072",
+        "T076",
+        "T077",
+        "T078"
+      ]
+    },
+    {
+      "id": "FR-093",
+      "gate": "G-M6",
+      "requirement": "Settings: timezone, workday, priorities, alerts, backup, startup, theme",
+      "acceptance_criteria": "Cấu hình lưu qua restart; reset có xác nhận; giờ lưu UTC, hiển thị timezone",
+      "candidate_tasks": [
+        "T001",
+        "T002",
+        "T003",
+        "T004",
+        "T005",
+        "T006",
+        "T007",
+        "T008",
+        "T028",
+        "T029",
+        "T073",
+        "T074",
+        "T075",
+        "T076",
+        "T077",
+        "T078"
+      ]
+    },
+    {
+      "id": "FR-094",
+      "gate": "G-M6",
+      "requirement": "Sync status, last sync, pending changes, error/retry, disconnect",
+      "acceptance_criteria": "Disconnect không xóa local data; credential revoke riêng; không đồng bộ source code mặc định",
+      "candidate_tasks": [
+        "T064",
+        "T065",
+        "T066",
+        "T067",
+        "T068",
+        "T069",
+        "T070",
+        "T071",
+        "T072",
+        "T073",
+        "T074",
+        "T075",
+        "T076",
+        "T077",
+        "T078"
+      ]
+    }
+  ]
+}

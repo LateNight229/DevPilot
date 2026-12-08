@@ -1,0 +1,240 @@
+{
+  "scope": "Reference SQLite in-memory schema/constraints only; application tests NOT_RUN",
+  "sqlite_version": "3.46.1",
+  "core_sha256": "ec0eeab2fd6bc5f4973693d50c57cf89c22da75d328877a75fcd475f13797126",
+  "extension_sha256": "49ca988d0b7073822fa28280943b6245545193f9175a7be1b0c9ef2cfcc01773",
+  "objects": {
+    "table": 41,
+    "index": 26,
+    "trigger": 3
+  },
+  "tests": [
+    {
+      "id": "AW-DDL-01",
+      "name": "Core reference has 70 tables",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-02",
+      "name": "Additive migration creates extension",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-03",
+      "name": "Core table SQL and all existing rows unchanged",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-04",
+      "name": "Database integrity and FK check",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-05",
+      "name": "No executable authority seeded by migration",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-06",
+      "name": "Migration rerun rejected without core change",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-07",
+      "name": "Failed reference migration rollback removes extension DDL",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-08",
+      "name": "Runtime defaults disabled and recovery latched",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-09",
+      "name": "Auto mode rejected by CHECK",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-10",
+      "name": "Global Inherit rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-11",
+      "name": "Task override cannot bind cross-project task",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-12",
+      "name": "Second local designated device rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-13",
+      "name": "Stage self dependency rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-14",
+      "name": "Manual observation requires no managed run",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-15",
+      "name": "Cross-task assignment to chain rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-16",
+      "name": "Assignment generation duplicate rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-17",
+      "name": "Context revision duplicate rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-18",
+      "name": "Mandatory source requires revision/hash",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-19",
+      "name": "Resume requires session identity",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-20",
+      "name": "Claim requires generation and timestamp",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-21",
+      "name": "Duplicate queue ordinal rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-22",
+      "name": "Active grant requires approval timestamp",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-23",
+      "name": "Grant expiry exclusive of approved timestamp",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-24",
+      "name": "SingleIntent cannot allow multiple dispatches",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-25",
+      "name": "Exact approval cannot mix recipe and packet",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-26",
+      "name": "Duplicate attempt and dispatch replay rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-27",
+      "name": "Unresolved prior attempt blocks second attempt",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-28",
+      "name": "Run member cannot belong to different intent",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-29",
+      "name": "Second writer same canonical root blocked",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-30",
+      "name": "Unknown writer remains reserved",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-31",
+      "name": "Unknown run cannot release slot",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-32",
+      "name": "Unknown run cannot release managed lease",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-33",
+      "name": "Terminal success needs verified outcome",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-34",
+      "name": "Negative budget reservation rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-35",
+      "name": "Settled reservation requires proof and zero hold",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-36",
+      "name": "Unknown usage cannot become numeric zero",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-37",
+      "name": "Usage event replay rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-38",
+      "name": "Run event identity duplicate rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-39",
+      "name": "Terminal outcome cannot regress",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-40",
+      "name": "Writer reusable after recorded verified release",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-41",
+      "name": "Effectful attempt cannot rerun after release",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-42",
+      "name": "New attempt can be represented after verified no effect and release (not permission)",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-43",
+      "name": "Legacy report still usable without managed run",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-44",
+      "name": "Run success does not change core task/acceptance or human session",
+      "status": "PASS"
+    },
+    {
+      "id": "AW-DDL-45",
+      "name": "Final foreign key and integrity checks",
+      "status": "PASS"
+    }
+  ],
+  "passed": 45,
+  "total": 45
+}

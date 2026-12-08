@@ -1,0 +1,6 @@
+# Merge selectively; reports may contain private development context.
+.projectos/context/
+.projectos/reports/
+.projectos/checkpoints/
+.projectos/**/*.tmp
+# Keep .projectos/project.json versioned only if owner approves its content.

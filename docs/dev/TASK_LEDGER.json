@@ -1,0 +1,1596 @@
+{
+  "schema_version": 1,
+  "kind": "development-ledger-not-runtime-manifest",
+  "authority": "repo-ledger-pre-M4; app after owner-approved cutover",
+  "active_version": "v1.0",
+  "design_gate": {
+    "state": "Accepted",
+    "owner_decision_ref": "docs/review/D2_FREEZE_V1_0_2026-12-08.json",
+    "accepted_date": "2026-12-08",
+    "design_revision": "v1.0-d2-freeze-2026-12-08"
+  },
+  "milestone_gates": {
+    "G-M0": {
+      "state": "Pending",
+      "owner_decision_ref": null
+    },
+    "G-M1": {
+      "state": "Pending",
+      "owner_decision_ref": null
+    },
+    "G-M2": {
+      "state": "Pending",
+      "owner_decision_ref": null
+    },
+    "G-M3": {
+      "state": "Pending",
+      "owner_decision_ref": null
+    },
+    "G-M4": {
+      "state": "Pending",
+      "owner_decision_ref": null
+    },
+    "G-M5": {
+      "state": "Pending",
+      "owner_decision_ref": null
+    },
+    "G-M6": {
+      "state": "Pending",
+      "owner_decision_ref": null
+    }
+  },
+  "tasks": [
+    {
+      "task_code": "T001",
+      "milestone": "M0",
+      "work_package": "WP-M0-01",
+      "title": "Khởi tạo solution và khóa dependency",
+      "estimate_minutes_reference": 120,
+      "dependencies": [],
+      "gate_prerequisites": [
+        "DESIGN_APPROVED"
+      ],
+      "state": "InReview",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [
+        "docs/dev/T001_PM_VERIFICATION.json"
+      ],
+      "assignment_ref": "docs/dev/T001_ASSIGNMENT.md",
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Owner xem bằng chứng checkout sạch, locked restore, build Windows x64 và đồ thị references rồi quyết định nghiệm thu T001."
+    },
+    {
+      "task_code": "T002",
+      "milestone": "M0",
+      "work_package": "WP-M0-01",
+      "title": "Thiết lập CI và architecture tests",
+      "estimate_minutes_reference": 120,
+      "dependencies": [
+        "T001"
+      ],
+      "gate_prerequisites": [
+        "DESIGN_APPROVED"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M0-01, kiểm tra dependency; Cấu hình Windows build/test pipeline, fixture, quy ước branch, AGENTS.md và kiểm tra dependency layer.."
+    },
+    {
+      "task_code": "T003",
+      "milestone": "M0",
+      "work_package": "WP-M0-02",
+      "title": "WPF Shell, host và tray lifecycle",
+      "estimate_minutes_reference": 180,
+      "dependencies": [
+        "T002"
+      ],
+      "gate_prerequisites": [
+        "DESIGN_APPROVED"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M0-02, kiểm tra dependency; Tạo Shell MVVM, Generic Host, single instance, Close-to-tray/Exit, activation và cancellation.."
+    },
+    {
+      "task_code": "T004",
+      "milestone": "M0",
+      "work_package": "WP-M0-02",
+      "title": "Startup opt-in, hotkey và theme cơ sở",
+      "estimate_minutes_reference": 120,
+      "dependencies": [
+        "T003"
+      ],
+      "gate_prerequisites": [
+        "DESIGN_APPROVED"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M0-02, kiểm tra dependency; Đăng ký startup theo user, hotkey cấu hình và fallback tray, resource dictionary dark/light, accessibility cơ sở.."
+    },
+    {
+      "task_code": "T005",
+      "milestone": "M0",
+      "work_package": "WP-M0-03",
+      "title": "SQLite persistence và single writer",
+      "estimate_minutes_reference": 180,
+      "dependencies": [
+        "T002"
+      ],
+      "gate_prerequisites": [
+        "DESIGN_APPROVED"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M0-03, kiểm tra dependency; Tạo migration M0, FK mỗi connection, WAL, scoped DbContext, command queue bounded, receipt, transaction và cancellation.."
+    },
+    {
+      "task_code": "T006",
+      "milestone": "M0",
+      "work_package": "WP-M0-03",
+      "title": "Workspace settings, audit và diagnostics",
+      "estimate_minutes_reference": 120,
+      "dependencies": [
+        "T005"
+      ],
+      "gate_prerequisites": [
+        "DESIGN_APPROVED"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M0-03, kiểm tra dependency; Workspace/device, timezone, rule set version, settings và audit."
+    },
+    {
+      "task_code": "T007",
+      "milestone": "M0",
+      "work_package": "WP-M0-04",
+      "title": "Backup restore và safe mode",
+      "estimate_minutes_reference": 120,
+      "dependencies": [
+        "T004",
+        "T006"
+      ],
+      "gate_prerequisites": [
+        "DESIGN_APPROVED"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M0-04, kiểm tra dependency; Tạo consistent backup, checksum/manifest, kiểm tra temp DB và migration."
+    },
+    {
+      "task_code": "T008",
+      "milestone": "M0",
+      "work_package": "WP-M0-04",
+      "title": "Onboarding local và nghiệm thu nền tảng",
+      "estimate_minutes_reference": 120,
+      "dependencies": [
+        "T007"
+      ],
+      "gate_prerequisites": [
+        "DESIGN_APPROVED"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M0-04, kiểm tra dependency; First launch, workspace, skip cloud/AI, tray/settings wiring và smoke/backup."
+    },
+    {
+      "task_code": "T009",
+      "milestone": "M1",
+      "work_package": "WP-M1-01",
+      "title": "Project, goal và lifecycle domain",
+      "estimate_minutes_reference": 240,
+      "dependencies": [],
+      "gate_prerequisites": [
+        "G-M0"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M1-01, kiểm tra dependency; Migration project/goal, stable UUID và project code."
+    },
+    {
+      "task_code": "T010",
+      "milestone": "M1",
+      "work_package": "WP-M1-01",
+      "title": "Portfolio CRUD và project detail cơ bản",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T009"
+      ],
+      "gate_prerequisites": [
+        "G-M0"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M1-01, kiểm tra dependency; ViewModel/list/filter, form mục tiêu, giá trị, ngày review, allocation metadata."
+    },
+    {
+      "task_code": "T011",
+      "milestone": "M1",
+      "work_package": "WP-M1-02",
+      "title": "Work node, milestone, phase và task aggregate",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T010"
+      ],
+      "gate_prerequisites": [
+        "G-M0"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M1-02, kiểm tra dependency; Migration work_node/task/milestone/phase."
+    },
+    {
+      "task_code": "T012",
+      "milestone": "M1",
+      "work_package": "WP-M1-02",
+      "title": "Dependency graph và readiness tối thiểu",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T011"
+      ],
+      "gate_prerequisites": [
+        "G-M0"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M1-02, kiểm tra dependency; Finish-to-start cross-project, cycle detection, 7 mục readiness, minimal blocker/action/evidence."
+    },
+    {
+      "task_code": "T013",
+      "milestone": "M1",
+      "work_package": "WP-M1-02",
+      "title": "Task/milestone acceptance và reopen",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T012"
+      ],
+      "gate_prerequisites": [
+        "G-M0"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M1-02, kiểm tra dependency; Criteria revision, acceptance/evidence, state transitions, reopen, cancelled."
+    },
+    {
+      "task_code": "T014",
+      "milestone": "M1",
+      "work_package": "WP-M1-03",
+      "title": "Baseline B0, plan revision và scope mapping",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T013"
+      ],
+      "gate_prerequisites": [
+        "G-M0"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M1-03, kiểm tra dependency; Original/selected/current plan heads, approved revisions, leaf membership, split/replacement mapping, weights/dates/AC pinning.."
+    },
+    {
+      "task_code": "T015",
+      "milestone": "M1",
+      "work_package": "WP-M1-03",
+      "title": "Roadmap revision, timeline và preview diff",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T014"
+      ],
+      "gate_prerequisites": [
+        "G-M0"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M1-03, kiểm tra dependency; Timeline cơ bản, revision draft/approve, thay deadline/estimate/scope có lý do, stale revision guard và compare.."
+    },
+    {
+      "task_code": "T016",
+      "milestone": "M1",
+      "work_package": "WP-M1-04",
+      "title": "Actual/Expected Progress và rollup",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T015"
+      ],
+      "gate_prerequisites": [
+        "G-M0"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M1-04, kiểm tra dependency; Tính earned leaf weight, baseline/current pairs, coverage, step curve, mixed-unit rollup và Unknown.."
+    },
+    {
+      "task_code": "T017",
+      "milestone": "M1",
+      "work_package": "WP-M1-04",
+      "title": "Health, snapshots và evaluation projection",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T016"
+      ],
+      "gate_prerequisites": [
+        "G-M0"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M1-04, kiểm tra dependency; Health precedence, local date-only deadline, snapshot run/rule version/as-of, invalidation và stale discard."
+    },
+    {
+      "task_code": "T018",
+      "milestone": "M1",
+      "work_package": "WP-M1-05",
+      "title": "Command Center, Tasks và Search",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T017"
+      ],
+      "gate_prerequisites": [
+        "G-M0"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M1-05, kiểm tra dependency; Tổng quan health/milestone/task/next action, task detail CRUD và AC, paging, search, filters, roadmaps."
+    },
+    {
+      "task_code": "T019",
+      "milestone": "M1",
+      "work_package": "WP-M1-05",
+      "title": "Portable import/export và first usable gate",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T018"
+      ],
+      "gate_prerequisites": [
+        "G-M0"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M1-05, kiểm tra dependency; Export/import local JSON hoặc Markdown theo preview."
+    },
+    {
+      "task_code": "T020",
+      "milestone": "M2",
+      "work_package": "WP-M2-01",
+      "title": "Work session và segment lifecycle",
+      "estimate_minutes_reference": 300,
+      "dependencies": [],
+      "gate_prerequisites": [
+        "G-M1"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M2-01, kiểm tra dependency; Session/segment migration, start/pause/resume/stop, active duration, device single-open, eligibility/WIP tối thiểu.."
+    },
+    {
+      "task_code": "T021",
+      "milestone": "M2",
+      "work_package": "WP-M2-01",
+      "title": "Heartbeat, sleep/crash và adjustment",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T020"
+      ],
+      "gate_prerequisites": [
+        "G-M1"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M2-01, kiểm tra dependency; Heartbeat, UTC+monotonic clock, sleep/wake, Interrupted recovery, manual correction audit."
+    },
+    {
+      "task_code": "T022",
+      "milestone": "M2",
+      "work_package": "WP-M2-02",
+      "title": "Checkpoint revision và pending inbox",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T021"
+      ],
+      "gate_prerequisites": [
+        "G-M1"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M2-02, kiểm tra dependency; Draft/confirmed/pending checkpoints, completed/remaining/decision/blocker/next action/AC/estimate, manual refs, quick capture.."
+    },
+    {
+      "task_code": "T023",
+      "milestone": "M2",
+      "work_package": "WP-M2-02",
+      "title": "Resume Center và mở context",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T022"
+      ],
+      "gate_prerequisites": [
+        "G-M1"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M2-02, kiểm tra dependency; Resume projection, freshness, mở repo/IDE/docs theo đường dẫn đã duyệt."
+    },
+    {
+      "task_code": "T024",
+      "milestone": "M2",
+      "work_package": "WP-M2-03",
+      "title": "Task Clarity Engine và action generation",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T023"
+      ],
+      "gate_prerequisites": [
+        "G-M1"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M2-03, kiểm tra dependency; 7 criteria theo BR, clarify/unblock actions timebox, dedup, link task, owner approval và re-evaluate.."
+    },
+    {
+      "task_code": "T025",
+      "milestone": "M2",
+      "work_package": "WP-M2-03",
+      "title": "Clarity/Blocker UI và manual review",
+      "estimate_minutes_reference": 180,
+      "dependencies": [
+        "T024"
+      ],
+      "gate_prerequisites": [
+        "G-M1"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M2-03, kiểm tra dependency; Task Detail readiness checklist derived from data, blocker form, AC/evidence review, basic inbox action states.."
+    },
+    {
+      "task_code": "T026",
+      "milestone": "M2",
+      "work_package": "WP-M2-04",
+      "title": "Switch Project, Focus Session và tray actions",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T025"
+      ],
+      "gate_prerequisites": [
+        "G-M1"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M2-04, kiểm tra dependency; Atomic close/pending checkpoint and switch orchestration."
+    },
+    {
+      "task_code": "T027",
+      "milestone": "M2",
+      "work_package": "WP-M2-04",
+      "title": "Dogfood integration và G-M2 evidence",
+      "estimate_minutes_reference": 180,
+      "dependencies": [
+        "T026"
+      ],
+      "gate_prerequisites": [
+        "G-M1"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M2-04, kiểm tra dependency; Regression session/checkpoint/restart."
+    },
+    {
+      "task_code": "T028",
+      "milestone": "M3",
+      "work_package": "WP-M3-01",
+      "title": "Calendar, capacity và allocation model",
+      "estimate_minutes_reference": 300,
+      "dependencies": [],
+      "gate_prerequisites": [
+        "G-M2"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M3-01, kiểm tra dependency; Working calendar, holidays, availability, commitment union, daily buffer, weekly allocation và timezone."
+    },
+    {
+      "task_code": "T029",
+      "milestone": "M3",
+      "work_package": "WP-M3-01",
+      "title": "Rule version settings và capacity UI",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T028"
+      ],
+      "gate_prerequisites": [
+        "G-M2"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M3-01, kiểm tra dependency; Calendar editor, time blocks, WIP, allocation, weight validation, rule version activate/reject, audit.."
+    },
+    {
+      "task_code": "T030",
+      "milestone": "M3",
+      "work_package": "WP-M3-02",
+      "title": "Priority Engine và actionable candidates",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T029"
+      ],
+      "gate_prerequisites": [
+        "G-M2"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M3-02, kiểm tra dependency; Normalization, weighted score, coverage, hard eligibility, project/task ranking, deterministic tie-break."
+    },
+    {
+      "task_code": "T031",
+      "milestone": "M3",
+      "work_package": "WP-M3-02",
+      "title": "Priority breakdown, pin và owner override",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T030"
+      ],
+      "gate_prerequisites": [
+        "G-M2"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M3-02, kiểm tra dependency; Show factor/source/coverage."
+    },
+    {
+      "task_code": "T032",
+      "milestone": "M3",
+      "work_package": "WP-M3-03",
+      "title": "Daily Planner scheduling và unscheduled queue",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T031"
+      ],
+      "gate_prerequisites": [
+        "G-M2"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M3-03, kiểm tra dependency; Schedule ready actions by rank, capacity intervals, WIP, split policy, dependency conditional, continuity."
+    },
+    {
+      "task_code": "T033",
+      "milestone": "M3",
+      "work_package": "WP-M3-03",
+      "title": "Daily plan revisions và approve/replan",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T032"
+      ],
+      "gate_prerequisites": [
+        "G-M2"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M3-03, kiểm tra dependency; Draft/approved/closed revisions."
+    },
+    {
+      "task_code": "T034",
+      "milestone": "M3",
+      "work_package": "WP-M3-03",
+      "title": "Daily Review và carry-over",
+      "estimate_minutes_reference": 180,
+      "dependencies": [
+        "T033"
+      ],
+      "gate_prerequisites": [
+        "G-M2"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M3-03, kiểm tra dependency; Planned vs actual, missing checkpoints, carry-over by original task ID, review catch-up, next day suggestions.."
+    },
+    {
+      "task_code": "T035",
+      "milestone": "M3",
+      "work_package": "WP-M3-04",
+      "title": "Briefing, inactivity và recovery cơ bản",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T034"
+      ],
+      "gate_prerequisites": [
+        "G-M2"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M3-04, kiểm tra dependency; Daily briefing per local day, overdue/risk/neglect/review due, missing checkpoint."
+    },
+    {
+      "task_code": "T036",
+      "milestone": "M3",
+      "work_package": "WP-M3-04",
+      "title": "Notification policy và Windows delivery",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T035"
+      ],
+      "gate_prerequisites": [
+        "G-M2"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M3-04, kiểm tra dependency; Episode/log, severity, dedup/cooldown, quiet hours, catch-up, snooze/dismiss/deep link, Windows adapter fallback.."
+    },
+    {
+      "task_code": "T037",
+      "milestone": "M3",
+      "work_package": "WP-M3-05",
+      "title": "Today, Reviews và Settings UX tích hợp",
+      "estimate_minutes_reference": 180,
+      "dependencies": [
+        "T036"
+      ],
+      "gate_prerequisites": [
+        "G-M2"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M3-05, kiểm tra dependency; Today view, duration/reason, approve/pin/reorder/replan, capacity strip, review and notification routes."
+    },
+    {
+      "task_code": "T038",
+      "milestone": "M3",
+      "work_package": "WP-M3-05",
+      "title": "Regression Personal PM và G-M3 evidence",
+      "estimate_minutes_reference": 120,
+      "dependencies": [
+        "T037"
+      ],
+      "gate_prerequisites": [
+        "G-M2"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M3-05, kiểm tra dependency; Chạy regression M0–M3, capacity fixtures, overdue/notification smoke."
+    },
+    {
+      "task_code": "T039",
+      "milestone": "M4",
+      "work_package": "WP-M4-01",
+      "title": "Git repository binding và read-only CLI",
+      "estimate_minutes_reference": 240,
+      "dependencies": [],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-01, kiểm tra dependency; Repo UUID/device path, git root, porcelain v2 NUL parser, branch/HEAD/dirty status, Unicode, bounded subprocess."
+    },
+    {
+      "task_code": "T040",
+      "milestone": "M4",
+      "work_package": "WP-M4-01",
+      "title": "Watcher, debounce và periodic reconciliation",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T039"
+      ],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-01, kiểm tra dependency; Watch authorized roots, bounded queue, 750ms debounce/10min fallback theo spec, rescan on overflow/wake/manual."
+    },
+    {
+      "task_code": "T041",
+      "milestone": "M4",
+      "work_package": "WP-M4-01",
+      "title": "Git evidence, activity và Resume enrichment",
+      "estimate_minutes_reference": 180,
+      "dependencies": [
+        "T040"
+      ],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-01, kiểm tra dependency; Map commit/branch/file refs to candidate evidence, repo FK migration, stale checkpoint comparison and diagnostics.."
+    },
+    {
+      "task_code": "T042",
+      "milestone": "M4",
+      "work_package": "WP-M4-02",
+      "title": "Markdown import và preview mapping",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T041"
+      ],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-02, kiểm tra dependency; Parse PLAN/TASKS/ARCHITECTURE with Markdig, stable mapping, ambiguous fields unknown, preview and owner approval.."
+    },
+    {
+      "task_code": "T043",
+      "milestone": "M4",
+      "work_package": "WP-M4-02",
+      "title": "Manifest V1 và source ownership",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T042"
+      ],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-02, kiểm tra dependency; Validate project.json schema+semantic ownership/UUID/dependency."
+    },
+    {
+      "task_code": "T044",
+      "milestone": "M4",
+      "work_package": "WP-M4-03",
+      "title": "Task context export và agent templates",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T043"
+      ],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-03, kiểm tra dependency; Use supplied schemas/examples."
+    },
+    {
+      "task_code": "T045",
+      "milestone": "M4",
+      "work_package": "WP-M4-03",
+      "title": "Agent Report ingestion và quarantine",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T044"
+      ],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-03, kiểm tra dependency; Stable file read, size/path checks, schema+semantic validation, id/hash dedup, conflict and unknown/stale mapping."
+    },
+    {
+      "task_code": "T046",
+      "milestone": "M4",
+      "work_package": "WP-M4-03",
+      "title": "Inbox review, evidence và checkpoint proposal",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T045"
+      ],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-03, kiểm tra dependency; Diff review, allowed subset, stale recheck, evidence verification, accept report via commands, pending checkpoint revisions.."
+    },
+    {
+      "task_code": "T047",
+      "milestone": "M4",
+      "work_package": "WP-M4-04",
+      "title": "Three-way reconciliation và durable writeback",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T046"
+      ],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-04, kiểm tra dependency; Base/local/source conflict, approved intent, expected hash, backup, atomic replacement/readback, recovery saga.."
+    },
+    {
+      "task_code": "T048",
+      "milestone": "M4",
+      "work_package": "WP-M4-04",
+      "title": "Writeback review UI và manual fallback",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T047"
+      ],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-04, kiểm tra dependency; Compare diffs, per-field resolution with approval."
+    },
+    {
+      "task_code": "T049",
+      "milestone": "M4",
+      "work_package": "WP-M4-05",
+      "title": "GitHub/GitLab read-only remote adapters",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T043"
+      ],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-05, kiểm tra dependency; Repository/issues/milestones/PR/MR normalized identity, pagination, cancellation, protected credentials, retry/rate limit.."
+    },
+    {
+      "task_code": "T050",
+      "milestone": "M4",
+      "work_package": "WP-M4-05",
+      "title": "Remote mapping UX và live smoke",
+      "estimate_minutes_reference": 180,
+      "dependencies": [
+        "T049"
+      ],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-05, kiểm tra dependency; Configure endpoint/credentials/mapping, cached stale data, safe refs, diagnostics."
+    },
+    {
+      "task_code": "T051",
+      "milestone": "M4",
+      "work_package": "WP-M4-06",
+      "title": "Analytics, Focus Guard và weekly allocation",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T046",
+        "T048",
+        "T050"
+      ],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-06, kiểm tra dependency; Confirmed session time aggregation, rolling 7-day budget, thresholds, WIP/starvation, weekly review and allocation trade-offs.."
+    },
+    {
+      "task_code": "T052",
+      "milestone": "M4",
+      "work_package": "WP-M4-06",
+      "title": "Notification Center, weekly review và G-M4",
+      "estimate_minutes_reference": 180,
+      "dependencies": [
+        "T051"
+      ],
+      "gate_prerequisites": [
+        "G-M3"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M4-06, kiểm tra dependency; Full history/grouped catch-up, weekly review workflow, source/adapter regression, 2 real repos with consent.."
+    },
+    {
+      "task_code": "T053",
+      "milestone": "M5",
+      "work_package": "WP-M5-01",
+      "title": "Forecast inputs và calibration",
+      "estimate_minutes_reference": 240,
+      "dependencies": [],
+      "gate_prerequisites": [
+        "G-M4"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M5-01, kiểm tra dependency; Remaining effort, confirmed calendar, throughput factor, history filter, bounds and confidence from BR."
+    },
+    {
+      "task_code": "T054",
+      "milestone": "M5",
+      "work_package": "WP-M5-01",
+      "title": "Shared-capacity forecast simulator",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T053"
+      ],
+      "gate_prerequisites": [
+        "G-M4"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M5-01, kiểm tra dependency; Deterministic schedule across projects/dependency."
+    },
+    {
+      "task_code": "T055",
+      "milestone": "M5",
+      "work_package": "WP-M5-01",
+      "title": "Forecast projection, freshness và health integration",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T054"
+      ],
+      "gate_prerequisites": [
+        "G-M4"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M5-01, kiểm tra dependency; Engine result version, as-of, rule/config/approved allocation snapshot."
+    },
+    {
+      "task_code": "T056",
+      "milestone": "M5",
+      "work_package": "WP-M5-02",
+      "title": "Recovery và What-if Engine",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T055"
+      ],
+      "gate_prerequisites": [
+        "G-M4"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M5-02, kiểm tra dependency; Scenario scope/capacity/deadline/reorder/unblock, compare project impacts, feasibility constraints and no side effects.."
+    },
+    {
+      "task_code": "T057",
+      "milestone": "M5",
+      "work_package": "WP-M5-02",
+      "title": "Recovery compare/approve và revision application",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T056"
+      ],
+      "gate_prerequisites": [
+        "G-M4"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M5-02, kiểm tra dependency; Scenario snapshots, stale guard, owner review, approved plan/scope revision with audit."
+    },
+    {
+      "task_code": "T058",
+      "milestone": "M5",
+      "work_package": "WP-M5-03",
+      "title": "AI provider port, consent và budget",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T055"
+      ],
+      "gate_prerequisites": [
+        "G-M4"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M5-03, kiểm tra dependency; Provider interface, fake provider, explicit context preview, redaction, credential protection, budgets/timeout/cancel."
+    },
+    {
+      "task_code": "T059",
+      "milestone": "M5",
+      "work_package": "WP-M5-03",
+      "title": "Real provider adapter và diagnostics",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T058"
+      ],
+      "gate_prerequisites": [
+        "G-M4"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M5-03, kiểm tra dependency; Implement one owner-approved provider."
+    },
+    {
+      "task_code": "T060",
+      "milestone": "M5",
+      "work_package": "WP-M5-04",
+      "title": "Structured AI proposal pipeline",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T057",
+        "T059"
+      ],
+      "gate_prerequisites": [
+        "G-M4"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M5-04, kiểm tra dependency; Schema+semantic whitelist, source refs/revision validation, assumptions, review diff, approval commands."
+    },
+    {
+      "task_code": "T061",
+      "milestone": "M5",
+      "work_package": "WP-M5-04",
+      "title": "AI use cases: breakdown, context và portfolio Q&A",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T060"
+      ],
+      "gate_prerequisites": [
+        "G-M4"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M5-04, kiểm tra dependency; Task clarify/AC/estimate/next action, checkpoint & briefing summary, weekly/recovery analysis and what-if explanation.."
+    },
+    {
+      "task_code": "T062",
+      "milestone": "M5",
+      "work_package": "WP-M5-05",
+      "title": "Forecast/Recovery/AI UX hoàn thiện",
+      "estimate_minutes_reference": 120,
+      "dependencies": [
+        "T061"
+      ],
+      "gate_prerequisites": [
+        "G-M4"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M5-05, kiểm tra dependency; Integrate charts, comparison, provider state, unknown, stale review and manual fallback.."
+    },
+    {
+      "task_code": "T063",
+      "milestone": "M5",
+      "work_package": "WP-M5-05",
+      "title": "Local RC regression và G-M5",
+      "estimate_minutes_reference": 120,
+      "dependencies": [
+        "T062"
+      ],
+      "gate_prerequisites": [
+        "G-M4"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M5-05, kiểm tra dependency; Regression M0–M5."
+    },
+    {
+      "task_code": "T064",
+      "milestone": "M6",
+      "work_package": "WP-M6-01",
+      "title": "Finalize typed cloud command contracts",
+      "estimate_minutes_reference": 240,
+      "dependencies": [],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-01, kiểm tra dependency; Complete unresolved per-command payload/control schemas, registry, version compatibility, atomic-group and error semantics before server code.."
+    },
+    {
+      "task_code": "T065",
+      "milestone": "M6",
+      "work_package": "WP-M6-01",
+      "title": "Cloud Auth, ownership và RLS",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T064"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-01, kiểm tra dependency; Supabase sandbox Auth, device registry and per-owner dataset, least privilege grants/RLS, no service key in desktop."
+    },
+    {
+      "task_code": "T066",
+      "milestone": "M6",
+      "work_package": "WP-M6-01",
+      "title": "Server command validation và sequenced change log",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T065"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-01, kiểm tra dependency; Server revalidates invariant/ownership/revision."
+    },
+    {
+      "task_code": "T067",
+      "milestone": "M6",
+      "work_package": "WP-M6-02",
+      "title": "Local durable outbox/inbox và device binding",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T066"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-02, kiểm tra dependency; M6 migration."
+    },
+    {
+      "task_code": "T068",
+      "milestone": "M6",
+      "work_package": "WP-M6-02",
+      "title": "Push/pull coordinator và retry",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T067"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-02, kiểm tra dependency; Bounded batches, dependent ordering, receipts, retry/backoff, idempotency, cursor gap/version failure, transactional apply.."
+    },
+    {
+      "task_code": "T069",
+      "milestone": "M6",
+      "work_package": "WP-M6-02",
+      "title": "Snapshot bootstrap, ack và Sync status",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T068"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-02, kiểm tra dependency; Fetch consistent snapshot, watermark, pending changes, ack, catch-up, offline/reconnect and status."
+    },
+    {
+      "task_code": "T070",
+      "milestone": "M6",
+      "work_package": "WP-M6-03",
+      "title": "Conflict policy, resolution và tombstones",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T069"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-03, kiểm tra dependency; Three-way merge, owner resolution commands, revision validation, delete/edit conflict, retention and no resurrection.."
+    },
+    {
+      "task_code": "T071",
+      "milestone": "M6",
+      "work_package": "WP-M6-03",
+      "title": "Overlap handling, account/device and restore reconcile",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T070"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-03, kiểm tra dependency; Union time, attribution review, revoke/disconnect, account switch guard, restored DB receipt/cursor rebootstrap."
+    },
+    {
+      "task_code": "T072",
+      "milestone": "M6",
+      "work_package": "WP-M6-03",
+      "title": "Cloud settings, conflict inbox và device UI",
+      "estimate_minutes_reference": 180,
+      "dependencies": [
+        "T071"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-03, kiểm tra dependency; Diff base/local/remote, owner choices, pending/error/status/last sync, revoke/disconnect confirmation and settings persistence.."
+    },
+    {
+      "task_code": "T073",
+      "milestone": "M6",
+      "work_package": "WP-M6-04",
+      "title": "Windows installer, startup và upgrade/rollback",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T072"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-04, kiểm tra dependency; Self-contained x64, installer/upgrade/uninstall data policy, opt-in startup/notification, backup before migration, recovery.."
+    },
+    {
+      "task_code": "T074",
+      "milestone": "M6",
+      "work_package": "WP-M6-04",
+      "title": "Performance, accessibility và localization",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T073"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-04, kiểm tra dependency; Benchmark 20 projects/10k tasks, idle RAM/CPU, cold/warm open, virtualization."
+    },
+    {
+      "task_code": "T075",
+      "milestone": "M6",
+      "work_package": "WP-M6-04",
+      "title": "Security hardening và operational diagnostics",
+      "estimate_minutes_reference": 240,
+      "dependencies": [
+        "T074"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-04, kiểm tra dependency; Review path/junction, DPAPI, log/export redaction, consent, HTTPS, RLS/privileges and retention."
+    },
+    {
+      "task_code": "T076",
+      "milestone": "M6",
+      "work_package": "WP-M6-05",
+      "title": "Full regression và traceability verification",
+      "estimate_minutes_reference": 360,
+      "dependencies": [
+        "T075"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-05, kiểm tra dependency; Execute all relevant FR/NFR/AT/BR/UX/INT tests and architecture/SQL/contract checks."
+    },
+    {
+      "task_code": "T077",
+      "milestone": "M6",
+      "work_package": "WP-M6-05",
+      "title": "Two-device offline UAT và backup disaster drill",
+      "estimate_minutes_reference": 360,
+      "dependencies": [
+        "T076"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-05, kiểm tra dependency; Two authorized devices/accounts, offline conflict/overlap/revoke, restore old DB/rebootstrap, full installer workflow and fallback.."
+    },
+    {
+      "task_code": "T078",
+      "milestone": "M6",
+      "work_package": "WP-M6-05",
+      "title": "Release candidate, docs và G-M6 sign-off",
+      "estimate_minutes_reference": 300,
+      "dependencies": [
+        "T077"
+      ],
+      "gate_prerequisites": [
+        "G-M5"
+      ],
+      "state": "Backlog",
+      "owner_acceptance_ref": null,
+      "evidence_refs": [],
+      "assignment_ref": null,
+      "actual_human_minutes": null,
+      "remaining_minutes": null,
+      "next_action": "Đọc phạm vi và AC của WP-M6-05, kiểm tra dependency; Fix/retest remaining release blockers within estimate or reforecast."
+    }
+  ]
+}
