@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Reference SQLite tests only. Never point at production data; creates in-memory fixtures."""
+from pathlib import Path
+import argparse, sqlite3, hashlib, json
+P=Path(__file__).resolve().parent
+parser=argparse.ArgumentParser(); parser.add_argument('--base',type=Path,default=P.parent/'ERD_REFERENCE_SQLITE.sql'); parser.add_argument('--extension',type=Path,default=P/'ERD_EXTENSION_SQLITE.sql'); parser.add_argument('--report',type=Path); a=parser.parse_args()
+core=a.base.read_text(); ext=a.extension.read_text(); db=sqlite3.connect(':memory:'); db.executescript(core)
+results=[]
+def check(name, f):
+    try: f(); results.append({'id':f'AW-DDL-{len(results)+1:02d}','name':name,'status':'PASS'})
+    except Exception as e: results.append({'id':f'AW-DDL-{len(results)+1:02d}','name':name,'status':'FAIL','detail':str(e)})
+def assert_(cond,reason='assertion failed'):
+    if not cond: raise AssertionError(reason)
+def ins(t,**x):
+    db.execute(f'INSERT INTO {t} ({",".join(x)}) VALUES ({",".join("?" for _ in x)})',tuple(x.values()))
+def reject(fn):
+    db.execute('SAVEPOINT negative_test')
+    try:
+        try: fn()
+        except sqlite3.IntegrityError: return
+        raise AssertionError('expected constraint rejection')
+    finally:
+        db.execute('ROLLBACK TO negative_test'); db.execute('RELEASE negative_test')
+def row(t,**x): return db.execute(f'SELECT * FROM {t} WHERE '+ ' AND '.join(k+'=?' for k in x),tuple(x.values())).fetchone()
+# Populated core: two projects, accepted and pending tasks, approved baseline, human session, checkpoints, legacy report/evidence.
+ins('workspace',id='w',name='Test workspace',created_at=1)
+for d in ['d','d2']: ins('device',id=d,workspace_id='w',label=d,registered_at=1)
+for p in ['p','p2']: ins('project',id=p,workspace_id='w',code=p,name=p,lifecycle='Active',created_at=1,updated_at=1)
+ins('work_node',id='m',project_id='p',kind='Milestone',created_at=1)
+ins('milestone',id='m',project_id='p',code='M0',title='Demo')
+for t,p,s in [('t','p','Ready'),('done','p','Done'),('other','p2','Ready')]:
+    ins('work_node',id=t,project_id=p,kind='Task',created_at=1)
+    ins('task',id=t,project_id=p,milestone_id='m' if p=='p' else None,code=t,title=t,status=s,remaining_minutes=0 if s=='Done' else 120,created_at=1,updated_at=1)
+ins('plan_revision',id='b0',project_id='p',version=1,kind='Baseline',status='Approved',reason='fixture',created_at=1,approved_at=2,approved_by='owner')
+ins('plan_head',project_id='p',original_baseline_id='b0',selected_baseline_id='b0',current_plan_id='b0')
+ins('plan_milestone',id='pm',plan_revision_id='b0',project_id='p',milestone_id='m',timezone='Asia/Ho_Chi_Minh',weight_mode='EffortMinutes',acceptance_spec='{}')
+ins('plan_leaf',id='pl1',plan_milestone_id='pm',project_id='p',task_id='done',weight=120,deliverable_spec='{}'); ins('plan_leaf',id='pl2',plan_milestone_id='pm',project_id='p',task_id='t',weight=240,deliverable_spec='{}')
+ins('criterion',id='ac',node_id='done',code='AC01'); ins('criterion_revision',id='acr',criterion_id='ac',version=1,statement='done',created_at=1,reason='fixture')
+ins('acceptance',id='accept',node_id='done',node_revision=0,plan_revision_id='b0',accepted_at=3,actor='owner',reason='fixture',command_id='core-accept')
+ins('evidence',id='ev',node_id='done',kind='Test',safe_ref='verified-test',verification_state='Verified',recorded_at=3,verified_at=3)
+ins('acceptance_result',id='acr-res',acceptance_id='accept',criterion_revision_id='acr',result='Pass',evidence_refs='["ev"]',recorded_at=3)
+ins('work_session',id='human',device_id='d',node_id='done',status='Stopped',work_kind='Execution',timezone='Asia/Ho_Chi_Minh',started_at=1,ended_at=60001)
+ins('session_segment',id='seg',session_id='human',kind='Active',start_at=1,end_at=60001,elapsed_seconds=60,confirmed=1)
+ins('checkpoint',id='cp',project_id='p',node_id='done',session_id='human',created_at=1)
+ins('checkpoint_revision',id='cpr',checkpoint_id='cp',version=1,status='Confirmed',summary='done',completed='[]',remaining='[]',blockers='[]',decisions='[]',next_action='review',context_refs='[]',source='Owner',created_at=1,confirmed_at=3,confirmed_by='owner')
+ins('agent_report',id='legacy',project_id='p',node_id='done',external_report_id='legacy-1',schema_version=1,content_hash='h',source='File',received_at=1,status='PendingReview',reason_codes='[]')
+ins('repository',id='repo',project_id='p',label='repo',status='Active',created_at=1)
+ins('audit_event',id='audit',workspace_id='w',device_id='d',command_id='core-accept',correlation_id='core-accept',actor='owner',source='Owner',entity_kind='Task',entity_id='done',operation='Accept',occurred_at=3,recorded_at=3)
+db.commit()
+core_tables=[r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+def core_snapshot():
+    return {t: {'sql':db.execute('SELECT sql FROM sqlite_master WHERE name=?',(t,)).fetchone()[0], 'rows':sorted(db.execute(f'SELECT * FROM "{t}"').fetchall(),key=repr)} for t in core_tables}
+before=core_snapshot()
+check('Core reference has 70 tables',lambda:assert_(len(core_tables)==70))
+check('Additive migration creates extension',lambda:db.executescript(ext))
+check('Core table SQL and all existing rows unchanged',lambda:assert_(before==core_snapshot()))
+check('Database integrity and FK check',lambda:assert_(db.execute('PRAGMA integrity_check').fetchone()==('ok',) and not db.execute('PRAGMA foreign_key_check').fetchall()))
+check('No executable authority seeded by migration',lambda:assert_(all(db.execute(f'SELECT COUNT(*) FROM {t}').fetchone()==(0,) for t in ['aw_runtime_control','aw_grant','aw_intent','aw_run','aw_writer_lease'])))
+# Repeat application is rejected; rollback transaction, preserves database
+try:
+    db.executescript(ext); rerun_rejected=False
+except sqlite3.OperationalError: db.rollback(); rerun_rejected=True
+check('Migration rerun rejected without core change',lambda:assert_(rerun_rejected and before==core_snapshot()))
+# Corrupt script simulation: deliberately fail in transaction before commit; transactional DDL is rolled back.
+x=sqlite3.connect(':memory:');x.executescript(core)
+try:
+    x.executescript(ext.replace('COMMIT;','CREATE TABLE aw_schema_info(id INTEGER);\nCOMMIT;',1)); rollback_ok=False
+except sqlite3.OperationalError:
+    x.rollback();rollback_ok=x.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name LIKE 'aw_%'").fetchone()==(0,)
+x.close();check('Failed reference migration rollback removes extension DDL',lambda:assert_(rollback_ok))
+# extension fixture, still only SQL (no actual approval, execution or OS verification)
+ins('aw_runtime_control',device_id='d',workspace_id='w',updated_at=10)
+check('Runtime defaults disabled and recovery latched',lambda:assert_(db.execute('SELECT managed_enabled,designated,recovery_latched FROM aw_runtime_control').fetchone()==(0,0,1)))
+policy=dict(id='pol',workspace_id='w',scope='Global',scope_key='w',version=1,mode='Manual',dispatch_policy='SingleTask',session_strategy='Recommended',limits_json='{}',actor='owner',created_at=10,reason='fixture')
+ins('aw_policy_revision',**policy)
+check('Auto mode rejected by CHECK',lambda:reject(lambda:ins('aw_policy_revision',**(policy|{'id':'bad-mode','version':2,'mode':'Auto'}))))
+check('Global Inherit rejected',lambda:reject(lambda:ins('aw_policy_revision',**(policy|{'id':'bad-inherit','version':2,'mode':'Inherit'}))))
+check('Task override cannot bind cross-project task',lambda:reject(lambda:ins('aw_policy_revision',**(policy|{'id':'bad-task','scope':'Task','scope_key':'other','project_id':'p','task_id':'other','mode':'Manual'}))))
+db.execute("UPDATE aw_runtime_control SET designated=1 WHERE device_id='d'")
+check('Second local designated device rejected',lambda:reject(lambda:ins('aw_runtime_control',device_id='d2',workspace_id='w',designated=1,updated_at=10)))
+ins('aw_profile',id='prof',workspace_id='w',name='Coding',created_at=10)
+ins('aw_profile_revision',id='pr',profile_id='prof',version=1,role='Coding',provider_key='codex',allowed_projects_json='["p"]',preset_json='{}',limits_json='{}',created_at=10,actor='owner')
+ins('aw_capability_snapshot',id='cap',device_id='d',provider_key='codex',adapter_version='fixture',platform_version='fixture',verification='Verified',capabilities_json='{}',observed_at=10,expires_at=1000)
+ins('aw_workspace_binding',id='wb',project_id='p',repository_id='repo',device_id='d',canonical_root_key='root',root_path='fixture',path_identity_json='{}',allowed_roots_json='[]',status='Verified',verified_at=10)
+ins('aw_artifact',id='art',binding_id='wb',project_id='p',kind='GitSnapshot',manifest_hash='fixture-hash',manifest_json='{}',verification='Verified',observed_at=10,verified_at=10)
+ins('aw_chain',id='chain',project_id='p',task_id='t',version=1,base_task_revision=0,created_at=10,actor='owner',definition_hash='chain-hash')
+for i,role in [(1,'Coding'),(2,'Review')]: ins('aw_stage',id=f's{i}',chain_id='chain',ordinal=i,role=role,required=1,specification_json='{}')
+ins('aw_stage_dependency',chain_id='chain',predecessor_id='s1',successor_id='s2')
+check('Stage self dependency rejected',lambda:reject(lambda:ins('aw_stage_dependency',chain_id='chain',predecessor_id='s1',successor_id='s1')))
+assignment=dict(id='assign',project_id='p',task_id='t',chain_id='chain',stage_id='s1',generation=1,profile_revision_id='pr',binding_id='wb',base_task_revision=0,execution_mode='SemiAuto',policy_provenance_json='{}',scope_json='{}',status='Draft',actor='owner',created_at=10,updated_at=10)
+ins('aw_assignment',**assignment)
+ins('aw_assignment',**(assignment|{'id':'manual','generation':2,'execution_mode':'Manual'}))
+ins('aw_manual_observation',id='obs',assignment_id='manual',state='ReportedActive',source='Owner',observed_at=10,recorded_at=10)
+check('Manual observation requires no managed run',lambda:assert_(db.execute('SELECT COUNT(*) FROM aw_run').fetchone()==(0,) and row('aw_manual_observation',id='obs') is not None))
+check('Cross-task assignment to chain rejected',lambda:reject(lambda:ins('aw_assignment',**(assignment|{'id':'bad-assignment','generation':3,'project_id':'p2','task_id':'other'}))))
+check('Assignment generation duplicate rejected',lambda:reject(lambda:ins('aw_assignment',**(assignment|{'id':'duplicate-assignment'}))))
+ins('aw_prompt_template',id='template',workspace_id='w',role='Coding',name='Coding',created_at=10)
+ins('aw_prompt_revision',id='tr',template_id='template',version=1,renderer_version='fixture',template_hash='th',content_ref='protected:th',created_at=10,actor='owner')
+packet=dict(id='packet',assignment_id='assign',version=1,prompt_revision_id='tr',task_revision=0,rule_version='fixture',source_set_hash='s',packet_hash='ph',prompt_hash='prh',packet_ref='protected:p',prompt_ref='protected:pr',byte_count=120,readiness='Ready',summary_json='{}',created_at=10)
+ins('aw_context_packet',**packet)
+check('Context revision duplicate rejected',lambda:reject(lambda:ins('aw_context_packet',**(packet|{'id':'dup-packet'}))))
+check('Mandatory source requires revision/hash',lambda:reject(lambda:ins('aw_context_source',id='src',packet_id='packet',ordinal=1,source_kind='Doc',safe_ref='doc',span_json='{}',mandatory=1,selection_reason='fixture')))
+ins('aw_queue',id='queue',workspace_id='w',device_id='d',epoch=1,policy='ApprovedTaskQueue',state='Draft',created_at=10,updated_at=10)
+intent=dict(id='intent',assignment_id='assign',queue_id='queue',ordinal=1,device_id='d',epoch=1,packet_id='packet',session_strategy='New',state='AwaitingApproval',created_at=10,updated_at=10)
+ins('aw_intent',**intent)
+check('Resume requires session identity',lambda:reject(lambda:ins('aw_intent',**(intent|{'id':'bad-resume','ordinal':2,'session_strategy':'Resume'}))))
+check('Claim requires generation and timestamp',lambda:reject(lambda:ins('aw_intent',**(intent|{'id':'bad-claim','ordinal':2,'state':'Claimed'}))))
+check('Duplicate queue ordinal rejected',lambda:reject(lambda:ins('aw_intent',**(intent|{'id':'bad-ordinal'}))))
+grant=dict(id='grant',queue_id='queue',device_id='d',epoch=1,scope_type='ExplicitQueue',state='Active',owner_actor='owner',preview_hash='preview',scope_hash='scope',policy_json='{}',max_attempts=3,max_dispatches=2,per_run_wall_seconds=60,total_wall_seconds=120,approved_at=11,expires_at=1000,created_at=10)
+ins('aw_grant',**grant)
+check('Active grant requires approval timestamp',lambda:reject(lambda:ins('aw_grant',**(grant|{'id':'bad-grant','approved_at':None}))))
+check('Grant expiry exclusive of approved timestamp',lambda:reject(lambda:ins('aw_grant',**(grant|{'id':'expired-grant','expires_at':11}))))
+check('SingleIntent cannot allow multiple dispatches',lambda:reject(lambda:ins('aw_grant',**(grant|{'id':'bad-single','scope_type':'SingleIntent'}))))
+member=dict(id='member',grant_id='grant',intent_id='intent',assignment_id='assign',profile_revision_id='pr',binding_id='wb',packet_id='packet',packet_hash='ph',prompt_hash='prh',permissions_json='{}',binding_hash='bh',task_fence_generation=0)
+ins('aw_grant_member',**member)
+check('Exact approval cannot mix recipe and packet',lambda:reject(lambda:ins('aw_grant_member',**(member|{'id':'bad-member','recipe_json':'{}','recipe_hash':'rh'}))))
+# new intent, different grant member for additional tests
+ins('aw_intent',**(intent|{'id':'intent2','ordinal':2}))
+ins('aw_grant_member',**(member|{'id':'member2','intent_id':'intent2'}))
+run=dict(id='run',intent_id='intent',grant_id='grant',member_id='member',assignment_id='assign',device_id='d',project_id='p',task_id='t',epoch=1,attempt_no=1,task_fence_generation=0,dispatch_key='dispatch-1',packet_id='packet',capability_id='cap',binding_id='wb',state='Starting',effect_state='NotInvoked',claimed_at=20)
+ins('aw_run',**run)
+check('Duplicate attempt and dispatch replay rejected',lambda:reject(lambda:ins('aw_run',**(run|{'id':'dup-run'}))))
+check('Unresolved prior attempt blocks second attempt',lambda:reject(lambda:ins('aw_run',**(run|{'id':'run-retry','attempt_no':2,'dispatch_key':'dispatch-2'}))))
+check('Run member cannot belong to different intent',lambda:reject(lambda:ins('aw_run',**(run|{'id':'wrong-member','intent_id':'intent2','dispatch_key':'dispatch-x'}))))
+lease=dict(id='lease',binding_id='wb',device_id='d',canonical_root_key='root',run_id='run',epoch=1,state='Held',acquired_at=20)
+ins('aw_writer_lease',**lease)
+check('Second writer same canonical root blocked',lambda:reject(lambda:ins('aw_writer_lease',**(lease|{'id':'lease2','run_id':None,'manual_assignment_id':'manual'}))))
+db.execute("UPDATE aw_run SET state='Unknown',effect_state='MayHaveEffect' WHERE id='run'");db.execute("UPDATE aw_writer_lease SET state='Unknown' WHERE id='lease'")
+check('Unknown writer remains reserved',lambda:reject(lambda:ins('aw_writer_lease',**(lease|{'id':'lease3','run_id':None,'manual_assignment_id':'manual'}))))
+check('Unknown run cannot release slot',lambda:reject(lambda:db.execute("UPDATE aw_run SET slot_released_at=30,slot_release_ref='fixture' WHERE id='run'")))
+check('Unknown run cannot release managed lease',lambda:reject(lambda:db.execute("UPDATE aw_writer_lease SET state='Released',released_at=30,release_evidence_ref='fixture' WHERE id='lease'")))
+check('Terminal success needs verified outcome',lambda:reject(lambda:db.execute("UPDATE aw_run SET state='Succeeded' WHERE id='run'")))
+ins('aw_budget_limit',id='limit',grant_id='grant',dimension='WallSeconds',unit_key='seconds',cap_units=120,enforcement='DispatchBound',basis_json='{}')
+res=dict(id='reserve',grant_id='grant',limit_id='limit',run_id='run',initial_units=60,reserved_units=60,state='Held',created_at=20,updated_at=20)
+ins('aw_budget_reservation',**res)
+check('Negative budget reservation rejected',lambda:reject(lambda:db.execute("UPDATE aw_budget_reservation SET reserved_units=-1 WHERE id='reserve'")))
+check('Settled reservation requires proof and zero hold',lambda:reject(lambda:db.execute("UPDATE aw_budget_reservation SET state='Settled' WHERE id='reserve'")))
+usage=dict(id='usage',run_id='run',source='fixture',event_key='e1',content_hash='h',metric='Tokens',counter_epoch='c1',counter_kind='Delta',quality='Unknown',basis_json='{}',observed_at=30)
+ins('aw_usage_event',**usage)
+check('Unknown usage cannot become numeric zero',lambda:reject(lambda:ins('aw_usage_event',**(usage|{'id':'bad-usage','event_key':'e2','units_int':0}))))
+check('Usage event replay rejected',lambda:reject(lambda:ins('aw_usage_event',**(usage|{'id':'dup-usage'}))))
+ins('aw_run_event',id='event',run_id='run',event_key='e',content_hash='h',event_kind='Observation',source='adapter',observed_at=30,recorded_at=30,safe_payload='{}')
+check('Run event identity duplicate rejected',lambda:reject(lambda:ins('aw_run_event',id='event2',run_id='run',event_key='e',content_hash='other',event_kind='Observation',source='adapter',observed_at=31,recorded_at=31,safe_payload='{}')))
+db.execute("UPDATE aw_run SET state='Succeeded',effect_state='VerifiedEnded',ended_at=40,terminal_evidence_ref='proof' WHERE id='run'")
+check('Terminal outcome cannot regress',lambda:reject(lambda:db.execute("UPDATE aw_run SET state='Running' WHERE id='run'")))
+db.execute("UPDATE aw_writer_lease SET state='Released',released_at=41,release_evidence_ref='proof' WHERE id='lease'");db.execute("UPDATE aw_run SET slot_released_at=41,slot_release_ref='proof' WHERE id='run'")
+check('Writer reusable after recorded verified release',lambda:ins('aw_writer_lease',**(lease|{'id':'manual-lease','run_id':None,'manual_assignment_id':'manual','acquired_at':42})))
+check('Effectful attempt cannot rerun after release',lambda:reject(lambda:ins('aw_run',**(run|{'id':'bad-retry','attempt_no':2,'dispatch_key':'dispatch-2'}))))
+run2=run|{'id':'run2','intent_id':'intent2','member_id':'member2','dispatch_key':'dispatch-2','claimed_at':50}
+ins('aw_run',**run2)
+db.execute("UPDATE aw_run SET state='Failed',effect_state='VerifiedNoEffect',ended_at=51,terminal_evidence_ref='proof',slot_released_at=51,slot_release_ref='proof' WHERE id='run2'")
+check('New attempt can be represented after verified no effect and release (not permission)',lambda:ins('aw_run',**(run2|{'id':'run2-retry','attempt_no':2,'dispatch_key':'dispatch-3','claimed_at':52})))
+# schema allows legacy without synthetic run
+check('Legacy report still usable without managed run',lambda:ins('aw_report_link',report_id='legacy',validation='NeedsReview',reasons_json='[]'))
+check('Run success does not change core task/acceptance or human session',lambda:assert_(before==core_snapshot()))
+check('Final foreign key and integrity checks',lambda:assert_(not db.execute('PRAGMA foreign_key_check').fetchall() and db.execute('PRAGMA integrity_check').fetchone()==('ok',)))
+counts={kind:db.execute('SELECT COUNT(*) FROM sqlite_master WHERE type=? AND name LIKE ?', (kind,'aw_%')).fetchone()[0] for kind in ('table','index','trigger')}
+report={'scope':'Reference SQLite in-memory schema/constraints only; application tests NOT_RUN','sqlite_version':sqlite3.sqlite_version,'core_sha256':hashlib.sha256(a.base.read_bytes()).hexdigest(),'extension_sha256':hashlib.sha256(a.extension.read_bytes()).hexdigest(),'objects':counts,'tests':results,'passed':sum(x['status']=='PASS' for x in results),'total':len(results)}
+if a.report:a.report.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+print(json.dumps(report,ensure_ascii=False,indent=2))
+if report['passed']!=report['total']: raise SystemExit(1)

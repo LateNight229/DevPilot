@@ -1,0 +1,38 @@
+{
+  "scope": "Design/source mapping only; no application test or provider execution",
+  "case_count": 345,
+  "source_references": 275,
+  "aliases": 18,
+  "primary_task_matrix": 70,
+  "fr_exact": 64,
+  "nfr": 12,
+  "spikes": 12,
+  "core_regression": 169,
+  "all_status_not_run": true,
+  "core_archive_documents_identical": 10,
+  "shared_archive_documents_identical": 3,
+  "prior_task_source_hashes_match": true,
+  "stage_counts": {
+    "S1": 70,
+    "S2": 116,
+    "S3": 47,
+    "S4": 35,
+    "S5": 65,
+    "S0": 12
+  },
+  "tasks_without_primary_case": [
+    "AW-T001",
+    "AW-T002",
+    "AW-T010",
+    "AW-T011",
+    "AW-T012",
+    "AW-T014",
+    "AW-T055",
+    "AW-T057",
+    "AW-T070"
+  ],
+  "files": {
+    "TEST_PLAN.md": "e7e304afbd4e7a907923b4644b46b8b0d0f8b714ea853a5543b1cf14a3c6ca24",
+    "TEST_CASES_REFERENCE.json": "90aac80e919b2b43ccba05de7080e055768e5b6d705421186fd455cde421fafc"
+  }
+}
