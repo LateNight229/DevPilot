@@ -17,8 +17,10 @@ public static class PersistenceServices
         services.AddSingleton(database);
         services.AddDbContext<WorkspaceDbContext>(options =>
             options.UseSqlite(database.ConnectionString(SqliteOpenMode.ReadWrite)));
-        services.AddSingleton<IWorkspaceWriter>(provider =>
-            new SqliteWorkspaceWriter(provider.GetRequiredService<IServiceScopeFactory>(), queueCapacity));
+        services.AddSingleton(provider =>
+            new SqliteWorkspaceWriter(provider.GetRequiredService<IServiceScopeFactory>(), database, queueCapacity));
+        services.AddSingleton<IWorkspaceWriter>(provider => provider.GetRequiredService<SqliteWorkspaceWriter>());
+        services.AddSingleton<IWorkspaceRecovery>(provider => provider.GetRequiredService<SqliteWorkspaceWriter>());
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IWorkspaceSettingsReader, WorkspaceSettingsReader>();
         services.AddSingleton<WorkspaceSettingsService>();

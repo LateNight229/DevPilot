@@ -138,7 +138,10 @@ public sealed class WorkspaceSettingsTests : IAsyncLifetime
             await context.Database.MigrateAsync("20261209000000_InitialWorkspace");
         }
 
-        await Assert.ThrowsAsync<UnsupportedWorkspaceSchemaException>(() => new WorkspaceDatabase(DatabasePath).InitializeAsync());
+        File.WriteAllText(DatabasePath + ".backups", "Backup directory unavailable");
+        var database = new WorkspaceDatabase(DatabasePath);
+        await Assert.ThrowsAsync<IOException>(() => database.InitializeAsync());
+        Assert.Equal(WorkspaceDatabaseState.SafeMode, database.State);
         Assert.Equal(1L, await SqlAsync("PRAGMA user_version;"));
         Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM sqlite_schema WHERE name = 'workspace_settings';"));
     }

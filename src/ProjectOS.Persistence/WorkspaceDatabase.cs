@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using ProjectOS.Application;
 using ProjectOS.Persistence.Migrations;
 
 namespace ProjectOS.Persistence;
@@ -8,74 +9,94 @@ namespace ProjectOS.Persistence;
 public sealed class UnsupportedWorkspaceSchemaException()
     : InvalidOperationException("This workspace schema is unsupported. Use a compatible version of ProjectOS.");
 
-public sealed class WorkspaceDatabase
+public sealed class WorkspaceSafeModeException()
+    : InvalidOperationException("Workspace writes are disabled. Recovery is required.");
+
+public sealed partial class WorkspaceDatabase
 {
     private readonly string path;
+    private readonly SemaphoreSlim access = new(1);
+    private volatile WorkspaceDatabaseState state;
+    private bool unsupportedSchema;
     private const int SchemaVersion = 2;
     private const int BusyTimeoutSeconds = 2;
 
     public WorkspaceDatabase(string path) => this.path = Path.GetFullPath(path);
 
-    internal string ConnectionString(SqliteOpenMode mode) => new SqliteConnectionStringBuilder
+    public WorkspaceDatabaseState State => state;
+
+    internal string ConnectionString(SqliteOpenMode mode) => ConnectionString(path, mode);
+
+    private static string ConnectionString(string file, SqliteOpenMode mode) => new SqliteConnectionStringBuilder
     {
-        DataSource = path,
+        DataSource = file,
         Mode = mode,
         ForeignKeys = true,
         DefaultTimeout = BusyTimeoutSeconds,
         Pooling = false
     }.ToString();
 
-    // Run before the workspace is opened to callers. M0 only supports creation and reopening.
-    public Task InitializeAsync(CancellationToken cancellationToken = default) =>
-        Task.Run(() => InitializeCoreAsync(cancellationToken), cancellationToken);
-
-    private async Task InitializeCoreAsync(CancellationToken cancellationToken)
+    internal async Task<T> WithAccessAsync<T>(Func<Task<T>> operation, bool blockInSafeMode,
+        CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        await access.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            // A host may attach to an initialized file. Its read/write adapters still verify the schema.
+            if (blockInSafeMode && state == WorkspaceDatabaseState.SafeMode)
+            {
+                if (unsupportedSchema)
+                {
+                    throw new UnsupportedWorkspaceSchemaException();
+                }
+
+                throw new WorkspaceSafeModeException();
+            }
+
+            return await operation().ConfigureAwait(false);
+        }
+        finally
+        {
+            access.Release();
+        }
+    }
+
+    public Task InitializeAsync(CancellationToken cancellationToken = default) =>
+        Task.Run(() => WithAccessAsync(() => InitializeCoreAsync(cancellationToken), false, cancellationToken),
+            cancellationToken);
+
+    private async Task<bool> InitializeCoreAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var maintenanceLock = AcquireMaintenanceLock();
+            var current = File.Exists(path) ? Inspect(path, allowEmpty: true) : default;
+            if (current.Schema != SchemaVersion)
+            {
+                Upgrade(current, cancellationToken);
+            }
+            else
+            {
+                using var connection = Open(path, SqliteOpenMode.ReadWrite);
+                SetJournalMode(connection, "wal");
+            }
+
+            unsupportedSchema = false;
+            state = WorkspaceDatabaseState.Ready;
+            return true;
+        }
+        catch (Exception exception)
+        {
+            unsupportedSchema = exception is UnsupportedWorkspaceSchemaException;
+            state = WorkspaceDatabaseState.SafeMode;
+            throw;
+        }
+    }
+
+    private FileStream AcquireMaintenanceLock()
+    {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        using var maintenanceLock = new FileStream(path + ".maintenance", FileMode.OpenOrCreate,
-            FileAccess.ReadWrite, FileShare.None);
-
-        if (File.Exists(path))
-        {
-            await using var probe = new SqliteConnection(ConnectionString(SqliteOpenMode.ReadOnly));
-            await probe.OpenAsync(cancellationToken).ConfigureAwait(false);
-            await CheckSchemaAsync(probe, null, allowEmpty: true, cancellationToken).ConfigureAwait(false);
-        }
-
-        await using var connection = new SqliteConnection(ConnectionString(SqliteOpenMode.ReadWriteCreate));
-        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var hasSchema = await CheckSchemaAsync(connection, null, allowEmpty: true, cancellationToken)
-            .ConfigureAwait(false);
-        await using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA journal_mode = WAL;";
-        if (!string.Equals((string?)await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
-                "wal", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException("SQLite WAL mode is unavailable.");
-        }
-
-        await SetFullSynchronousAsync(connection, cancellationToken).ConfigureAwait(false);
-        if (!hasSchema)
-        {
-            var options = new DbContextOptionsBuilder<WorkspaceDbContext>().UseSqlite(connection).Options;
-            await using var context = new WorkspaceDbContext(options);
-            await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        await CheckSchemaAsync(connection, null, allowEmpty: false, cancellationToken).ConfigureAwait(false);
-        command.CommandText = "PRAGMA integrity_check;";
-        if ((string?)await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) != "ok")
-        {
-            throw new InvalidOperationException("SQLite integrity check failed.");
-        }
-
-        command.CommandText = "PRAGMA foreign_key_check;";
-        await using var violations = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        if (await violations.ReadAsync(cancellationToken).ConfigureAwait(false))
-        {
-            throw new InvalidOperationException("SQLite foreign key check failed.");
-        }
+        return new FileStream(path + ".maintenance", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
     }
 
     internal static async Task SetFullSynchronousAsync(DbConnection connection, CancellationToken cancellationToken)
@@ -88,6 +109,13 @@ public sealed class WorkspaceDatabase
     internal static async Task<bool> CheckSchemaAsync(DbConnection connection, DbTransaction? transaction,
         bool allowEmpty, CancellationToken cancellationToken)
     {
+        return await ReadSchemaAsync(connection, transaction, allowEmpty, allowLegacy: false, cancellationToken)
+            .ConfigureAwait(false) != 0;
+    }
+
+    private static async Task<int> ReadSchemaAsync(DbConnection connection, DbTransaction? transaction,
+        bool allowEmpty, bool allowLegacy, CancellationToken cancellationToken)
+    {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = "PRAGMA user_version;";
@@ -97,11 +125,11 @@ public sealed class WorkspaceDatabase
             command.CommandText = "SELECT count(*) FROM sqlite_schema WHERE name NOT GLOB 'sqlite_*';";
             if ((long)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))! == 0)
             {
-                return false;
+                return 0;
             }
         }
 
-        if (version != SchemaVersion)
+        if (version != SchemaVersion && !(allowLegacy && version == 1))
         {
             throw new UnsupportedWorkspaceSchemaException();
         }
@@ -116,13 +144,13 @@ public sealed class WorkspaceDatabase
         await using var history = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (!await history.ReadAsync(cancellationToken).ConfigureAwait(false)
             || history.GetString(0) != InitialWorkspace.Id
-            || !await history.ReadAsync(cancellationToken).ConfigureAwait(false)
-            || history.GetString(0) != WorkspaceSettingsSchema.Id
+            || (version == SchemaVersion && (!await history.ReadAsync(cancellationToken).ConfigureAwait(false)
+                || history.GetString(0) != WorkspaceSettingsSchema.Id))
             || await history.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
             throw new UnsupportedWorkspaceSchemaException();
         }
 
-        return true;
+        return (int)version;
     }
 }
