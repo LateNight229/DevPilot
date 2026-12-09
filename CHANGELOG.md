@@ -61,6 +61,10 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - PR #3 đã merge. GitHub CI Windows x64 đạt và PM chạy lại locked restore, Release build và 20/20 test trên main. T005 chờ Owner nghiệm thu. Xem `docs/dev/T005_PM_VERIFICATION.json`.
 
+## 2026-12-09 — T005 nghiệm thu
+
+- Owner nghiệm thu T005, ledger ghi Done. Xem `docs/dev/decisions/T005_ACCEPTED_2026-12-09.json`.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:

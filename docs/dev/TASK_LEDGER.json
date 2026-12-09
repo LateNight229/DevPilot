@@ -140,8 +140,8 @@
       "gate_prerequisites": [
         "DESIGN_APPROVED"
       ],
-      "state": "InReview",
-      "owner_acceptance_ref": null,
+      "state": "Done",
+      "owner_acceptance_ref": "docs/dev/decisions/T005_ACCEPTED_2026-12-09.json",
       "evidence_refs": [
         "docs/dev/reports/T005.md",
         "docs/dev/T005_PM_VERIFICATION.json"
@@ -149,7 +149,7 @@
       "assignment_ref": "docs/dev/assignments/T005.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
-      "next_action": "Chờ Owner nghiệm thu T005 theo bằng chứng PR, CI và kiểm tra Windows x64 trên main."
+      "next_action": "Đã nghiệm thu ngày 2026-12-09."
     },
     {
       "task_code": "T006",
@@ -163,10 +163,10 @@
       "gate_prerequisites": [
         "DESIGN_APPROVED"
       ],
-      "state": "Backlog",
+      "state": "InProgress",
       "owner_acceptance_ref": null,
       "evidence_refs": [],
-      "assignment_ref": null,
+      "assignment_ref": "docs/dev/assignments/T006.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
       "next_action": "Đọc phạm vi và AC của WP-M0-03, kiểm tra dependency; Workspace/device, timezone, rule set version, settings và audit."

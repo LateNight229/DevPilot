@@ -1,0 +1,11 @@
+{
+  "task_code": "T005",
+  "decision": "Accepted",
+  "owner": "Phạm Quốc Tiến",
+  "date": "2026-12-09",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "owner_message_excerpt": "okie vs t005 roi tiep tuc t006",
+  "accepted_commit": "d2e10fd454707753da93e4ea3a2d9da567bee7e3",
+  "pull_request": "https://github.com/LateNight229/DevPilot/pull/3",
+  "evidence_refs": ["docs/dev/reports/T005.md", "docs/dev/T005_PM_VERIFICATION.json"]
+}
