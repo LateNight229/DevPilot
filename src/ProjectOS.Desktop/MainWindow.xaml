@@ -5,11 +5,69 @@
         Width="840" Height="520" MinWidth="360" MinHeight="240"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI" FontSize="14"
-        Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}"
-        Foreground="{DynamicResource {x:Static SystemColors.WindowTextBrushKey}}">
-    <StackPanel Margin="24">
-        <TextBlock Text="Project OS" FontSize="24" FontWeight="SemiBold"
-                   AutomationProperties.HeadingLevel="Level1" />
-        <TextBlock Text="{Binding Status}" Margin="0,12,0,0" TextWrapping="Wrap" />
-    </StackPanel>
+        Background="{DynamicResource WindowBackground}"
+        Foreground="{DynamicResource TextPrimary}">
+    <Window.Resources>
+        <Style x:Key="KeyboardFocus">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Border Margin="-3" BorderThickness="2"
+                                BorderBrush="{DynamicResource FocusOutline}" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+            <Setter Property="Background" Value="{DynamicResource Surface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlOutline}" />
+            <Setter Property="Padding" Value="8,4" />
+        </Style>
+        <Style x:Key="StatusText" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+            <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+        </Style>
+    </Window.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="24" MaxWidth="560" HorizontalAlignment="Left">
+            <TextBlock Text="Project OS" FontSize="26" FontWeight="SemiBold"
+                       AutomationProperties.HeadingLevel="Level1" />
+            <TextBlock Text="{Binding Status}" Style="{StaticResource StatusText}" Margin="0,8,0,24" />
+            <TextBlock Text="Cài đặt" FontSize="18" FontWeight="SemiBold"
+                       AutomationProperties.HeadingLevel="Level2" />
+            <CheckBox Content="Mở Project OS khi đăng nhập Windows" Margin="0,12,0,8"
+                      AutomationProperties.AutomationId="StartupEnabled"
+                      IsChecked="{Binding StartupEnabled}" />
+            <Button Content="Lưu cài đặt khởi động" Command="{Binding ApplyStartupCommand}"
+                    AutomationProperties.AutomationId="ApplyStartup" />
+            <TextBlock Text="{Binding StartupStatus, NotifyOnTargetUpdated=True}" Style="{StaticResource StatusText}"
+                       Margin="0,4,0,0" AutomationProperties.AutomationId="StartupStatus"
+                       TargetUpdated="OnStatusUpdated" />
+            <Label x:Name="HotkeyLabel" Content="Phím tắt mở hoặc ẩn Project OS" Padding="0"
+                   Margin="0,16,0,4" Target="{Binding ElementName=HotkeyInput}" />
+            <TextBox x:Name="HotkeyInput" Text="{Binding HotkeyText, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.LabeledBy="{Binding ElementName=HotkeyLabel}"
+                     AutomationProperties.HelpText="Ví dụ Ctrl+Shift+P"
+                     AutomationProperties.AutomationId="HotkeyInput" Width="216" HorizontalAlignment="Left" />
+            <Button Content="Áp dụng phím tắt" Command="{Binding ApplyHotkeyCommand}" Margin="0,8,0,0"
+                    AutomationProperties.AutomationId="ApplyHotkey" />
+            <TextBlock Text="{Binding HotkeyStatus, NotifyOnTargetUpdated=True}" Style="{StaticResource StatusText}"
+                       AutomationProperties.AutomationId="HotkeyStatus" Margin="0,4,0,16"
+                       TargetUpdated="OnStatusUpdated" />
+            <CheckBox Content="Giao diện tối" IsChecked="{Binding DarkTheme}"
+                      AutomationProperties.AutomationId="DarkTheme" />
+        </StackPanel>
+    </ScrollViewer>
 </Window>
