@@ -6,10 +6,10 @@ using ProjectOS.Domain;
 
 namespace ProjectOS.Persistence;
 
-internal sealed class WorkspaceSettingsReader(IServiceScopeFactory scopes) : IWorkspaceSettingsReader
+internal sealed class WorkspaceSettingsReader(IServiceScopeFactory scopes, WorkspaceDatabase database) : IWorkspaceSettingsReader
 {
     public Task<SettingsSnapshot?> ReadAsync(Guid workspaceId, Guid deviceId, CancellationToken cancellationToken) =>
-        Task.Run(async () =>
+        Task.Run(() => database.WithAccessAsync(async () =>
         {
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<WorkspaceDbContext>();
@@ -18,7 +18,7 @@ internal sealed class WorkspaceSettingsReader(IServiceScopeFactory scopes) : IWo
                 .ConfigureAwait(false);
             return await WorkspaceSettingsStore.ReadAsync(db, workspaceId, deviceId, cancellationToken)
                 .ConfigureAwait(false);
-        }, cancellationToken);
+        }, true, cancellationToken), cancellationToken);
 }
 
 internal sealed class WorkspaceSettingsStore(WorkspaceDbContext db, TimeProvider clock)

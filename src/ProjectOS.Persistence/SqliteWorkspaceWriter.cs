@@ -7,16 +7,18 @@ using ProjectOS.Application;
 
 namespace ProjectOS.Persistence;
 
-internal sealed class SqliteWorkspaceWriter : IWorkspaceWriter, IAsyncDisposable
+internal sealed class SqliteWorkspaceWriter : IWorkspaceWriter, IWorkspaceRecovery, IAsyncDisposable
 {
     private readonly IServiceScopeFactory scopeFactory;
+    private readonly WorkspaceDatabase database;
     private readonly Channel<Func<Task>> queue;
     private readonly Task worker;
     private readonly AsyncLocal<bool> handlingCommand = new();
 
-    public SqliteWorkspaceWriter(IServiceScopeFactory scopeFactory, int capacity)
+    public SqliteWorkspaceWriter(IServiceScopeFactory scopeFactory, WorkspaceDatabase database, int capacity)
     {
         this.scopeFactory = scopeFactory;
+        this.database = database;
         queue = Channel.CreateBounded<Func<Task>>(new BoundedChannelOptions(capacity)
         {
             SingleReader = true,
@@ -25,22 +27,47 @@ internal sealed class SqliteWorkspaceWriter : IWorkspaceWriter, IAsyncDisposable
         worker = Task.Run(ProcessQueueAsync);
     }
 
-    public async Task<WriteReceipt> ExecuteAsync<TCommand>(WorkspaceWrite<TCommand> write,
+    public WorkspaceDatabaseState State => database.State;
+
+    public Task InitializeAsync(CancellationToken cancellationToken) =>
+        EnqueueAsync(async () =>
+        {
+            await database.InitializeAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
+
+    public Task<WorkspaceBackupManifest> BackupAsync(string backupDirectory, Guid workspaceId,
+        CancellationToken cancellationToken) =>
+        EnqueueAsync(() => database.BackupAsync(backupDirectory, workspaceId, cancellationToken), cancellationToken);
+
+    public Task RestoreAsync(string backupDirectory, Guid workspaceId, CancellationToken cancellationToken) =>
+        EnqueueAsync(async () =>
+        {
+            await database.RestoreAsync(backupDirectory, workspaceId, cancellationToken).ConfigureAwait(false);
+            return true;
+        }, cancellationToken);
+
+    public Task<WriteReceipt> ExecuteAsync<TCommand>(WorkspaceWrite<TCommand> write,
         CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(write.RequestHash);
+        return EnqueueAsync(() => database.WithAccessAsync(() => ExecuteTransactionAsync(write, cancellationToken),
+            true, cancellationToken), cancellationToken);
+    }
+
+    private async Task<T> EnqueueAsync<T>(Func<Task<T>> operation, CancellationToken cancellationToken)
     {
         if (handlingCommand.Value)
         {
-            throw new InvalidOperationException("A workspace write handler cannot enqueue a nested write.");
+            throw new InvalidOperationException("A workspace queue operation cannot enqueue another operation.");
         }
-
-        ArgumentException.ThrowIfNullOrWhiteSpace(write.RequestHash);
-        var result = new TaskCompletionSource<WriteReceipt>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var result = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         await queue.Writer.WriteAsync(async () =>
         {
             try
             {
                 handlingCommand.Value = true;
-                result.SetResult(await ExecuteTransactionAsync(write, cancellationToken).ConfigureAwait(false));
+                result.SetResult(await operation().ConfigureAwait(false));
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {

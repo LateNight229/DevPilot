@@ -1,0 +1,13 @@
+{
+  "task_code": "T006",
+  "decision": "Accepted",
+  "owner": "Phạm Quốc Tiến",
+  "date": "2026-12-09",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "owner_message_excerpt": "thấy ok t006 rồi",
+  "accepted_commit": "de863224d6fb8818cf3d272672e51705dabb84aa",
+  "merge_commit": "54e23d9ad72dfaab1c98cd161d850da2f3b43eb1",
+  "pull_request": "https://github.com/LateNight229/DevPilot/pull/4",
+  "ci_run": "https://github.com/LateNight229/DevPilot/actions/runs/48237357823",
+  "evidence_refs": ["docs/dev/reports/T006.md"]
+}
