@@ -140,13 +140,16 @@
       "gate_prerequisites": [
         "DESIGN_APPROVED"
       ],
-      "state": "InProgress",
+      "state": "InReview",
       "owner_acceptance_ref": null,
-      "evidence_refs": [],
+      "evidence_refs": [
+        "docs/dev/reports/T005.md",
+        "docs/dev/T005_PM_VERIFICATION.json"
+      ],
       "assignment_ref": "docs/dev/assignments/T005.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
-      "next_action": "Đọc phạm vi và AC của WP-M0-03, kiểm tra dependency; Tạo migration M0, FK mỗi connection, WAL, scoped DbContext, command queue bounded, receipt, transaction và cancellation.."
+      "next_action": "Chờ Owner nghiệm thu T005 theo bằng chứng PR, CI và kiểm tra Windows x64 trên main."
     },
     {
       "task_code": "T006",
