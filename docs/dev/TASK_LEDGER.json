@@ -118,10 +118,10 @@
       "gate_prerequisites": [
         "DESIGN_APPROVED"
       ],
-      "state": "Backlog",
+      "state": "InProgress",
       "owner_acceptance_ref": null,
       "evidence_refs": [],
-      "assignment_ref": null,
+      "assignment_ref": "docs/dev/T004_ASSIGNMENT.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
       "next_action": "Đọc phạm vi và AC của WP-M0-02, kiểm tra dependency; Đăng ký startup theo user, hotkey cấu hình và fallback tray, resource dictionary dark/light, accessibility cơ sở.."

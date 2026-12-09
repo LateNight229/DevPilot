@@ -1,0 +1,10 @@
+{
+  "decision": "Accepted",
+  "scope": "Cập nhật quy trình đọc hồ sơ trước T004",
+  "owner": "Phạm Quốc Tiến",
+  "date": "2026-12-09",
+  "owner_message_excerpt": "okie ở chính chat này là PM của toàn session khi nào context còn 25% thì bắt đầu nén lại nha để tránh việc main tốn quá nhiều token, update rule này xong thì run t004",
+  "reviewed_commit": "c0ee30f5eb4a6f158a63e2e22ed387b4a6e1f653",
+  "evidence_ref": "docs/dev/reports/CONTEXT_WORKFLOW.md",
+  "additional_rule": "Bắt đầu nén khi context còn 25% hoặc ít hơn trong chat PM chính; xem PM_AGENT.md."
+}
