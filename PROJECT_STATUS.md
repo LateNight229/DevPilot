@@ -8,17 +8,17 @@
 | D2 Full Design / Compatibility Review | Owner accepted the presented review and overlay; evidence limits in freeze record |
 | DESIGN_APPROVED | Accepted |
 | Design freeze | `v1.0-d2-freeze-2026-12-08` |
-| Implementation | 1 accepted task / 78 |
-| Current work | T002 InReview; Windows x64 local and GitHub-hosted checks passed |
-| Next task | T003 awaits T002 acceptance |
-| Current branch / HEAD / environment | `main`, `7aa577f8b9874c23dbcd406452d1e387beab3544`; Windows x64 / .NET SDK 10.0.404 |
+| Implementation | 2 accepted tasks / 78 |
+| Current work | T003 InProgress in a separate implementation chat |
+| Next task | Verify T003 draft PR and Windows lifecycle evidence |
+| Dispatch base / environment | `main`, `b57c4b4f8eaaee5b7627ade03258fa8c560163a1`; Windows x64 / .NET SDK 10.0.404 |
 | Planning effort | v1.0 310h + 62h reserve; estimates not calendar baseline |
 | Actual effort / capacity / deadlines | Unknown; Owner to confirm |
 | v1.1 | Locked for implementation; 70 future tasks / 511h base |
 
 | Milestone | Task range | Accepted | Base effort | Gate |
 |---|---|---:|---:|---|
-| M0 | T001–008 | 1/8 | 18h | Pending |
+| M0 | T001–008 | 2/8 | 18h | Pending |
 | M1 | T009–019 | 0/11 | 48h | Pending |
 | M2 | T020–027 | 0/8 | 32h | Pending |
 | M3 | T028–038 | 0/11 | 44h | Pending |
@@ -26,7 +26,7 @@
 | M5 | T053–063 | 0/11 | 44h | Pending |
 | M6 | T064–078 | 0/15 | 68h | Pending |
 
-Detailed state: `docs/dev/TASK_LEDGER.json` (T001 Done, T002 InReview, T003–T078 Backlog). T002 hosted evidence: `docs/dev/T002_HOSTED_CI_VERIFICATION.json`. No official earned progress until baseline approved.
+Detailed state: `docs/dev/TASK_LEDGER.json` (T001–T002 Done; T003 InProgress; T004–T078 Backlog). T002 signoff: `docs/dev/decisions/T002_ACCEPTED_2026-12-09.json`. No official earned progress until baseline approved.
 
 ## Owner decisions already given
 - Keep existing scope; no new functionality in review.
@@ -34,4 +34,4 @@ Detailed state: `docs/dev/TASK_LEDGER.json` (T001 Done, T002 InReview, T003–T0
 - Freeze and dispositions recorded in `docs/review/D2_FREEZE_V1_0_2026-12-08.json`. D2-01 authorizes technical kickoff while calendar and capacity are Unknown.
 
 ## Next action
-Owner reviews T002 for acceptance before PM dispatches T003.
+Verify T003 evidence and draft PR after handoff.

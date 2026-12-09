@@ -37,6 +37,10 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - GitHub Windows x64 CI run 48210528309 thành công trên `7aa577f`, đúng ứng viên T002. Đã bổ sung bằng chứng hosted và chuyển T002 sang InReview, chờ Owner nghiệm thu.
 
+## 2026-12-09 — T002 nghiệm thu
+
+- Owner nghiệm thu T002 trên commit `7aa577f` với kiểm chứng Windows x64 local và GitHub Actions. Ledger ghi Done, xem `docs/dev/decisions/T002_ACCEPTED_2026-12-09.json`.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:
