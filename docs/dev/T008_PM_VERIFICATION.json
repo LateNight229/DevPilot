@@ -1,0 +1,23 @@
+{
+  "task": "T008",
+  "milestone_gate": "G-M0",
+  "date": "2026-12-09",
+  "implementation_sha": "b32ceecef4639f142a9aa607b59d46e4f664c955",
+  "pr_head_sha": "098078d2794f5d3a5428823dac199c949f9d6ddd",
+  "merge_sha": "261b5f144de0d8aba6a1d270d6e4901fbbaf4122",
+  "pr_url": "https://github.com/LateNight229/DevPilot/pull/6",
+  "ci_run_url": "https://github.com/LateNight229/DevPilot/actions/runs/48286234080",
+  "ci_job_id": 148241547171,
+  "ci_conclusion": "success",
+  "verified_ci_tests": {"architecture": 9, "desktop": 4, "persistence": 21, "failed": 0, "skipped": 0},
+  "revision_check": "Only PM documentation changed between implementation commit and PR head. The product, tests, workflow and build configuration in the merged main match the PR head.",
+  "windows_interactive_evidence": "docs/dev/reports/T008.md",
+  "m0_implementation_choices": {
+    "adr_refs": ["ADR-001", "ADR-004", "ADR-005", "ADR-006"],
+    "observed_choices": "WPF with Windows Forms NotifyIcon, CommunityToolkit.Mvvm 8.4.0, Generic Host 10.0.0, EF Core SQLite 10.0.15, SDK 10.0.404.",
+    "version_sources": ["Directory.Packages.props", "global.json"]
+  },
+  "limits": "Interactive offline smoke and short cold/idle measurements are reported by the implementation chat on the matched source. Full NFR-03 measurement, actual Windows sign-out/sign-in, and extended accessibility protocols were not run.",
+  "proposed_task_state": "InReview",
+  "gate_condition": "T008 Owner acceptance and separate G-M0 Owner sign-off remain pending. T009 requires G-M0 Accepted."
+}

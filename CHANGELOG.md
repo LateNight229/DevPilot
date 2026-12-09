@@ -73,6 +73,10 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - Owner nghiệm thu T007. PR #5 đã merge và Windows x64 CI đạt trên head `6c59784`. Xem `docs/dev/decisions/T007_ACCEPTED_2026-12-09.json`.
 
+## 2026-12-09 — T008 InReview
+
+- PR #6 đã merge. PM xác minh run Windows x64 48286234080 trên head `098078d`, build và 34/34 test đạt. Hồ sơ smoke và G-M0 sẵn sàng trình Owner. Xem `docs/dev/T008_PM_VERIFICATION.json`.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:

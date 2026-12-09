@@ -208,13 +208,16 @@
       "gate_prerequisites": [
         "DESIGN_APPROVED"
       ],
-      "state": "InProgress",
+      "state": "InReview",
       "owner_acceptance_ref": null,
-      "evidence_refs": [],
+      "evidence_refs": [
+        "docs/dev/reports/T008.md",
+        "docs/dev/T008_PM_VERIFICATION.json"
+      ],
       "assignment_ref": "docs/dev/assignments/T008.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
-      "next_action": "Đọc phạm vi và AC của WP-M0-04, kiểm tra dependency; First launch, workspace, skip cloud/AI, tray/settings wiring và smoke/backup."
+      "next_action": "Owner nghiệm thu T008 theo hồ sơ smoke offline Windows và CI; trình quyết định G-M0 riêng trước T009."
     },
     {
       "task_code": "T009",
