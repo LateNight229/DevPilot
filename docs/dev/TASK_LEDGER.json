@@ -11,8 +11,9 @@
   },
   "milestone_gates": {
     "G-M0": {
-      "state": "Pending",
-      "owner_decision_ref": null
+      "state": "Accepted",
+      "owner_decision_ref": "docs/dev/decisions/G-M0_ACCEPTED_2026-12-09.json",
+      "accepted_date": "2026-12-09"
     },
     "G-M1": {
       "state": "Pending",
@@ -229,10 +230,10 @@
       "gate_prerequisites": [
         "G-M0"
       ],
-      "state": "Backlog",
+      "state": "InProgress",
       "owner_acceptance_ref": null,
       "evidence_refs": [],
-      "assignment_ref": null,
+      "assignment_ref": "docs/dev/assignments/T009.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
       "next_action": "Đọc phạm vi và AC của WP-M1-01, kiểm tra dependency; Migration project/goal, stable UUID và project code."

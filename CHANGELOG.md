@@ -81,6 +81,10 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - Owner nghiệm thu T008; ledger ghi Done. M0 có 8/8 task Done. G-M0 chờ Owner xác nhận riêng trước T009. Xem `docs/dev/decisions/T008_ACCEPTED_2026-12-09.json`.
 
+## 2026-12-09 — G-M0 nghiệm thu
+
+- Owner nghiệm thu G-M0 sau khi T001–T008 Done. Ledger ghi G-M0 Accepted. Quyết định và bằng chứng trong `docs/dev/decisions/G-M0_ACCEPTED_2026-12-09.json`.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:
