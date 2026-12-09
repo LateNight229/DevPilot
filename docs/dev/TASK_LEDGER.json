@@ -72,8 +72,8 @@
       "gate_prerequisites": [
         "DESIGN_APPROVED"
       ],
-      "state": "InReview",
-      "owner_acceptance_ref": null,
+      "state": "Done",
+      "owner_acceptance_ref": "docs/dev/decisions/T002_ACCEPTED_2026-12-09.json",
       "evidence_refs": [
         "docs/dev/reports/T002.md",
         "docs/dev/T002_PM_VERIFICATION.json",
@@ -82,7 +82,7 @@
       "assignment_ref": "docs/dev/T002_ASSIGNMENT.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
-      "next_action": "Chờ Owner nghiệm thu T002 dựa trên kết quả Windows x64 local và GitHub-hosted trên revision ứng viên."
+      "next_action": "Đã nghiệm thu ngày 2026-12-09."
     },
     {
       "task_code": "T003",
@@ -96,10 +96,10 @@
       "gate_prerequisites": [
         "DESIGN_APPROVED"
       ],
-      "state": "Backlog",
+      "state": "InProgress",
       "owner_acceptance_ref": null,
       "evidence_refs": [],
-      "assignment_ref": null,
+      "assignment_ref": "docs/dev/T003_ASSIGNMENT.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
       "next_action": "Đọc phạm vi và AC của WP-M0-02, kiểm tra dependency; Tạo Shell MVVM, Generic Host, single instance, Close-to-tray/Exit, activation và cancellation.."

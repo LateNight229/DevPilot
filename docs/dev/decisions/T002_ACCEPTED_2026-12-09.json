@@ -1,0 +1,10 @@
+{
+  "task_code": "T002",
+  "decision": "Accepted",
+  "owner": "Phạm Quốc Tiến",
+  "date": "2026-12-09",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "owner_message_excerpt": "Đã nghiệm thu t002",
+  "accepted_commit": "7aa577f8b9874c23dbcd406452d1e387beab3544",
+  "evidence_refs": ["docs/dev/T002_PM_VERIFICATION.json", "docs/dev/T002_HOSTED_CI_VERIFICATION.json"]
+}

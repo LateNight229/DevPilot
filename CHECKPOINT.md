@@ -65,3 +65,9 @@ PM replaces this snapshot only after checking actual work and keeping prior hand
 
 - Commit `7aa577f8b9874c23dbcd406452d1e387beab3544` trên `main` và `origin/main` khớp hash của cả 10 tệp ứng viên. GitHub run 48210528309, job 147985278360, qua kiểm tra runner Windows x64, scan tĩnh, locked restore, build và test. Xem `docs/dev/T002_HOSTED_CI_VERIFICATION.json`.
 - Ledger chuyển T002 sang InReview. Owner đã yêu cầu tiếp T003. Next action: chờ Owner nghiệm thu T002 trước khi giao T003 sang chat triển khai riêng. T003 vẫn Backlog.
+
+## T002 nghiệm thu — 2026-12-09
+
+- Owner nghiệm thu T002 trên commit `7aa577f`. Ledger ghi Done, quyết định tại `docs/dev/decisions/T002_ACCEPTED_2026-12-09.json`.
+- T003 có packet `docs/dev/T003_ASSIGNMENT.md`, base `b57c4b4`; chat triển khai tạo nhánh task và mở draft PR sau kiểm tra.
+- Chat T003 đã mở, ledger ghi InProgress. Next action: PM nhận PR và đối soát bằng chứng lifecycle Windows. T004 Backlog.
