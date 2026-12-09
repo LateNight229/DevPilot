@@ -33,6 +33,10 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - Owner cấp quyền thường trực từ lần giao Txxx mới tiếp theo: chat triển khai tạo nhánh task trước khi sửa, commit và push phần task sau khi kiểm tra trước PR đạt, mở draft PR và bàn giao URL cùng head SHA cho PM.
 
+## 2026-12-09 — T002 InReview
+
+- GitHub Windows x64 CI run 48210528309 thành công trên `7aa577f`, đúng ứng viên T002. Đã bổ sung bằng chứng hosted và chuyển T002 sang InReview, chờ Owner nghiệm thu.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:

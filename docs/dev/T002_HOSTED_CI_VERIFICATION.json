@@ -1,0 +1,15 @@
+{
+  "task": "T002",
+  "verified_date": "2026-12-09",
+  "head_sha": "7aa577f8b9874c23dbcd406452d1e387beab3544",
+  "candidate_sha256": "d1ff0b990740b5de47cc09a9f632f2411cc9ed2962cb159b5ddb1359cf174bc7",
+  "matched_candidate_files": 10,
+  "run_id": 48210528309,
+  "job_id": 147985278360,
+  "url": "https://github.com/LateNight229/DevPilot/actions/runs/48210528309",
+  "job": "build-and-test",
+  "conclusion": "success",
+  "command": "gh run watch 48210528309 --exit-status --interval 5",
+  "exit_code": 0,
+  "verified_steps": ["Check runner", "Scan for secrets", "Restore locked dependencies", "Build Release x64", "Run tests"]
+}

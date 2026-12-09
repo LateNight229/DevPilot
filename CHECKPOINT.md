@@ -60,3 +60,8 @@ PM replaces this snapshot only after checking actual work and keeping prior hand
 - PM xác minh 10 tệp ứng viên, locked restore và build Windows x64 thành công, 9/9 architecture tests pass. TRX thử âm ghi nhận assertion từ chối Domain → WPF. Secret scan không khớp mẫu cấu hình.
 - Ledger ghi T002 Blocked: GitHub-hosted workflow NOT_RUN, thiếu run ID và kết quả Windows x64 ở đúng revision. Ứng viên ở working tree `main`, base `0912681567097699c56f0b99493a8931c0aaeb62`. Xem `docs/dev/T002_PM_VERIFICATION.json`.
 - Next action: chờ Owner cấp quyền đưa ứng viên lên GitHub để PM xác nhận job. T003 Backlog.
+
+## T002 đã có CI GitHub — 2026-12-09
+
+- Commit `7aa577f8b9874c23dbcd406452d1e387beab3544` trên `main` và `origin/main` khớp hash của cả 10 tệp ứng viên. GitHub run 48210528309, job 147985278360, qua kiểm tra runner Windows x64, scan tĩnh, locked restore, build và test. Xem `docs/dev/T002_HOSTED_CI_VERIFICATION.json`.
+- Ledger chuyển T002 sang InReview. Owner đã yêu cầu tiếp T003. Next action: chờ Owner nghiệm thu T002 trước khi giao T003 sang chat triển khai riêng. T003 vẫn Backlog.

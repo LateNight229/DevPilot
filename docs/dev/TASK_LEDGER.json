@@ -72,16 +72,17 @@
       "gate_prerequisites": [
         "DESIGN_APPROVED"
       ],
-      "state": "Blocked",
+      "state": "InReview",
       "owner_acceptance_ref": null,
       "evidence_refs": [
         "docs/dev/reports/T002.md",
-        "docs/dev/T002_PM_VERIFICATION.json"
+        "docs/dev/T002_PM_VERIFICATION.json",
+        "docs/dev/T002_HOSTED_CI_VERIFICATION.json"
       ],
       "assignment_ref": "docs/dev/T002_ASSIGNMENT.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
-      "next_action": "Chờ Owner cho phép đưa ứng viên T002 lên GitHub; PM xác minh run ID và kết quả job Windows x64 trên đúng revision."
+      "next_action": "Chờ Owner nghiệm thu T002 dựa trên kết quả Windows x64 local và GitHub-hosted trên revision ứng viên."
     },
     {
       "task_code": "T003",
