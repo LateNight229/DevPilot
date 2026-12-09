@@ -96,13 +96,15 @@
       "gate_prerequisites": [
         "DESIGN_APPROVED"
       ],
-      "state": "InProgress",
-      "owner_acceptance_ref": null,
-      "evidence_refs": [],
+      "state": "Done",
+      "owner_acceptance_ref": "docs/dev/decisions/T003_ACCEPTED_2026-12-09.json",
+      "evidence_refs": [
+        "docs/dev/reports/T003.md"
+      ],
       "assignment_ref": "docs/dev/T003_ASSIGNMENT.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
-      "next_action": "Đọc phạm vi và AC của WP-M0-02, kiểm tra dependency; Tạo Shell MVVM, Generic Host, single instance, Close-to-tray/Exit, activation và cancellation.."
+      "next_action": "Đã nghiệm thu ngày 2026-12-09."
     },
     {
       "task_code": "T004",

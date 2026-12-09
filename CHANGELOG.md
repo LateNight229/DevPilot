@@ -41,6 +41,14 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - Owner nghiệm thu T002 trên commit `7aa577f` với kiểm chứng Windows x64 local và GitHub Actions. Ledger ghi Done, xem `docs/dev/decisions/T002_ACCEPTED_2026-12-09.json`.
 
+## 2026-12-09 — T003 nghiệm thu
+
+- Owner nghiệm thu T003, ledger ghi Done. PM kiểm tra PR #1 và GitHub Windows x64 CI run 48215546835 thành công trên cùng head `c378c54`. Xem `docs/dev/decisions/T003_ACCEPTED_2026-12-09.json`.
+
+## 2026-12-09 — Cập nhật quy trình đọc tài liệu
+
+- Chat triển khai mặc định đọc AGENTS và packet, rồi mở đúng nguồn bắt buộc theo task. Status và checkpoint giữ trạng thái hiện hành. Lịch sử cũ và hồ sơ theo task được tra từ `docs/dev/README.md`. PM đã đối soát, chờ Owner nghiệm thu trước T004.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:

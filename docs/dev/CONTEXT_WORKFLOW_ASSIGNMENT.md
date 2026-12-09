@@ -1,0 +1,11 @@
+# Cập nhật quy trình đọc tài liệu trước T004
+
+Owner giao chat riêng ngày 2026-12-09 để giảm lượng tài liệu mặc định khi bắt đầu task. Đây là công việc quy trình, ngoài danh sách T001–T078. T003 đã nghiệm thu. T004 chờ công việc này được PM đối soát và Owner nghiệm thu. Không sửa source sản phẩm, ledger, bản thiết kế gốc hay estimate.
+
+Base `main` tại `ee6a9975a5abd0a909a2648e131abf769393cef3`. Giữ nguyên các chỉnh sửa PM về nghiệm thu T003. Chỉ sửa tài liệu quy trình và lưu trữ chi tiết được nêu trong packet này. Git chỉ đọc cho đợt này; để diff cho PM review.
+
+- Rút gọn `AGENTS.md` thành quy tắc chung bắt buộc với mọi chat. Giữ đủ scope, quyền Owner, Git/PR, invariant và stop conditions. Chuyển hướng dẫn theo vai trò, milestone hoặc công việc đặc thù đến tài liệu chỉ đọc khi cần. Đồng bộ `PM_AGENT.md`, `START_PROMPT.md`, `README.md` và `docs/dev/TASK_PACKET_TEMPLATE.md` ở các đoạn quy định đọc và bàn giao.
+- `PROJECT_STATUS.md` giữ trạng thái chung hiện hành, dẫn ledger/gate và hành động hiện tại. `CHECKPOINT.md` giữ đúng handoff mới nhất, không nối thêm lịch sử mỗi task. Trạng thái đầu vào: T001–T003 Done, 3/8 M0; G-M0 Pending; T004 Backlog chờ nghiệm thu cập nhật quy trình.
+- Giữ lịch sử và chi tiết từng task trong Markdown ở `docs/dev/` theo chức năng. Giữ các báo cáo và quyết định hiện có; archive checkpoint lịch sử theo task hoặc giai đoạn nếu còn nội dung độc nhất. Nếu chuyển tệp có liên kết cũ, giữ link tương thích và xác minh mọi tham chiếu còn dùng được. Thêm cách tra cứu ngắn gọn, không nhân bản lịch sử hay buộc đọc toàn bộ ledger.
+- Luồng mặc định chat Txxx: đọc quy tắc chung và packet; packet ghi đúng section/file dependency phải đọc. Chỉ mở status/checkpoint hoặc report/lịch sử có liên quan khi xác minh dependency, context stale, resume hoặc có mâu thuẫn. PM vẫn kiểm tra gate, dependency, quyền và trạng thái thực tế trước dispatch.
+- Bằng chứng bàn giao: thống kê trước/sau theo dòng hoặc từ cho tệp mặc định, rà hướng dẫn đọc giữa các tệp, kiểm tra link, chạy `git diff --check`, nêu chính xác file chuyển và tác động. Minh họa đường tra cứu T004 từ T003 bằng đoạn ngắn; chưa giao hay triển khai T004. Ghi báo cáo tại `docs/dev/reports/CONTEXT_WORKFLOW.md`.

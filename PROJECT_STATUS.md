@@ -1,37 +1,12 @@
-# PROJECT OS — Project Status
+# PROJECT OS — Trạng thái hiện hành
 
-**Status:** Owner accepted the v1.0 design freeze and T001. **Active scope:** v1.0 only. **Owner:** Phạm Quốc Tiến.
-
-| Item | State |
+| Mục | Trạng thái |
 |---|---|
-| Design snapshot | 25 source documents; reference inventory 93/93 SHA-256 matches |
-| D2 Full Design / Compatibility Review | Owner accepted the presented review and overlay; evidence limits in freeze record |
-| DESIGN_APPROVED | Accepted |
-| Design freeze | `v1.0-d2-freeze-2026-12-08` |
-| Implementation | 2 accepted tasks / 78 |
-| Current work | T003 InProgress in a separate implementation chat |
-| Next task | Verify T003 draft PR and Windows lifecycle evidence |
-| Dispatch base / environment | `main`, `b57c4b4f8eaaee5b7627ade03258fa8c560163a1`; Windows x64 / .NET SDK 10.0.404 |
-| Planning effort | v1.0 310h + 62h reserve; estimates not calendar baseline |
-| Actual effort / capacity / deadlines | Unknown; Owner to confirm |
-| v1.1 | Locked for implementation; 70 future tasks / 511h base |
+| Phạm vi | v1.0 M0–M6, T001–T078. v1.1 khóa triển khai. |
+| DESIGN_APPROVED | Accepted theo [quyết định freeze v1.0](docs/review/D2_FREEZE_V1_0_2026-12-08.json). |
+| T001–T003 | Done theo [ledger](docs/dev/TASK_LEDGER.json). T003 có [quyết định nghiệm thu](docs/dev/decisions/T003_ACCEPTED_2026-12-09.json). |
+| M0 / G-M0 | 3/8 task Done theo Owner acceptance, gate Pending. Toàn v1.0 có 3/78 task Done. |
+| T004 | Backlog. PM đã đối soát cập nhật quy trình, chờ Owner nghiệm thu trước khi giao. |
+| Baseline lịch, capacity, deadline, giờ thực tế | Unknown. Dự toán tham chiếu v1.0 là 310 giờ + 62 giờ dự phòng. |
 
-| Milestone | Task range | Accepted | Base effort | Gate |
-|---|---|---:|---:|---|
-| M0 | T001–008 | 2/8 | 18h | Pending |
-| M1 | T009–019 | 0/11 | 48h | Pending |
-| M2 | T020–027 | 0/8 | 32h | Pending |
-| M3 | T028–038 | 0/11 | 44h | Pending |
-| M4 | T039–052 | 0/14 | 56h | Pending |
-| M5 | T053–063 | 0/11 | 44h | Pending |
-| M6 | T064–078 | 0/15 | 68h | Pending |
-
-Detailed state: `docs/dev/TASK_LEDGER.json` (T001–T002 Done; T003 InProgress; T004–T078 Backlog). T002 signoff: `docs/dev/decisions/T002_ACCEPTED_2026-12-09.json`. No official earned progress until baseline approved.
-
-## Owner decisions already given
-- Keep existing scope; no new functionality in review.
-- Agree to review, design packaging and agent workflow; use own app starting M1/M2 when usable.
-- Freeze and dispositions recorded in `docs/review/D2_FREEZE_V1_0_2026-12-08.json`. D2-01 authorizes technical kickoff while calendar and capacity are Unknown.
-
-## Next action
-Verify T003 evidence and draft PR after handoff.
+Tiếp theo, Owner nghiệm thu [bản cập nhật quy trình](docs/dev/reports/CONTEXT_WORKFLOW.md). [Checkpoint](CHECKPOINT.md) ghi bước bàn giao hiện tại. [Tra cứu theo task](docs/dev/README.md) khi cần bằng chứng.

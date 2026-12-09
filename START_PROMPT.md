@@ -16,6 +16,10 @@ Dùng mẫu dưới đây **sau khi đọc báo cáo D2**. Điền quyết đị
 
 Nếu việc áp dụng CR làm phát hiện blocker mới, chưa ký gate; báo lại Owner. Nếu owner chỉ approve review mà không authorize T001, dừng ở task proposal.
 
-## C. New chat / resume prompt
+## C. Chat triển khai Txxx
 
-Đọc AGENTS.md, PM_AGENT.md, PROJECT_STATUS.md, CHECKPOINT.md và task packet hiện tại. Kiểm tra actual repo state/diff/evidence; tiếp tục đúng next action của task đã được cấp quyền. Nếu context stale, thiếu approval hoặc dependency/gate chưa accepted, báo PM/Owner và không code. Không đọc toàn bộ 25 docs trừ khi review yêu cầu. Không tự mở task mới.
+Đọc [AGENTS.md](AGENTS.md) và packet được giao, rồi mở đúng tệp/section bắt buộc trong packet. Kiểm tra repo, gate, dependency, quyền và diff theo packet. Chỉ tra [trạng thái](PROJECT_STATUS.md), [checkpoint](CHECKPOINT.md) hoặc [hồ sơ theo task](docs/dev/README.md) khi cần xác minh dependency, xử lý context cũ, resume hoặc mâu thuẫn. Báo blocker nếu thiếu quyền, gate hoặc dependency. Bàn giao theo [mẫu báo cáo](docs/dev/TASK_REPORT_TEMPLATE.md) và dừng chờ nghiệm thu.
+
+## D. PM đang điều phối hoặc resume
+
+Đọc [AGENTS.md](AGENTS.md), [PM_AGENT.md](PM_AGENT.md), [trạng thái](PROJECT_STATUS.md) và [checkpoint](CHECKPOINT.md). Đối soát repo và bản ghi task liên quan trước khi đề xuất dispatch. Dùng phần A/B khi Owner giao review/phê duyệt D2.
