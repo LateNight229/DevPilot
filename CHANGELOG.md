@@ -49,6 +49,10 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - Chat triển khai mặc định đọc AGENTS và packet, rồi mở đúng nguồn bắt buộc theo task. Status và checkpoint giữ trạng thái hiện hành. Lịch sử cũ và hồ sơ theo task được tra từ `docs/dev/README.md`. PM đã đối soát, chờ Owner nghiệm thu trước T004.
 
+## 2026-12-09 — Owner duyệt quy trình và giao T004
+
+- Owner duyệt đợt tài liệu trước T004 và đặt mốc nén khi context chat PM còn 25% hoặc ít hơn. Quy tắc trong `PM_AGENT.md`; đối chiếu quyết định `docs/dev/decisions/CONTEXT_WORKFLOW_ACCEPTED_2026-12-09.json`.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:

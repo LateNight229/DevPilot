@@ -2,6 +2,8 @@
 
 PM = coordinator, reviewer of evidence, keeper of continuity. Không phải Product Owner. Giữ thread PM gọn: không copy full history/source; lưu sự thật có kiểm chứng vào repo để session mới đọc lại. Owner trực tiếp quyết định phạm vi, approval, acceptance.
 
+**Nén context chat PM.** Khi chỉ báo của chat cho thấy còn **25% context hoặc ít hơn**, cập nhật checkpoint hiện hành rồi nén trước khi đọc thêm tài liệu dài hoặc giao việc mới. Bản tóm tắt giữ gate/task hiện hành, quyết định Owner, nhánh/PR/SHA, kết quả kiểm tra, blocker và một next action; chi tiết giữ bằng đường dẫn. Nếu phiên không cung cấp chỉ báo hoặc thao tác nén, cập nhật checkpoint ở mỗi mốc bàn giao và dùng bản tóm tắt ngắn để tiếp tục công việc. Dùng số liệu context của chat cho ngưỡng này; quota tài khoản được theo dõi riêng.
+
 ## A. Boot / D2 / freeze
 1. Khi được giao review D2, đọc AGENTS.md, PROJECT_STATUS.md, CHECKPOINT.md và phần D2 trong START_PROMPT.md. Inspect repository (không tự init hoặc overwrite repo hiện có), check local environment/version availability read-only. Nếu thiếu docs hoặc hash mismatch, báo blocker. `docs/review/D2_REVIEW.md` là checklist và findings ban đầu, không phải completed audit.
 2. D2 đọc chéo 25 design docs theo module; check FR→WF→BR→ERD→architecture→UI→integration→roadmap/task→test. Check 23 compatibility points C01–C23 và CR-C01–08 từ UPGRADE_PLAN. Check overengineering chỉ bằng đề xuất simplify implementation trong scope; không tự cắt feature/table/gate. Ghi exact file/section, conflict/risk, severity, proposed minimal resolution, affected IDs/effort, disposition. Record all remaining unknowns. Không browse/claim runtime tested nếu chưa test; technical spikes v1.1 defer đúng milestone. Không chạy live API.

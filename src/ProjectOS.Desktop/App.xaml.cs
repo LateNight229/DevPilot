@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ProjectOS.Infrastructure;
-using System.IO;
 using System.Windows;
 using Forms = System.Windows.Forms;
 
@@ -14,6 +13,7 @@ public partial class App : System.Windows.Application
     private IHost? host;
     private MainWindow? shell;
     private Forms.NotifyIcon? tray;
+    private ThemeResources? theme;
     private bool stopping;
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -36,8 +36,12 @@ public partial class App : System.Windows.Application
                 return;
             }
 
-            var viewModel = new ShellViewModel();
-            shell = new MainWindow { DataContext = viewModel };
+            theme = new ThemeResources(Resources);
+            shell = new MainWindow();
+            var viewModel = new ShellViewModel(new WindowsStartup(Environment.ProcessPath!),
+                shell.RegisterHotkey, theme.SetDark);
+            shell.DataContext = viewModel;
+            shell.HotkeyActivated += ToggleShell;
             MainWindow = shell;
             shell.Closing += (_, args) =>
             {
@@ -64,6 +68,7 @@ public partial class App : System.Windows.Application
             if (!stopping)
             {
                 CreateTray();
+                viewModel.ApplyHotkey();
                 ShowShell();
             }
         }
@@ -110,6 +115,18 @@ public partial class App : System.Windows.Application
         shell.Activate();
     }
 
+    private void ToggleShell()
+    {
+        if (shell is { IsVisible: true, IsActive: true, WindowState: not WindowState.Minimized })
+        {
+            shell.Hide();
+        }
+        else
+        {
+            ShowShell();
+        }
+    }
+
     private async Task StopAndShutdownAsync(int exitCode = 0)
     {
         if (stopping)
@@ -118,6 +135,7 @@ public partial class App : System.Windows.Application
         }
 
         stopping = true;
+        shell?.ReleaseHotkey();
         DisposeTray();
         try
         {
@@ -140,6 +158,7 @@ public partial class App : System.Windows.Application
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
         stopping = true;
+        shell?.ReleaseHotkey();
         host?.Services.GetRequiredService<IHostApplicationLifetime>().StopApplication();
         base.OnSessionEnding(e);
     }
@@ -149,6 +168,7 @@ public partial class App : System.Windows.Application
         DisposeTray();
         try
         {
+            theme?.Dispose();
             host?.Dispose();
         }
         finally
