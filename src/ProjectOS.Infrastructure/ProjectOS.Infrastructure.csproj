@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
     <ProjectReference Include="../ProjectOS.Application/ProjectOS.Application.csproj" />
     <ProjectReference Include="../ProjectOS.Contracts/ProjectOS.Contracts.csproj" />
   </ItemGroup>
