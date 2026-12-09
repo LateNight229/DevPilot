@@ -1,0 +1,14 @@
+{
+  "gate": "G-M0",
+  "decision": "Accepted",
+  "owner": "Phạm Quốc Tiến",
+  "date": "2026-12-09",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "owner_message_excerpt": "ok nghiệm thu G-M0 tiếp tục T009",
+  "verified_build_commit": "261b5f144de0d8aba6a1d270d6e4901fbbaf4122",
+  "evidence_refs": [
+    "docs/dev/decisions/T008_ACCEPTED_2026-12-09.json",
+    "docs/dev/reports/T008.md",
+    "docs/dev/T008_PM_VERIFICATION.json"
+  ]
+}
