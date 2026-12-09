@@ -4,9 +4,12 @@
     <SupportedOSPlatformVersion>10.0.22000.0</SupportedOSPlatformVersion>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
     <ProjectReference Include="../ProjectOS.Application/ProjectOS.Application.csproj" />
     <ProjectReference Include="../ProjectOS.Infrastructure/ProjectOS.Infrastructure.csproj" />
     <ProjectReference Include="../ProjectOS.Persistence/ProjectOS.Persistence.csproj" />
