@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.IO;
+using ProjectOS.Application;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ProjectOS.Infrastructure;
@@ -26,6 +29,9 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        var startupTime = Stopwatch.GetTimestamp();
+        var correlationId = Guid.NewGuid();
+        LocalDiagnostics? diagnostics = null;
         try
         {
             instance = new SingleInstance();
@@ -53,6 +59,10 @@ public partial class App : System.Windows.Application
             };
 
             var builder = Host.CreateEmptyApplicationBuilder(settings: null);
+            diagnostics = new LocalDiagnostics(Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProjectOS", "logs"));
+            builder.Services.AddSingleton(diagnostics);
+            builder.Services.AddSingleton<ISecretProtector, WindowsSecretProtector>();
             builder.Services.Configure<HostOptions>(options =>
             {
                 options.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore;
@@ -70,17 +80,38 @@ public partial class App : System.Windows.Application
                 CreateTray();
                 viewModel.ApplyHotkey();
                 ShowShell();
+                await RecordStartupAsync(diagnostics, DiagnosticOutcome.Succeeded, correlationId, startupTime);
             }
         }
         catch (Exception)
         {
             if (!stopping)
             {
+                if (diagnostics is not null)
+                {
+                    await RecordStartupAsync(diagnostics, DiagnosticOutcome.Failed, correlationId, startupTime);
+                }
+
                 System.Windows.MessageBox.Show(instance is { IsPrimary: false }
                     ? "Không thể mở cửa sổ của phiên Project OS đang chạy."
                     : "Không thể khởi động Project OS.", "Project OS", MessageBoxButton.OK, MessageBoxImage.Error);
                 await StopAndShutdownAsync(1);
             }
+        }
+    }
+
+    private static async Task RecordStartupAsync(LocalDiagnostics diagnostics, DiagnosticOutcome outcome,
+        Guid correlationId, long startupTime)
+    {
+        try
+        {
+            var entry = new DiagnosticEvent(DateTimeOffset.UtcNow, DiagnosticOperation.StartHost, outcome,
+                correlationId, (long)Stopwatch.GetElapsedTime(startupTime).TotalMilliseconds);
+            await Task.Run(() => diagnostics.AppendAsync(entry));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Diagnostics failure does not prevent the offline shell from opening.
         }
     }
 

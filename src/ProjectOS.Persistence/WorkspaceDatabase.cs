@@ -11,7 +11,7 @@ public sealed class UnsupportedWorkspaceSchemaException()
 public sealed class WorkspaceDatabase
 {
     private readonly string path;
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
     private const int BusyTimeoutSeconds = 2;
 
     public WorkspaceDatabase(string path) => this.path = Path.GetFullPath(path);
@@ -112,10 +112,12 @@ public sealed class WorkspaceDatabase
             throw new UnsupportedWorkspaceSchemaException();
         }
 
-        command.CommandText = "SELECT MigrationId FROM __EFMigrationsHistory;";
+        command.CommandText = "SELECT MigrationId FROM __EFMigrationsHistory ORDER BY MigrationId;";
         await using var history = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (!await history.ReadAsync(cancellationToken).ConfigureAwait(false)
             || history.GetString(0) != InitialWorkspace.Id
+            || !await history.ReadAsync(cancellationToken).ConfigureAwait(false)
+            || history.GetString(0) != WorkspaceSettingsSchema.Id
             || await history.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
             throw new UnsupportedWorkspaceSchemaException();

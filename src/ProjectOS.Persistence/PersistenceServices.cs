@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ProjectOS.Application;
 
 namespace ProjectOS.Persistence;
@@ -18,6 +19,10 @@ public static class PersistenceServices
             options.UseSqlite(database.ConnectionString(SqliteOpenMode.ReadWrite)));
         services.AddSingleton<IWorkspaceWriter>(provider =>
             new SqliteWorkspaceWriter(provider.GetRequiredService<IServiceScopeFactory>(), queueCapacity));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IWorkspaceSettingsReader, WorkspaceSettingsReader>();
+        services.AddSingleton<WorkspaceSettingsService>();
+        services.AddScoped<IWorkspaceWriteHandler<CommitWorkspaceSettings>, WorkspaceSettingsStore>();
         return services;
     }
 }
