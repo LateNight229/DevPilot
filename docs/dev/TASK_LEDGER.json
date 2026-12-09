@@ -208,8 +208,8 @@
       "gate_prerequisites": [
         "DESIGN_APPROVED"
       ],
-      "state": "InReview",
-      "owner_acceptance_ref": null,
+      "state": "Done",
+      "owner_acceptance_ref": "docs/dev/decisions/T008_ACCEPTED_2026-12-09.json",
       "evidence_refs": [
         "docs/dev/reports/T008.md",
         "docs/dev/T008_PM_VERIFICATION.json"
@@ -217,7 +217,7 @@
       "assignment_ref": "docs/dev/assignments/T008.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
-      "next_action": "Owner nghiệm thu T008 theo hồ sơ smoke offline Windows và CI; trình quyết định G-M0 riêng trước T009."
+      "next_action": "Đã nghiệm thu ngày 2026-12-09."
     },
     {
       "task_code": "T009",

@@ -1,0 +1,10 @@
+{
+  "task_code": "T008",
+  "decision": "Accepted",
+  "owner": "Phạm Quốc Tiến",
+  "date": "2026-12-09",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "owner_message_excerpt": "T08 okie rồi giờ giao việc t009 đi",
+  "accepted_commit": "261b5f144de0d8aba6a1d270d6e4901fbbaf4122",
+  "evidence_refs": ["docs/dev/reports/T008.md", "docs/dev/T008_PM_VERIFICATION.json"]
+}

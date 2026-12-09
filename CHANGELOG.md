@@ -77,6 +77,10 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - PR #6 đã merge. PM xác minh run Windows x64 48286234080 trên head `098078d`, build và 34/34 test đạt. Hồ sơ smoke và G-M0 sẵn sàng trình Owner. Xem `docs/dev/T008_PM_VERIFICATION.json`.
 
+## 2026-12-09 — T008 nghiệm thu
+
+- Owner nghiệm thu T008; ledger ghi Done. M0 có 8/8 task Done. G-M0 chờ Owner xác nhận riêng trước T009. Xem `docs/dev/decisions/T008_ACCEPTED_2026-12-09.json`.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:
