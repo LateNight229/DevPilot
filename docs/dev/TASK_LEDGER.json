@@ -230,13 +230,15 @@
       "gate_prerequisites": [
         "G-M0"
       ],
-      "state": "InProgress",
-      "owner_acceptance_ref": null,
-      "evidence_refs": [],
+      "state": "Done",
+      "owner_acceptance_ref": "docs/dev/decisions/T009_ACCEPTED_2026-12-09.json",
+      "evidence_refs": [
+        "docs/dev/reports/T009.md"
+      ],
       "assignment_ref": "docs/dev/assignments/T009.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
-      "next_action": "Đọc phạm vi và AC của WP-M1-01, kiểm tra dependency; Migration project/goal, stable UUID và project code."
+      "next_action": "Đã nghiệm thu ngày 2026-12-09."
     },
     {
       "task_code": "T010",
@@ -250,10 +252,10 @@
       "gate_prerequisites": [
         "G-M0"
       ],
-      "state": "Backlog",
+      "state": "InProgress",
       "owner_acceptance_ref": null,
       "evidence_refs": [],
-      "assignment_ref": null,
+      "assignment_ref": "docs/dev/assignments/T010.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
       "next_action": "Đọc phạm vi và AC của WP-M1-01, kiểm tra dependency; ViewModel/list/filter, form mục tiêu, giá trị, ngày review, allocation metadata."

@@ -85,6 +85,10 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - Owner nghiệm thu G-M0 sau khi T001–T008 Done. Ledger ghi G-M0 Accepted. Quyết định và bằng chứng trong `docs/dev/decisions/G-M0_ACCEPTED_2026-12-09.json`.
 
+## 2026-12-09 — T009 nghiệm thu
+
+- Owner nghiệm thu T009. PR #7 đã merge, GitHub Windows x64 CI đạt trên head `4d79ba8`. Xem `docs/dev/decisions/T009_ACCEPTED_2026-12-09.json`.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:
