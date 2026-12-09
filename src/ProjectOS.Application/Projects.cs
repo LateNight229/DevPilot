@@ -1,0 +1,63 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using ProjectOS.Domain;
+
+namespace ProjectOS.Application;
+
+public sealed record ProjectDetails(string Name, string? Description, int? ValueRating, string[] Tags,
+    DateOnly? NextReviewDate);
+
+public sealed record GoalDetails(string Title, string? Description, bool Required = true);
+
+public sealed record ProjectSnapshot(Guid Id, Guid WorkspaceId, string Code, ProjectDetails Details,
+    ProjectLifecycle Lifecycle, ProjectLifecycle? PreviousLifecycle, string? PauseReason,
+    DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, DateTimeOffset? ActivatedAt,
+    DateTimeOffset? ResumedAt, long Revision, IReadOnlyList<ProjectGoalSnapshot> Goals);
+
+public sealed record ProjectGoalSnapshot(Guid Id, GoalDetails Details, DateTimeOffset? RetiredAt, long Revision);
+
+[JsonDerivedType(typeof(RegisterProject), nameof(RegisterProject))]
+[JsonDerivedType(typeof(EditProject), nameof(EditProject))]
+[JsonDerivedType(typeof(AddProjectGoal), nameof(AddProjectGoal))]
+[JsonDerivedType(typeof(EditProjectGoal), nameof(EditProjectGoal))]
+[JsonDerivedType(typeof(RetireProjectGoal), nameof(RetireProjectGoal))]
+[JsonDerivedType(typeof(ChangeProjectLifecycle), nameof(ChangeProjectLifecycle))]
+public abstract record ProjectChange;
+
+public sealed record RegisterProject(string Code, ProjectDetails Details, GoalDetails[] InitialGoals) : ProjectChange;
+public sealed record EditProject(ProjectDetails Details) : ProjectChange;
+public sealed record AddProjectGoal(GoalDetails Details) : ProjectChange;
+public sealed record EditProjectGoal(Guid GoalId, long ExpectedGoalRevision, GoalDetails Details) : ProjectChange;
+public sealed record RetireProjectGoal(Guid GoalId, long ExpectedGoalRevision) : ProjectChange;
+public sealed record ChangeProjectLifecycle(ProjectLifecycle Target, ProjectLifecycleReview Review) : ProjectChange;
+
+public sealed record ProjectWriteRequest(Guid WorkspaceId, Guid DeviceId, Guid CorrelationId, Guid ProjectId,
+    long ExpectedRevision, ProjectChange Change);
+
+public sealed record CommitProjectChange(Guid CommandId, ProjectWriteRequest Request);
+
+public interface IProjectReader
+{
+    Task<ProjectSnapshot?> ReadAsync(Guid workspaceId, Guid projectId, CancellationToken cancellationToken = default);
+}
+
+public sealed class ProjectService(IWorkspaceWriter writer, IProjectReader reader)
+{
+    public Task<ProjectSnapshot?> ReadAsync(Guid workspaceId, Guid projectId, CancellationToken cancellationToken = default) =>
+        reader.ReadAsync(workspaceId, projectId, cancellationToken);
+
+    public Task<WriteReceipt> SaveAsync(Guid commandId, ProjectWriteRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        // Freeze array-valued inputs before hashing and handing them to the queued writer.
+        var command = new CommitProjectChange(commandId, request);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(command);
+        var frozen = JsonSerializer.Deserialize<CommitProjectChange>(bytes)!;
+        var hash = Convert.ToHexString(SHA256.HashData(bytes));
+        return writer.ExecuteAsync(new WorkspaceWrite<CommitProjectChange>(commandId, request.WorkspaceId,
+            hash, frozen), cancellationToken);
+    }
+}
+
+public sealed class ProjectWriteException(string reason) : InvalidOperationException(reason);

@@ -1,0 +1,327 @@
+using System.Globalization;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using ProjectOS.Application;
+using ProjectOS.Domain;
+
+namespace ProjectOS.Persistence;
+
+internal sealed class ProjectReader(IServiceScopeFactory scopes, WorkspaceDatabase database) : IProjectReader
+{
+    public Task<ProjectSnapshot?> ReadAsync(Guid workspaceId, Guid projectId, CancellationToken cancellationToken) =>
+        Task.Run(() => database.WithAccessAsync(async () =>
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<WorkspaceDbContext>();
+            await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+            await WorkspaceDatabase.CheckSchemaAsync(db.Database.GetDbConnection(), null, false, cancellationToken)
+                .ConfigureAwait(false);
+            return await ProjectStore.ReadAsync(db, workspaceId, projectId, cancellationToken).ConfigureAwait(false);
+        }, true, cancellationToken), cancellationToken);
+}
+
+internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : IWorkspaceWriteHandler<CommitProjectChange>
+{
+    public async Task<JsonElement> HandleAsync(CommitProjectChange command, CancellationToken cancellationToken)
+    {
+        var request = command.Request;
+        var workspace = request.WorkspaceId.ToString("D");
+        var project = request.ProjectId.ToString("D");
+        var device = request.DeviceId.ToString("D");
+        if (command.CommandId == Guid.Empty || request.WorkspaceId == Guid.Empty || request.ProjectId == Guid.Empty ||
+            request.DeviceId == Guid.Empty || request.CorrelationId == Guid.Empty || request.ExpectedRevision < 0)
+        {
+            throw new ProjectWriteException("Project command identity or revision is invalid.");
+        }
+
+        var authorized = await db.Database.SqlQuery<int>($"""
+            SELECT count(*) AS Value FROM device
+            WHERE id = {device} AND workspace_id = {workspace} AND revoked_at IS NULL
+            """).SingleAsync(cancellationToken).ConfigureAwait(false);
+        if (authorized != 1)
+        {
+            throw new ProjectWriteException("The local workspace device is unavailable.");
+        }
+
+        var before = await ReadAsync(db, request.WorkspaceId, request.ProjectId, cancellationToken).ConfigureAwait(false);
+        var now = clock.GetUtcNow().ToUnixTimeMilliseconds();
+        Guid? goalId = null;
+        string? reason = null;
+
+        if (request.Change is RegisterProject registration)
+        {
+            Validate(registration.Details);
+            if (before is not null || request.ExpectedRevision != 0 || string.IsNullOrWhiteSpace(registration.Code) ||
+                registration.InitialGoals is null)
+            {
+                throw new ProjectWriteException("The project identity, code, or initial revision is invalid.");
+            }
+
+            var code = registration.Code.Trim().ToUpperInvariant();
+            var duplicate = await db.Database.SqlQuery<int>($"""
+                SELECT count(*) AS Value FROM project WHERE workspace_id = {workspace} AND code = {code}
+                """).SingleAsync(cancellationToken).ConfigureAwait(false);
+            if (duplicate != 0)
+            {
+                throw new ProjectWriteException("The project code already exists in this workspace.");
+            }
+
+            var details = registration.Details;
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO project(id, workspace_id, code, name, description, lifecycle, value_rating, tags_json,
+                    next_review_date, created_at, updated_at)
+                VALUES ({project}, {workspace}, {code}, {details.Name}, {details.Description}, 'Draft',
+                    {details.ValueRating}, {JsonSerializer.Serialize(details.Tags)}, {FormatDate(details.NextReviewDate)},
+                    {now}, {now})
+                """, cancellationToken).ConfigureAwait(false);
+            foreach (var goal in registration.InitialGoals)
+            {
+                await InsertGoalAsync(project, goal, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        else
+        {
+            if (before is null || before.Revision != request.ExpectedRevision)
+            {
+                throw new ProjectWriteException("The project is missing or its revision changed.");
+            }
+
+            if (before.Lifecycle == ProjectLifecycle.Archived && request.Change is not ChangeProjectLifecycle)
+            {
+                throw new ProjectWriteException("An archived project is read-only until restored.");
+            }
+
+            switch (request.Change)
+            {
+                case EditProject edit:
+                    var details = edit.Details;
+                    Validate(details);
+                    if (before.Lifecycle == ProjectLifecycle.Paused && details.NextReviewDate is null)
+                    {
+                        throw new ProjectWriteException("A paused project requires a review date.");
+                    }
+
+                    await db.Database.ExecuteSqlInterpolatedAsync($"""
+                        UPDATE project SET name = {details.Name}, description = {details.Description},
+                            value_rating = {details.ValueRating}, tags_json = {JsonSerializer.Serialize(details.Tags)},
+                            next_review_date = {FormatDate(details.NextReviewDate)}
+                        WHERE id = {project}
+                        """, cancellationToken).ConfigureAwait(false);
+                    break;
+
+                case AddProjectGoal add:
+                    goalId = await InsertGoalAsync(project, add.Details, cancellationToken).ConfigureAwait(false);
+                    break;
+
+                case EditProjectGoal edit:
+                    CheckGoal(before, edit.GoalId, edit.ExpectedGoalRevision);
+                    Validate(edit.Details);
+                    goalId = edit.GoalId;
+                    await db.Database.ExecuteSqlInterpolatedAsync($"""
+                        UPDATE goal SET title = {edit.Details.Title}, description = {edit.Details.Description},
+                            required = {edit.Details.Required}, revision = revision + 1
+                        WHERE id = {edit.GoalId.ToString("D")}
+                        """, cancellationToken).ConfigureAwait(false);
+                    break;
+
+                case RetireProjectGoal retire:
+                    CheckGoal(before, retire.GoalId, retire.ExpectedGoalRevision);
+                    goalId = retire.GoalId;
+                    await db.Database.ExecuteSqlInterpolatedAsync($"""
+                        UPDATE goal SET retired_at = {now}, revision = revision + 1
+                        WHERE id = {retire.GoalId.ToString("D")}
+                        """, cancellationToken).ConfigureAwait(false);
+                    break;
+
+                case ChangeProjectLifecycle transition:
+                    await ChangeLifecycleAsync(before, transition, now, cancellationToken).ConfigureAwait(false);
+                    reason = transition.Review.Reason;
+                    break;
+
+                default:
+                    throw new ProjectWriteException("Unknown project change.");
+            }
+
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE project SET updated_at = {now}, revision = revision + 1 WHERE id = {project}
+                """, cancellationToken).ConfigureAwait(false);
+        }
+
+        var after = (await ReadAsync(db, request.WorkspaceId, request.ProjectId, cancellationToken)
+            .ConfigureAwait(false))!;
+        var auditId = Guid.NewGuid();
+        var operation = request.Change.GetType().Name;
+        var entity = goalId?.ToString("D") ?? project;
+        var kind = goalId is null ? "Project" : "Goal";
+        var beforeJson = AuditSnapshot(before, goalId, includeGoals: false);
+        var afterJson = AuditSnapshot(after, goalId, includeGoals: before is null);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE workspace SET revision = revision + 1 WHERE id = {workspace};
+            INSERT INTO audit_event(id, workspace_id, device_id, command_id, correlation_id, actor, source,
+                entity_kind, entity_id, operation, occurred_at, recorded_at, before_json, after_json, reason)
+            VALUES ({auditId.ToString("D")}, {workspace}, {device}, {command.CommandId.ToString("D")},
+                {request.CorrelationId.ToString("D")}, 'Owner', 'Local', {kind}, {entity}, {operation},
+                {now}, {now}, {beforeJson}, {afterJson}, {reason});
+            """, cancellationToken).ConfigureAwait(false);
+
+        return JsonSerializer.SerializeToElement(new
+        {
+            ProjectId = after.Id, after.Revision, GoalId = goalId, AuditId = auditId,
+            ReplanRequested = before?.Lifecycle == ProjectLifecycle.Paused && after.Lifecycle == ProjectLifecycle.Active
+        });
+    }
+
+    private static string? AuditSnapshot(ProjectSnapshot? snapshot, Guid? goalId, bool includeGoals)
+    {
+        if (snapshot is null)
+        {
+            return null;
+        }
+
+        if (goalId is not null)
+        {
+            var goal = snapshot.Goals.SingleOrDefault(candidate => candidate.Id == goalId);
+            return goal is null ? null : JsonSerializer.Serialize(new
+            {
+                ProjectId = snapshot.Id, ProjectRevision = snapshot.Revision, Goal = goal
+            });
+        }
+
+        return JsonSerializer.Serialize(snapshot with { Goals = includeGoals ? snapshot.Goals : [] });
+    }
+
+    private async Task ChangeLifecycleAsync(ProjectSnapshot before, ChangeProjectLifecycle change, long now,
+        CancellationToken cancellationToken)
+    {
+        var review = change.Review;
+        var current = before.Lifecycle;
+        var target = change.Target;
+        if (!ProjectLifecycleRules.Allows(current, before.PreviousLifecycle, target, before.Details.NextReviewDate,
+            before.Goals.Any(goal => goal.RetiredAt is null), review))
+        {
+            throw new ProjectWriteException("The lifecycle transition or its required review is invalid.");
+        }
+
+        var restoring = current == ProjectLifecycle.Archived;
+        var archiving = target == ProjectLifecycle.Archived;
+        var previous = archiving ? current.ToString() : null;
+        var date = archiving || restoring ? before.Details.NextReviewDate :
+            review.NextReviewDate ?? before.Details.NextReviewDate;
+        var pauseReason = archiving || restoring ? before.PauseReason :
+            target == ProjectLifecycle.Paused ? review.Reason : null;
+        var activation = current == ProjectLifecycle.Draft && target == ProjectLifecycle.Active
+            ? now : before.ActivatedAt?.ToUnixTimeMilliseconds();
+        var resumption = current == ProjectLifecycle.Paused && target == ProjectLifecycle.Active
+            ? now : before.ResumedAt?.ToUnixTimeMilliseconds();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE project SET lifecycle = {target.ToString()}, previous_lifecycle = {previous},
+                next_review_date = {FormatDate(date)}, pause_reason = {pauseReason},
+                activated_at = {activation}, resumed_at = {resumption}
+            WHERE id = {before.Id.ToString("D")}
+            """, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Guid> InsertGoalAsync(string project, GoalDetails details, CancellationToken cancellationToken)
+    {
+        Validate(details);
+        var id = Guid.NewGuid();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO goal(id, project_id, title, description, required)
+            VALUES ({id.ToString("D")}, {project}, {details.Title}, {details.Description}, {details.Required})
+            """, cancellationToken).ConfigureAwait(false);
+        return id;
+    }
+
+    private static void CheckGoal(ProjectSnapshot project, Guid goalId, long revision)
+    {
+        if (!project.Goals.Any(goal => goal.Id == goalId && goal.Revision == revision && goal.RetiredAt is null))
+        {
+            throw new ProjectWriteException("The goal is missing, retired, or its revision changed.");
+        }
+    }
+
+    private static void Validate(ProjectDetails details)
+    {
+        if (details is null || string.IsNullOrWhiteSpace(details.Name) || details.ValueRating is < 1 or > 5 ||
+            details.Tags is null || details.Tags.Any(string.IsNullOrWhiteSpace))
+        {
+            throw new ProjectWriteException("Project details are invalid.");
+        }
+    }
+
+    private static void Validate(GoalDetails details)
+    {
+        if (details is null || string.IsNullOrWhiteSpace(details.Title))
+        {
+            throw new ProjectWriteException("A goal title is required.");
+        }
+    }
+
+    private static string? FormatDate(DateOnly? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    private static DateTimeOffset? Utc(long? timestamp) =>
+        timestamp is long value ? DateTimeOffset.FromUnixTimeMilliseconds(value) : null;
+
+    internal static async Task<ProjectSnapshot?> ReadAsync(WorkspaceDbContext db, Guid workspaceId, Guid projectId,
+        CancellationToken cancellationToken)
+    {
+        var row = await db.Database.SqlQuery<ProjectReadRow>($"""
+            SELECT code AS Code, name AS Name, description AS Description, lifecycle AS Lifecycle,
+                previous_lifecycle AS PreviousLifecycle, value_rating AS ValueRating, tags_json AS Tags,
+                next_review_date AS NextReviewDate, pause_reason AS PauseReason, created_at AS CreatedAt,
+                updated_at AS UpdatedAt, activated_at AS ActivatedAt, resumed_at AS ResumedAt, revision AS Revision
+            FROM project WHERE id = {projectId.ToString("D")} AND workspace_id = {workspaceId.ToString("D")}
+            """).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (row is null)
+        {
+            return null;
+        }
+
+        var goals = await db.Database.SqlQuery<GoalReadRow>($"""
+            SELECT id AS Id, title AS Title, description AS Description, required AS Required,
+                retired_at AS RetiredAt, revision AS Revision
+            FROM goal WHERE project_id = {projectId.ToString("D")}
+            ORDER BY id
+            """).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var details = new ProjectDetails(row.Name, row.Description, row.ValueRating,
+            JsonSerializer.Deserialize<string[]>(row.Tags)!,
+            row.NextReviewDate is null ? null : DateOnly.ParseExact(row.NextReviewDate, "yyyy-MM-dd",
+                CultureInfo.InvariantCulture));
+        return new ProjectSnapshot(projectId, workspaceId, row.Code, details,
+            Enum.Parse<ProjectLifecycle>(row.Lifecycle),
+            row.PreviousLifecycle is null ? null : Enum.Parse<ProjectLifecycle>(row.PreviousLifecycle),
+            row.PauseReason, DateTimeOffset.FromUnixTimeMilliseconds(row.CreatedAt),
+            DateTimeOffset.FromUnixTimeMilliseconds(row.UpdatedAt), Utc(row.ActivatedAt), Utc(row.ResumedAt),
+            row.Revision, goals.Select(goal => new ProjectGoalSnapshot(Guid.Parse(goal.Id),
+                new GoalDetails(goal.Title, goal.Description, goal.Required), Utc(goal.RetiredAt), goal.Revision)).ToArray());
+    }
+
+    private sealed class ProjectReadRow
+    {
+        public required string Code { get; init; }
+        public required string Name { get; init; }
+        public string? Description { get; init; }
+        public required string Lifecycle { get; init; }
+        public string? PreviousLifecycle { get; init; }
+        public int? ValueRating { get; init; }
+        public required string Tags { get; init; }
+        public string? NextReviewDate { get; init; }
+        public string? PauseReason { get; init; }
+        public long CreatedAt { get; init; }
+        public long UpdatedAt { get; init; }
+        public long? ActivatedAt { get; init; }
+        public long? ResumedAt { get; init; }
+        public long Revision { get; init; }
+    }
+
+    private sealed class GoalReadRow
+    {
+        public required string Id { get; init; }
+        public required string Title { get; init; }
+        public string? Description { get; init; }
+        public bool Required { get; init; }
+        public long? RetiredAt { get; init; }
+        public long Revision { get; init; }
+    }
+}
