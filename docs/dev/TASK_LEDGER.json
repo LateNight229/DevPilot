@@ -163,13 +163,15 @@
       "gate_prerequisites": [
         "DESIGN_APPROVED"
       ],
-      "state": "InProgress",
-      "owner_acceptance_ref": null,
-      "evidence_refs": [],
+      "state": "Done",
+      "owner_acceptance_ref": "docs/dev/decisions/T006_ACCEPTED_2026-12-09.json",
+      "evidence_refs": [
+        "docs/dev/reports/T006.md"
+      ],
       "assignment_ref": "docs/dev/assignments/T006.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
-      "next_action": "Đọc phạm vi và AC của WP-M0-03, kiểm tra dependency; Workspace/device, timezone, rule set version, settings và audit."
+      "next_action": "Đã nghiệm thu ngày 2026-12-09."
     },
     {
       "task_code": "T007",
@@ -184,10 +186,10 @@
       "gate_prerequisites": [
         "DESIGN_APPROVED"
       ],
-      "state": "Backlog",
+      "state": "InProgress",
       "owner_acceptance_ref": null,
       "evidence_refs": [],
-      "assignment_ref": null,
+      "assignment_ref": "docs/dev/assignments/T007.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
       "next_action": "Đọc phạm vi và AC của WP-M0-04, kiểm tra dependency; Tạo consistent backup, checksum/manifest, kiểm tra temp DB và migration."
