@@ -26,6 +26,8 @@ public partial class MainWindow : Window
         }
     }
 
+    internal void FocusSettings() => StartupCheckBox.Focus();
+
     internal bool RegisterHotkey(uint modifiers, uint key)
     {
         if (source is null)

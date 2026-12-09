@@ -18,6 +18,7 @@ public partial class App : System.Windows.Application
     private Forms.NotifyIcon? tray;
     private ThemeResources? theme;
     private bool stopping;
+    private ShellViewModel? viewModel;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -44,8 +45,10 @@ public partial class App : System.Windows.Application
 
             theme = new ThemeResources(Resources);
             shell = new MainWindow();
-            var viewModel = new ShellViewModel(new WindowsStartup(Environment.ProcessPath!),
-                shell.RegisterHotkey, theme.SetDark);
+            var dataRoot = Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA")
+                ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProjectOS");
+            viewModel = new ShellViewModel(new WindowsStartup(Environment.ProcessPath!),
+                shell.RegisterHotkey, theme.SetDark, dataRoot);
             shell.DataContext = viewModel;
             shell.HotkeyActivated += ToggleShell;
             MainWindow = shell;
@@ -59,8 +62,7 @@ public partial class App : System.Windows.Application
             };
 
             var builder = Host.CreateEmptyApplicationBuilder(settings: null);
-            diagnostics = new LocalDiagnostics(Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProjectOS", "logs"));
+            diagnostics = new LocalDiagnostics(Path.Combine(dataRoot, "logs"));
             builder.Services.AddSingleton(diagnostics);
             builder.Services.AddSingleton<ISecretProtector, WindowsSecretProtector>();
             builder.Services.Configure<HostOptions>(options =>
@@ -75,10 +77,10 @@ public partial class App : System.Windows.Application
             host = builder.Build();
 
             await host.StartAsync();
+            await viewModel.OpenLastWorkspaceAsync();
             if (!stopping)
             {
                 CreateTray();
-                viewModel.ApplyHotkey();
                 ShowShell();
                 await RecordStartupAsync(diagnostics, DiagnosticOutcome.Succeeded, correlationId, startupTime);
             }
@@ -119,6 +121,11 @@ public partial class App : System.Windows.Application
     {
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Mở Project OS", null, (_, _) => ShowShell());
+        menu.Items.Add("Mở cài đặt", null, (_, _) =>
+        {
+            ShowShell();
+            shell?.FocusSettings();
+        });
         menu.Items.Add("Thoát", null, async (_, _) => await StopAndShutdownAsync());
         tray = new Forms.NotifyIcon
         {
@@ -160,7 +167,7 @@ public partial class App : System.Windows.Application
 
     private async Task StopAndShutdownAsync(int exitCode = 0)
     {
-        if (stopping)
+        if (stopping || viewModel is { Available: false })
         {
             return;
         }
@@ -182,6 +189,10 @@ public partial class App : System.Windows.Application
         }
         finally
         {
+            if (viewModel is not null)
+            {
+                await viewModel.DisposeWorkspaceAsync();
+            }
             Shutdown(exitCode);
         }
     }

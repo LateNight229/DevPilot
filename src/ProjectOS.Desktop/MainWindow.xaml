@@ -8,6 +8,7 @@
         Background="{DynamicResource WindowBackground}"
         Foreground="{DynamicResource TextPrimary}">
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIfTrue" />
         <Style x:Key="KeyboardFocus">
             <Setter Property="Control.Template">
                 <Setter.Value>
@@ -41,33 +42,51 @@
         </Style>
     </Window.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-        <StackPanel Margin="24" MaxWidth="560" HorizontalAlignment="Left">
+        <StackPanel IsEnabled="{Binding Available}" Margin="24" MaxWidth="560" HorizontalAlignment="Left">
             <TextBlock Text="Project OS" FontSize="26" FontWeight="SemiBold"
                        AutomationProperties.HeadingLevel="Level1" />
             <TextBlock Text="{Binding Status}" Style="{StaticResource StatusText}" Margin="0,8,0,24" />
-            <TextBlock Text="Cài đặt" FontSize="18" FontWeight="SemiBold"
+            <TextBlock Text="Workspace local" FontSize="18" FontWeight="SemiBold"
                        AutomationProperties.HeadingLevel="Level2" />
-            <CheckBox Content="Mở Project OS khi đăng nhập Windows" Margin="0,12,0,8"
-                      AutomationProperties.AutomationId="StartupEnabled"
-                      IsChecked="{Binding StartupEnabled}" />
-            <Button Content="Lưu cài đặt khởi động" Command="{Binding ApplyStartupCommand}"
-                    AutomationProperties.AutomationId="ApplyStartup" />
-            <TextBlock Text="{Binding StartupStatus, NotifyOnTargetUpdated=True}" Style="{StaticResource StatusText}"
-                       Margin="0,4,0,0" AutomationProperties.AutomationId="StartupStatus"
-                       TargetUpdated="OnStatusUpdated" />
-            <Label x:Name="HotkeyLabel" Content="Phím tắt mở hoặc ẩn Project OS" Padding="0"
-                   Margin="0,16,0,4" Target="{Binding ElementName=HotkeyInput}" />
-            <TextBox x:Name="HotkeyInput" Text="{Binding HotkeyText, UpdateSourceTrigger=PropertyChanged}"
-                     AutomationProperties.LabeledBy="{Binding ElementName=HotkeyLabel}"
-                     AutomationProperties.HelpText="Ví dụ Ctrl+Shift+P"
-                     AutomationProperties.AutomationId="HotkeyInput" Width="216" HorizontalAlignment="Left" />
-            <Button Content="Áp dụng phím tắt" Command="{Binding ApplyHotkeyCommand}" Margin="0,8,0,0"
-                    AutomationProperties.AutomationId="ApplyHotkey" />
-            <TextBlock Text="{Binding HotkeyStatus, NotifyOnTargetUpdated=True}" Style="{StaticResource StatusText}"
-                       AutomationProperties.AutomationId="HotkeyStatus" Margin="0,4,0,16"
-                       TargetUpdated="OnStatusUpdated" />
-            <CheckBox Content="Giao diện tối" IsChecked="{Binding DarkTheme}"
-                      AutomationProperties.AutomationId="DarkTheme" />
+            <TextBlock Text="Dữ liệu lưu trên máy. Bạn có thể tiếp tục offline, không cần thiết lập cloud hoặc AI."
+                       Style="{StaticResource StatusText}" Margin="0,8" />
+            <Button Content="Mở hoặc tạo workspace local" Command="{Binding ChooseWorkspaceCommand}"
+                    AutomationProperties.AutomationId="ChooseWorkspace" />
+            <TextBlock Text="{Binding WorkspaceMessage, NotifyOnTargetUpdated=True}" Style="{StaticResource StatusText}"
+                       TargetUpdated="OnStatusUpdated" AutomationProperties.AutomationId="WorkspaceMessage" Margin="0,8" />
+            <StackPanel Visibility="{Binding WorkspaceSelected, Converter={StaticResource ShowIfTrue}}" Orientation="Horizontal">
+                <Button Content="Sao lưu" Command="{Binding BackupCommand}" IsEnabled="{Binding WorkspaceReady}"
+                        AutomationProperties.AutomationId="BackupWorkspace" Margin="0,0,8,0" />
+                <Button Content="Khôi phục" Command="{Binding RestoreCommand}"
+                        AutomationProperties.AutomationId="RestoreWorkspace" />
+            </StackPanel>
+            <StackPanel Margin="0,20,0,0" Visibility="{Binding WorkspaceReady, Converter={StaticResource ShowIfTrue}}">
+                <TextBlock Text="Cài đặt" FontSize="18" FontWeight="SemiBold"
+                           AutomationProperties.HeadingLevel="Level2" />
+                <CheckBox x:Name="StartupCheckBox" Content="Mở Project OS khi đăng nhập Windows" Margin="0,12,0,8"
+                          AutomationProperties.AutomationId="StartupEnabled"
+                          IsChecked="{Binding StartupEnabled}" />
+                <Button Content="Lưu cài đặt khởi động" Command="{Binding ApplyStartupCommand}"
+                        AutomationProperties.AutomationId="ApplyStartup" />
+                <TextBlock Text="{Binding StartupStatus, NotifyOnTargetUpdated=True}" Style="{StaticResource StatusText}"
+                           Margin="0,4,0,0" AutomationProperties.AutomationId="StartupStatus"
+                           TargetUpdated="OnStatusUpdated" />
+                <Label x:Name="HotkeyLabel" Content="Phím tắt mở hoặc ẩn Project OS" Padding="0"
+                       Margin="0,16,0,4" Target="{Binding ElementName=HotkeyInput}" />
+                <TextBox x:Name="HotkeyInput" Text="{Binding HotkeyText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.LabeledBy="{Binding ElementName=HotkeyLabel}"
+                         AutomationProperties.HelpText="Ví dụ Ctrl+Shift+P"
+                         AutomationProperties.AutomationId="HotkeyInput" Width="216" HorizontalAlignment="Left" />
+                <Button Content="Áp dụng phím tắt" Command="{Binding ApplyHotkeyCommand}" Margin="0,8,0,0"
+                        AutomationProperties.AutomationId="ApplyHotkey" />
+                <TextBlock Text="{Binding HotkeyStatus, NotifyOnTargetUpdated=True}" Style="{StaticResource StatusText}"
+                           AutomationProperties.AutomationId="HotkeyStatus" Margin="0,4,0,16"
+                           TargetUpdated="OnStatusUpdated" />
+                <CheckBox Content="Giao diện tối" IsChecked="{Binding DarkTheme}"
+                          AutomationProperties.AutomationId="DarkTheme" />
+                <Button Content="Lưu giao diện" Command="{Binding SaveThemeCommand}" Margin="0,8,0,0"
+                        AutomationProperties.AutomationId="SaveTheme" />
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </Window>
