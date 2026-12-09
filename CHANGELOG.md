@@ -53,6 +53,10 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - Owner duyệt đợt tài liệu trước T004 và đặt mốc nén khi context chat PM còn 25% hoặc ít hơn. Quy tắc trong `PM_AGENT.md`; đối chiếu quyết định `docs/dev/decisions/CONTEXT_WORKFLOW_ACCEPTED_2026-12-09.json`.
 
+## 2026-12-09 — T004 nghiệm thu
+
+- Owner nghiệm thu T004. Ledger ghi Done. PM kiểm tra PR #2 đã merge và Windows x64 CI run 48220789328 thành công trên head `4f67419`. Xem `docs/dev/decisions/T004_ACCEPTED_2026-12-09.json`.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:

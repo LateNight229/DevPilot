@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     <ProjectReference Include="../ProjectOS.Application/ProjectOS.Application.csproj" />
     <ProjectReference Include="../ProjectOS.Domain/ProjectOS.Domain.csproj" />
   </ItemGroup>

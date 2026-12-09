@@ -23,6 +23,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectOS.Architecture.Test
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectOS.Desktop.Tests", "tests\ProjectOS.Desktop.Tests\ProjectOS.Desktop.Tests.csproj", "{D5441910-64FC-4709-9D57-DDFCA4FDF08C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectOS.Persistence.Tests", "tests\ProjectOS.Persistence.Tests\ProjectOS.Persistence.Tests.csproj", "{9E76CA15-FAAA-4530-A427-CAFCE65CC15C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -61,6 +63,10 @@ Global
 		{D5441910-64FC-4709-9D57-DDFCA4FDF08C}.Debug|x64.Build.0 = Debug|x64
 		{D5441910-64FC-4709-9D57-DDFCA4FDF08C}.Release|x64.ActiveCfg = Release|x64
 		{D5441910-64FC-4709-9D57-DDFCA4FDF08C}.Release|x64.Build.0 = Release|x64
+		{9E76CA15-FAAA-4530-A427-CAFCE65CC15C}.Debug|x64.ActiveCfg = Debug|x64
+		{9E76CA15-FAAA-4530-A427-CAFCE65CC15C}.Debug|x64.Build.0 = Debug|x64
+		{9E76CA15-FAAA-4530-A427-CAFCE65CC15C}.Release|x64.ActiveCfg = Release|x64
+		{9E76CA15-FAAA-4530-A427-CAFCE65CC15C}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -74,5 +80,6 @@ Global
 		{D376AB66-2F6B-4142-93D7-21A9F43CEB23} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{7EB50B3F-7961-434C-863E-AA5CB6B2AFB6} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{D5441910-64FC-4709-9D57-DDFCA4FDF08C} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{9E76CA15-FAAA-4530-A427-CAFCE65CC15C} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
