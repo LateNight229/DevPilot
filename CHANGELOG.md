@@ -69,6 +69,10 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - Owner nghiệm thu T006. PR #4 đã merge, GitHub Windows x64 CI đạt trên head `de86322`. Sau khi xác minh index và working tree khớp cây trước merge, PM đồng bộ đúng 23 tệp sang merge commit `54e23d9`. Xem `docs/dev/decisions/T006_ACCEPTED_2026-12-09.json`.
 
+## 2026-12-09 — T007 nghiệm thu
+
+- Owner nghiệm thu T007. PR #5 đã merge và Windows x64 CI đạt trên head `6c59784`. Xem `docs/dev/decisions/T007_ACCEPTED_2026-12-09.json`.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:
