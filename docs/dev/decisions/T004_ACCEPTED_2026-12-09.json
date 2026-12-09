@@ -1,0 +1,13 @@
+{
+  "task_code": "T004",
+  "decision": "Accepted",
+  "owner": "Phạm Quốc Tiến",
+  "date": "2026-12-09",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "owner_message_excerpt": "tôi chốt nghiệm thu t004 rồi tiếp tục đi",
+  "accepted_commit": "4f67419b4ac7f74e31fce9423ebbb1501c85ead5",
+  "verified_main": "898d46fcfc7b27008801685151da3f1ece8cde0c",
+  "pull_request": "https://github.com/LateNight229/DevPilot/pull/2",
+  "ci_job": "https://github.com/LateNight229/DevPilot/actions/runs/48220789328/job/148020130365",
+  "evidence_refs": ["docs/dev/reports/T004.md"]
+}
