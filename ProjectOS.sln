@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -16,6 +16,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectOS.Infrastructure", "src\ProjectOS.Infrastructure\ProjectOS.Infrastructure.csproj", "{B26517C7-D413-4BD7-BAB1-F79A2E43817A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectOS.Persistence", "src\ProjectOS.Persistence\ProjectOS.Persistence.csproj", "{D376AB66-2F6B-4142-93D7-21A9F43CEB23}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProjectOS.Architecture.Tests", "tests\ProjectOS.Architecture.Tests\ProjectOS.Architecture.Tests.csproj", "{7EB50B3F-7961-434C-863E-AA5CB6B2AFB6}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -47,6 +51,10 @@ Global
 		{D376AB66-2F6B-4142-93D7-21A9F43CEB23}.Debug|x64.Build.0 = Debug|x64
 		{D376AB66-2F6B-4142-93D7-21A9F43CEB23}.Release|x64.ActiveCfg = Release|x64
 		{D376AB66-2F6B-4142-93D7-21A9F43CEB23}.Release|x64.Build.0 = Release|x64
+		{7EB50B3F-7961-434C-863E-AA5CB6B2AFB6}.Debug|x64.ActiveCfg = Debug|x64
+		{7EB50B3F-7961-434C-863E-AA5CB6B2AFB6}.Debug|x64.Build.0 = Debug|x64
+		{7EB50B3F-7961-434C-863E-AA5CB6B2AFB6}.Release|x64.ActiveCfg = Release|x64
+		{7EB50B3F-7961-434C-863E-AA5CB6B2AFB6}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -58,5 +66,6 @@ Global
 		{6D2B8480-BA3A-4FC5-A375-07339899B24C} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{B26517C7-D413-4BD7-BAB1-F79A2E43817A} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{D376AB66-2F6B-4142-93D7-21A9F43CEB23} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{7EB50B3F-7961-434C-863E-AA5CB6B2AFB6} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

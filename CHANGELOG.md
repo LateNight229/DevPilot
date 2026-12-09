@@ -17,6 +17,22 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - Tạo solution sáu project, khóa SDK và restore, bật nullable và build x64. PM xác minh locked restore, Release x64 build và đồ thị project reference từ checkout tạm; xem `docs/dev/T001_PM_VERIFICATION.json`. Chờ Owner nghiệm thu.
 
+## 2026-12-09 — T001 nghiệm thu
+
+- Owner nghiệm thu T001 tại `0912681567097699c56f0b99493a8931c0aaeb62`. Ledger chuyển T001 sang Done. Xem `docs/dev/decisions/T001_ACCEPTED_2026-12-09.json`.
+
+## 2026-12-09 — Giao T002
+
+- Theo yêu cầu Owner, chat riêng bắt đầu T002 (Windows CI và architecture tests). Ledger ghi InProgress. Phạm vi và AC trong `docs/dev/T002_ASSIGNMENT.md`.
+
+## 2026-12-09 — T002 chờ bằng chứng CI
+
+- CI Windows x64, architecture tests và fixture đã được bàn giao. PM chạy lại Windows local và đối chiếu thử âm Domain → WPF. Ledger ghi Blocked vì chưa có kết quả GitHub-hosted trên ứng viên.
+
+## 2026-12-09 — Quy trình nhánh và pull request
+
+- Owner cấp quyền thường trực từ lần giao Txxx mới tiếp theo: chat triển khai tạo nhánh task trước khi sửa, commit và push phần task sau khi kiểm tra trước PR đạt, mở draft PR và bàn giao URL cùng head SHA cho PM.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:

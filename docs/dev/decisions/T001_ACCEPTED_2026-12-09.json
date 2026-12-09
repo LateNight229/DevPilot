@@ -1,0 +1,14 @@
+{
+  "task_code": "T001",
+  "decision": "Accepted",
+  "owner": "Phạm Quốc Tiến",
+  "date": "2026-12-09",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "owner_message_excerpt": "T001 Ok rồi",
+  "accepted_commit": "0912681567097699c56f0b99493a8931c0aaeb62",
+  "verified_candidate_sha256": "c12312aee8c0a0a156b3598c28bc66d0999e1ae91bec66a7293be7b31b2d9294",
+  "evidence_refs": [
+    "docs/dev/T001_PM_VERIFICATION.json",
+    "docs/dev/reports/T001.md"
+  ]
+}

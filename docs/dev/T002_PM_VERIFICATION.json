@@ -1,0 +1,17 @@
+{
+  "task": "T002",
+  "date": "2026-12-09",
+  "base_commit": "0912681567097699c56f0b99493a8931c0aaeb62",
+  "candidate_sha256": "d1ff0b990740b5de47cc09a9f632f2411cc9ed2962cb159b5ddb1359cf174bc7",
+  "candidate_files_verified": 10,
+  "environment": "Windows x64, .NET SDK 10.0.404",
+  "checks": [
+    {"command": "dotnet restore ProjectOS.sln --locked-mode -p:Platform=x64", "exit_code": 0, "result": "Locked restore succeeded in the existing working tree."},
+    {"command": "dotnet build ProjectOS.sln -c Release -p:Platform=x64 --no-restore -warnaserror", "exit_code": 0, "result": "0 warnings and 0 errors."},
+    {"command": "dotnet test ProjectOS.sln -c Release -p:Platform=x64 --no-build", "exit_code": 0, "result": "9 passed, 0 failed, 0 skipped."},
+    {"command": "./tools/Test-SourceSecrets.ps1", "exit_code": 0, "result": "No matches for configured patterns."},
+    {"evidence": "artifacts/tests/T002-domain-wpf-negative.trx", "result": "PM inspected 1 expected failure with the assertion Domain -> FrameworkReference Microsoft.WindowsDesktop.App.WPF."}
+  ],
+  "hosted_pipeline": {"state": "NOT_RUN", "missing": "GitHub run ID and successful Windows x64 job on the candidate revision. Candidate workflow is local only; remote publication requires Owner authorization."},
+  "proposed_state": "Blocked"
+}

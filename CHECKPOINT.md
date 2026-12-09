@@ -43,3 +43,20 @@ PM replaces this snapshot only after checking actual work and keeping prior hand
 - Chat T001 tạo solution sáu project, cấu hình SDK 10.0.404, nullable, x64 và các lockfile. PM đối chiếu 20 tệp ứng viên từ Git checkout-index trong thư mục tạm. Base và nhánh giữ như trên; source ứng viên chưa commit.
 - Locked restore và build Release x64 thoát 0, build 0 warning/0 error, Desktop PE là AMD64. Các cạnh project reference khớp Architecture §4, không vòng. Bằng chứng tại `docs/dev/T001_PM_VERIFICATION.json`.
 - Next action: Owner nghiệm thu T001. T002 vẫn Backlog. Actual effort, lịch và capacity vẫn Unknown.
+
+## T001 nghiệm thu — 2026-12-09
+
+- Owner xác nhận “T001 Ok rồi”. Ledger ghi T001 Done và liên kết `docs/dev/decisions/T001_ACCEPTED_2026-12-09.json`.
+- Đã xác nhận SHA-256 của 20 tệp T001 tại `main`, HEAD `0912681567097699c56f0b99493a8931c0aaeb62`, trùng với ứng viên PM đã kiểm tra. Dùng bằng chứng locked restore, build Windows x64 và kiểm tra project references trong `docs/dev/T001_PM_VERIFICATION.json`.
+- Next action: chờ Owner giao T002 (CI và architecture tests). T002 vẫn Backlog; G-M0 Pending. Actual effort, lịch và capacity vẫn Unknown.
+
+## T002 đã giao — 2026-12-09
+
+- Owner yêu cầu mở chat riêng và bắt đầu T002. Chat đang thực hiện tại `main`, base `0912681567097699c56f0b99493a8931c0aaeb62`; xem `docs/dev/T002_ASSIGNMENT.md`.
+- DESIGN_APPROVED Accepted và dependency T001 Done. Ledger ghi T002 InProgress. Next action: PM đối soát diff và evidence CI/architecture sau handoff. G-M0 Pending.
+
+## T002 bàn giao — 2026-12-09
+
+- PM xác minh 10 tệp ứng viên, locked restore và build Windows x64 thành công, 9/9 architecture tests pass. TRX thử âm ghi nhận assertion từ chối Domain → WPF. Secret scan không khớp mẫu cấu hình.
+- Ledger ghi T002 Blocked: GitHub-hosted workflow NOT_RUN, thiếu run ID và kết quả Windows x64 ở đúng revision. Ứng viên ở working tree `main`, base `0912681567097699c56f0b99493a8931c0aaeb62`. Xem `docs/dev/T002_PM_VERIFICATION.json`.
+- Next action: chờ Owner cấp quyền đưa ứng viên lên GitHub để PM xác nhận job. T003 Backlog.

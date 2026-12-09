@@ -1,0 +1,37 @@
+name: Windows x64 CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
+        with:
+          global-json-file: global.json
+      - name: Check runner
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_OS -ne 'Windows' -or $env:RUNNER_ARCH -ne 'X64') {
+            throw 'This job requires Windows x64.'
+          }
+          dotnet --info
+      - name: Scan for secrets
+        run: ./tools/Test-SourceSecrets.ps1
+      - name: Restore locked dependencies
+        run: dotnet restore ProjectOS.sln --locked-mode -p:Platform=x64
+      - name: Build Release x64
+        run: dotnet build ProjectOS.sln -c Release -p:Platform=x64 --no-restore -warnaserror
+      - name: Run tests
+        run: dotnet test ProjectOS.sln -c Release -p:Platform=x64 --no-build --logger trx --results-directory artifacts/tests
