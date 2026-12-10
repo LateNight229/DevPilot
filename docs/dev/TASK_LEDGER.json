@@ -252,15 +252,16 @@
       "gate_prerequisites": [
         "G-M0"
       ],
-      "state": "InProgress",
-      "owner_acceptance_ref": null,
+      "state": "Done",
+      "owner_acceptance_ref": "docs/dev/decisions/T010_ACCEPTED_2026-12-10.json",
       "evidence_refs": [
-        "docs/dev/reports/T010.md"
+        "docs/dev/reports/T010.md",
+        "docs/dev/reports/T010-rework.md"
       ],
       "assignment_ref": "docs/dev/assignments/T010.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
-      "next_action": "Chat T010 đang triển khai theo packet rework; PM chờ draft PR và bằng chứng AC Windows."
+      "next_action": "Đã nghiệm thu ngày 2026-12-10."
     },
     {
       "task_code": "T011",
@@ -274,10 +275,10 @@
       "gate_prerequisites": [
         "G-M0"
       ],
-      "state": "Backlog",
+      "state": "InProgress",
       "owner_acceptance_ref": null,
       "evidence_refs": [],
-      "assignment_ref": null,
+      "assignment_ref": "docs/dev/assignments/T011.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
       "next_action": "Đọc phạm vi và AC của WP-M1-02, kiểm tra dependency; Migration work_node/task/milestone/phase."

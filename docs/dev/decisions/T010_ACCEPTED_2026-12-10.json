@@ -1,0 +1,14 @@
+{
+  "task_code": "T010",
+  "decision": "Accepted",
+  "owner": "Phạm Quốc Tiến",
+  "date": "2026-12-10",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "owner_message_excerpt": "T010  nghiệm thu done tiếp T011",
+  "accepted_commit": "d70e14cb2031197c7d20c54a7894f473a97cd5c2",
+  "merge_commit": "c3abe8c237519e14bcd9c33d71a8235a36c1e8cb",
+  "pull_request": "https://github.com/LateNight229/DevPilot/pull/9",
+  "ci_run": "https://github.com/LateNight229/DevPilot/actions/runs/48451337225",
+  "evidence_refs": ["docs/dev/reports/T010-rework.md", "docs/dev/decisions/T010_SCOPE_2026-12-10.json"],
+  "verification": "Only documentation changed between the tested implementation commit and PR head; reviewed code, tests, workflow and build configuration match merged main."
+}
