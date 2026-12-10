@@ -254,11 +254,13 @@
       ],
       "state": "InProgress",
       "owner_acceptance_ref": null,
-      "evidence_refs": [],
+      "evidence_refs": [
+        "docs/dev/reports/T010.md"
+      ],
       "assignment_ref": "docs/dev/assignments/T010.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
-      "next_action": "Đọc phạm vi và AC của WP-M1-01, kiểm tra dependency; ViewModel/list/filter, form mục tiêu, giá trị, ngày review, allocation metadata."
+      "next_action": "Chat T010 đang triển khai theo packet rework; PM chờ draft PR và bằng chứng AC Windows."
     },
     {
       "task_code": "T011",

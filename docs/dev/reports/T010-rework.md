@@ -39,3 +39,8 @@ Windows x64 build 26300, SDK pin 10.0.404. `dotnet` trong bảng là `%LOCALAPPD
 - WF-02 chỉ chạy tạo standalone. Repo import, actual hours và planner M3 ngoài phạm vi. Deadline, milestone và estimate chưa có nguồn để hiển thị. Read model ghi phần thiếu và dùng gợi ý làm rõ thay cho dữ kiện suy đoán.
 - Nguồn đối chiếu: TASKS §5, ROADMAP §5.2, FR-001–006, BUSINESS_RULES §3.1, WF-02/03, UI-03/04, Architecture §11, TEST_PLAN UX-T03/37 và trace FR-001/002/005.
 - Chưa xác nhận phút Owner thực tế hoặc ước lượng còn lại. PM đối chiếu CI đúng head, Owner quyết định nghiệm thu.
+
+## Bàn giao PM
+
+- Draft PR [#9](https://github.com/LateNight229/DevPilot/pull/9) vào main. Metadata GitHub đã xác minh head trùng 7a756489fb8d2fddf0d40da4e0b4f4f048656673. Git tree cc0684f6066017be6887e53ff386b4cfb6ea7c69.
+- Commit và push exit 0, kiểm tra diff commit exit 0. URL và SHA chính xác được bổ sung vào bản báo cáo working tree sau khi mở PR. Bản trên PR chứa toàn bộ bằng chứng và mô tả PR ghi SHA đã kiểm tra.
