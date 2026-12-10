@@ -113,6 +113,10 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - Owner nghiệm thu T012. PR #11 đã merge, GitHub Windows x64 CI đạt trên head `8486a0e`. Xem `docs/dev/decisions/T012_ACCEPTED_2026-12-10.json`.
 
+## 2026-12-10 — T013 nghiệm thu
+
+- Owner nghiệm thu T013. PR #12 đã merge và GitHub Windows x64 CI đạt trên head `34021fe`. Xem `docs/dev/decisions/T013_ACCEPTED_2026-12-10.json`.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:
