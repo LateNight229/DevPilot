@@ -31,6 +31,7 @@ namespace ProjectOS.Application;
 [JsonDerivedType(typeof(ReopenMilestone), nameof(ReopenMilestone))]
 [JsonDerivedType(typeof(CancelTask), nameof(CancelTask))]
 [JsonDerivedType(typeof(RestoreCancelledTask), nameof(RestoreCancelledTask))]
+[JsonDerivedType(typeof(ApproveScopeRevision), nameof(ApproveScopeRevision))]
 public abstract record WorkItemChange(Guid Id);
 
 public sealed record AddMilestone(Guid Id, string Code, string Title, Guid? GoalId = null,

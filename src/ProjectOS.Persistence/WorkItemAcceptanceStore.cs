@@ -86,15 +86,8 @@ internal sealed partial class WorkItemStore
             }
 
             await RequireAsync($"""
-                SELECT EXISTS (
-                    SELECT 1 FROM task t JOIN work_node n ON n.id = t.id
-                    WHERE t.milestone_id = {id} AND t.is_container = 0 AND n.retired_at IS NULL
-                ) AND NOT EXISTS (
-                    SELECT 1 FROM task t JOIN work_node n ON n.id = t.id
-                    WHERE t.milestone_id = {id} AND t.is_container = 0 AND n.retired_at IS NULL
-                        AND NOT EXISTS (SELECT 1 FROM effective_acceptance a WHERE a.node_id = t.id)
-                ) AS Value
-                """, "All current milestone leaves must have effective acceptance.", ct).ConfigureAwait(false);
+                SELECT EXISTS (SELECT 1 FROM milestone_ready_for_acceptance WHERE milestone_id = {id}) AS Value
+                """, "All required current milestone leaves must have effective acceptance.", ct).ConfigureAwait(false);
             revision = current.Revision + 1;
             before = JsonSerializer.Serialize(current);
         }
@@ -119,6 +112,25 @@ internal sealed partial class WorkItemStore
         var criteria = await db.Database.SqlQuery<CriterionRevisionRow>($"""
             SELECT id AS Id, mandatory AS Mandatory FROM current_criterion_revision WHERE node_id = {id}
             """).ToListAsync(ct).ConfigureAwait(false);
+        var plan = await db.Database.SqlQuery<SignOffPlanRow>($"""
+            SELECT h.current_plan_id AS RevisionId, m.acceptance_spec AS Spec
+            FROM plan_head h JOIN plan_milestone m ON m.plan_revision_id = h.current_plan_id
+            WHERE h.project_id = {project} AND m.milestone_id = {id}
+            UNION ALL
+            SELECT h.current_plan_id AS RevisionId, l.deliverable_spec AS Spec
+            FROM plan_head h JOIN plan_milestone m ON m.plan_revision_id = h.current_plan_id
+            JOIN plan_leaf l ON l.plan_milestone_id = m.id
+            WHERE h.project_id = {project} AND l.task_id = {id}
+            """).SingleOrDefaultAsync(ct).ConfigureAwait(false);
+        if (plan is not null)
+        {
+            var pinned = JsonSerializer.Deserialize<PlanDeliverable>(plan.Spec)!.Criteria.ToHashSet();
+            if (!pinned.SetEquals(criteria.Select(row => new PinnedCriterion(Guid.Parse(row.Id), row.Mandatory))))
+            {
+                throw new WorkItemWriteException("The checklist changed since plan approval. Approve a current scope revision first.");
+            }
+        }
+
         var byId = criteria.ToDictionary(row => Guid.Parse(row.Id));
         var seen = new HashSet<Guid>();
         if (criteria.Count == 0 || results is null)
@@ -144,8 +156,8 @@ internal sealed partial class WorkItemStore
 
         var acceptanceId = Guid.NewGuid().ToString("D");
         await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO acceptance(id,node_id,node_revision,accepted_at,actor,reason,command_id)
-            VALUES ({acceptanceId},{id},{revision},{now},'Owner',{reason},{commandId.ToString("D")})
+            INSERT INTO acceptance(id,node_id,node_revision,accepted_at,actor,reason,command_id,plan_revision_id)
+            VALUES ({acceptanceId},{id},{revision},{now},'Owner',{reason},{commandId.ToString("D")},{plan?.RevisionId})
             """, ct).ConfigureAwait(false);
         foreach (var result in results)
         {
@@ -188,7 +200,7 @@ internal sealed partial class WorkItemStore
         return (milestone ? "Milestone" : "Task", before, JsonSerializer.Serialize(new
         {
             AcceptanceId = acceptanceId, Revision = revision, Status = milestone ? "Accepted" : "Done",
-            Criteria = seen, Reason = reason
+            Criteria = seen, Reason = reason, PlanRevisionId = plan?.RevisionId
         }));
     }
 
@@ -276,7 +288,7 @@ internal sealed partial class WorkItemStore
                 SELECT d.dependent_node_id FROM dependency d JOIN impacted i ON d.prerequisite_node_id = i.id
                 WHERE d.retired_at IS NULL
                 UNION
-                SELECT t.milestone_id FROM task t JOIN impacted i ON t.id = i.id WHERE t.milestone_id IS NOT NULL
+                SELECT leaf.milestone_id FROM current_required_leaf leaf JOIN impacted i ON leaf.task_id = i.id
             )
             SELECT i.id AS Value FROM impacted i JOIN work_node n ON n.id = i.id
             WHERE i.id <> {id} AND n.retired_at IS NULL ORDER BY i.id
@@ -285,7 +297,9 @@ internal sealed partial class WorkItemStore
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE milestone SET acceptance_review_required = 1
             WHERE id IN (SELECT value FROM json_each({refs}))
-                AND EXISTS (SELECT 1 FROM effective_acceptance a WHERE a.node_id = milestone.id);
+                AND EXISTS (SELECT 1 FROM acceptance a WHERE a.node_id = milestone.id
+                    AND a.node_revision = milestone.revision AND a.actor = 'Owner'
+                    AND NOT EXISTS (SELECT 1 FROM acceptance_invalidation i WHERE i.acceptance_id = a.id));
             UPDATE task SET acceptance_review_required = 1
             WHERE status = 'Done' AND id IN (SELECT value FROM json_each({refs}));
             UPDATE task SET status = 'Blocked', revision = revision + 1, updated_at = {now},
@@ -371,6 +385,8 @@ internal sealed partial class WorkItemStore
         public string Id { get; init; } = "";
         public bool Mandatory { get; init; }
     }
+
+    private sealed record SignOffPlanRow(string RevisionId, string Spec);
 
     private sealed class MilestoneSignOffRow
     {

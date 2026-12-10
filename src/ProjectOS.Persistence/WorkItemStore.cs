@@ -108,6 +108,12 @@ internal sealed partial class WorkItemStore(WorkspaceDbContext db, TimeProvider 
                     after = JsonSerializer.Serialize(new { request.ProjectId, ParentId = newParent, Revision = current.Revision + 1 });
                     break;
 
+                case ApproveScopeRevision scope:
+                    (before, after) = await ApproveScopeAsync(scope, project, id, command.CommandId, now, cancellationToken)
+                        .ConfigureAwait(false);
+                    kind = "PlanRevision";
+                    break;
+
                 case AcceptanceChange acceptance:
                     (kind, before, after) = await ApplyAcceptanceChangeAsync(acceptance, command.CommandId,
                         workspace, project, id, now, cancellationToken).ConfigureAwait(false);
@@ -258,14 +264,20 @@ internal sealed partial class WorkItemReader(IServiceScopeFactory scopeFactory, 
         await WorkspaceDatabase.CheckSchemaAsync(db.Database.GetDbConnection(), null, false, cancellationToken)
             .ConfigureAwait(false);
         var ids = await db.Database.SqlQuery<string>($"""
-            SELECT t.id AS Value
-            FROM task t JOIN project p ON p.id = t.project_id
+            SELECT l.task_id AS Value
+            FROM project p JOIN plan_head h ON h.project_id = p.id
+            JOIN plan_milestone pm ON pm.plan_revision_id = h.current_plan_id
+            JOIN plan_leaf l ON l.plan_milestone_id = pm.id
+            WHERE p.id = {projectId.ToString("D")} AND p.workspace_id = {workspaceId.ToString("D")}
+            UNION ALL
+            SELECT t.id AS Value FROM task t JOIN project p ON p.id = t.project_id
+            LEFT JOIN plan_head h ON h.project_id = p.id
             JOIN work_node n ON n.id = t.id
             JOIN work_node m ON m.id = t.milestone_id
             WHERE p.id = {projectId.ToString("D")} AND p.workspace_id = {workspaceId.ToString("D")}
-                AND n.retired_at IS NULL AND m.retired_at IS NULL AND t.is_container = 0
+                AND h.current_plan_id IS NULL AND n.retired_at IS NULL AND m.retired_at IS NULL AND t.is_container = 0
                 AND NOT EXISTS (SELECT 1 FROM task child WHERE child.parent_task_id = t.id)
-            ORDER BY t.id
+            ORDER BY Value
             """).ToListAsync(cancellationToken).ConfigureAwait(false);
         return ids.Select(Guid.Parse).ToArray();
     }

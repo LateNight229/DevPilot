@@ -163,7 +163,7 @@ public sealed partial class ProjectStoreTests : IAsyncLifetime
         }
 
         await using var provider = await OpenAsync(initializeSettings: false);
-        Assert.Equal(7L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(8L, await SqlAsync("PRAGMA user_version;"));
         Assert.Equal("legacy", await SqlAsync("SELECT name FROM workspace;"));
         Assert.Equal("legacy device", await SqlAsync("SELECT label FROM device;"));
         Assert.Equal(9L, await SqlAsync("SELECT revision FROM workspace;"));
@@ -227,7 +227,7 @@ public sealed partial class ProjectStoreTests : IAsyncLifetime
             SELECT count(*) FROM audit_event WHERE operation = 'EditProject'
             AND json_extract(after_json, '$.Details.PlannedHoursPerWeek') = 3.5;
             """));
-        Assert.Equal(7L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(8L, await SqlAsync("PRAGMA user_version;"));
         var backup = Path.Combine(Assert.Single(Directory.GetDirectories(DatabasePath + ".backups")), "workspace.db");
         Assert.Equal(3L, await SqlAsync("PRAGMA user_version;", backup));
         Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;", backup));
@@ -363,7 +363,7 @@ public sealed partial class ProjectStoreTests : IAsyncLifetime
         var backup = Path.Combine(Assert.Single(Directory.GetDirectories(DatabasePath + ".backups")), "workspace.db");
         Assert.Equal(4L, await SqlAsync("PRAGMA user_version;", backup));
         Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;", backup));
-        Assert.Equal(7L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(8L, await SqlAsync("PRAGMA user_version;"));
         Assert.Equal(4L, await SqlAsync("""
             SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name IN ('work_node','milestone','phase','task');
             """));
@@ -528,6 +528,7 @@ public sealed partial class ProjectStoreTests : IAsyncLifetime
     [Theory]
     [InlineData(5, "20261210000200_WorkItemSchema")]
     [InlineData(6, "20261210000300_DependencyReadinessSchema")]
+    [InlineData(7, "20261210000400_AcceptanceSchema")]
     public async Task UpgradeFromWorkItemSchemaPreservesDraftAndRequiresCurrentMilestoneAcceptance(
         long oldSchema, string migrationId)
     {
@@ -556,11 +557,25 @@ public sealed partial class ProjectStoreTests : IAsyncLifetime
                 INSERT INTO task(id,project_id,code,title,status,created_at,updated_at)
                 VALUES ({taskId},{project.ToString("D")},'T1','Legacy draft','Backlog',0,0);
                 """);
-            if (oldSchema == 6)
+            if (oldSchema >= 6)
             {
                 await legacy.Database.ExecuteSqlInterpolatedAsync($"""
                     INSERT INTO acceptance(id,node_id,node_revision,accepted_at,actor,reason,command_id)
                     VALUES ({Guid.NewGuid().ToString("D")},{milestone},0,0,'Owner','Historical',{Guid.NewGuid().ToString("D")})
+                    """);
+            }
+            if (oldSchema == 7)
+            {
+                var criterion = Guid.NewGuid().ToString("D");
+                var criterionRevision = Guid.NewGuid().ToString("D");
+                await legacy.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO criterion(id,node_id,code) VALUES ({criterion},{milestone},'AC1');
+                    INSERT INTO criterion_revision(id,criterion_id,version,statement,created_at)
+                    VALUES ({criterionRevision},{criterion},1,'Historic result',0);
+                    INSERT INTO acceptance_result(id,acceptance_id,criterion_revision_id,result,attestation,evidence_refs,recorded_at)
+                    SELECT {Guid.NewGuid().ToString("D")},id,{criterionRevision},'Attested','Historical proof','[]',0 FROM acceptance;
+                    INSERT INTO acceptance_invalidation(id,acceptance_id,reason,invalidated_at,actor,command_id)
+                    SELECT {Guid.NewGuid().ToString("D")},id,'Historic reopen',1,'Owner',{Guid.NewGuid().ToString("D")} FROM acceptance;
                     """);
             }
         }
@@ -569,8 +584,20 @@ public sealed partial class ProjectStoreTests : IAsyncLifetime
         var backup = Path.Combine(Assert.Single(Directory.GetDirectories(DatabasePath + ".backups")), "workspace.db");
         Assert.Equal(oldSchema, await SqlAsync("PRAGMA user_version;", backup));
         Assert.Equal("Legacy milestone", await SqlAsync("SELECT title FROM milestone;"));
-        Assert.Equal(7L, await SqlAsync("PRAGMA user_version;"));
-        Assert.Equal(oldSchema == 6 ? 1L : 0L, await SqlAsync("SELECT count(*) FROM acceptance;"));
+        Assert.Equal(8L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(oldSchema >= 6 ? 1L : 0L, await SqlAsync("SELECT count(*) FROM acceptance WHERE plan_revision_id IS NULL;"));
+        if (oldSchema == 7)
+        {
+            Assert.Equal("Historical proof", await SqlAsync("SELECT attestation FROM acceptance_result;"));
+            Assert.Equal("Historic reopen", await SqlAsync("SELECT reason FROM acceptance_invalidation;"));
+            Assert.Equal(1L, await SqlAsync("""
+                SELECT count(*) FROM pragma_foreign_key_list('acceptance') WHERE "table" = 'plan_revision'
+                    AND "from" = 'plan_revision_id';
+                """));
+            var foreignKey = await Assert.ThrowsAsync<SqliteException>(() =>
+                ExecuteScopeFixtureSqlAsync(provider, $"UPDATE acceptance SET plan_revision_id='{Guid.NewGuid():D}';"));
+            Assert.Equal(787, foreignKey.SqliteExtendedErrorCode);
+        }
         Assert.Equal("Legacy draft", await SqlAsync("SELECT title FROM task;"));
         var work = provider.GetRequiredService<WorkItemService>();
         await SaveWorkAsync(work, new UpdateTaskDraft(task, CompleteDraft));
@@ -626,9 +653,14 @@ public sealed partial class ProjectStoreTests : IAsyncLifetime
             new WorkItemWriteRequest(workspace, device, Guid.NewGuid(), projectId ?? project, revision, change));
     }
 
-    private async Task<ServiceProvider> OpenAsync(bool initializeSettings = true)
+    private async Task<ServiceProvider> OpenAsync(bool initializeSettings = true, TimeProvider? clock = null)
     {
-        var provider = new ServiceCollection().AddWorkspacePersistence(DatabasePath).BuildServiceProvider();
+        var services = new ServiceCollection().AddWorkspacePersistence(DatabasePath);
+        if (clock is not null)
+        {
+            services.AddSingleton(clock);
+        }
+        var provider = services.BuildServiceProvider();
         try
         {
             await provider.GetRequiredService<IWorkspaceRecovery>().InitializeAsync();
