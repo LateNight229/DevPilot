@@ -99,6 +99,21 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task OpenPortfolioAsync()
+    {
+        if (WorkspaceReady && Available && workspace is { } active)
+        {
+            var window = new PortfolioWindow { Owner = System.Windows.Application.Current.MainWindow };
+            window.DataContext = active.CreatePortfolio(window.Confirm);
+            await RunWorkspaceOperationAsync(async () =>
+            {
+                window.ShowDialog();
+                await active.ReloadAsync();
+            });
+        }
+    }
+
+    [RelayCommand]
     private async Task ChooseWorkspaceAsync()
     {
         var directory = ChooseDirectory("Chọn thư mục workspace local");

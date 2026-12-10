@@ -163,7 +163,7 @@ public sealed class ProjectStoreTests : IAsyncLifetime
         }
 
         await using var provider = await OpenAsync(initializeSettings: false);
-        Assert.Equal(3L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(4L, await SqlAsync("PRAGMA user_version;"));
         Assert.Equal("legacy", await SqlAsync("SELECT name FROM workspace;"));
         Assert.Equal("legacy device", await SqlAsync("SELECT label FROM device;"));
         Assert.Equal(9L, await SqlAsync("SELECT revision FROM workspace;"));
@@ -174,6 +174,63 @@ public sealed class ProjectStoreTests : IAsyncLifetime
         Assert.Equal("legacy device", await SqlAsync("SELECT label FROM device;", backupPath));
         Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;", backupPath));
         await SaveAsync(provider.GetRequiredService<ProjectService>(), 0, new RegisterProject("DEMO", Details, []));
+    }
+
+    [Fact]
+    public async Task UpgradeFromProjectSchemaPreservesUnknownAndWeeklyHoursAcrossRestart()
+    {
+        Directory.CreateDirectory(directory);
+        var options = new DbContextOptionsBuilder<WorkspaceDbContext>()
+            .UseSqlite(new SqliteConnectionStringBuilder { DataSource = DatabasePath, Pooling = false }.ToString()).Options;
+        var otherWorkspace = Guid.NewGuid();
+        var zeroProject = Guid.NewGuid();
+        var unknownProject = Guid.NewGuid();
+        await using (var legacy = new WorkspaceDbContext(options))
+        {
+            await legacy.Database.MigrateAsync("20261209000200_ProjectSchema");
+            await legacy.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO workspace(id, name, created_at) VALUES ({workspace.ToString("D")}, 'test', 0);
+                INSERT INTO device(id, workspace_id, label, registered_at)
+                    VALUES ({device.ToString("D")}, {workspace.ToString("D")}, 'test device', 0);
+                INSERT INTO project(id, workspace_id, code, name, lifecycle, created_at, updated_at)
+                    VALUES ({project.ToString("D")}, {workspace.ToString("D")}, 'LEGACY', 'Legacy', 'Draft', 0, 0);
+                """);
+        }
+
+        await using (var upgraded = await OpenAsync(initializeSettings: false))
+        {
+            var service = upgraded.GetRequiredService<ProjectService>();
+            Assert.Null((await ReadAsync(service)).Details.PlannedHoursPerWeek);
+            Assert.Equal(project, Assert.Single(await service.ListAsync(workspace)).Id);
+            Assert.Empty(await service.ListAsync(otherWorkspace));
+            Assert.Null(await service.ReadAsync(otherWorkspace, project));
+
+            await Assert.ThrowsAsync<ProjectWriteException>(() => SaveAsync(service, 0,
+                new EditProject(Details with { PlannedHoursPerWeek = -1 })));
+            Assert.Equal(0, (await ReadAsync(service)).Revision);
+            await SaveAsync(service, 0, new EditProject(Details with { PlannedHoursPerWeek = 3.5 }));
+            await service.SaveAsync(Guid.NewGuid(), Request(0,
+                new RegisterProject("ZERO", Details with { PlannedHoursPerWeek = 0 }, [])) with { ProjectId = zeroProject });
+            await service.SaveAsync(Guid.NewGuid(), Request(0,
+                new RegisterProject("UNKNOWN", Details with { PlannedHoursPerWeek = 4 }, [])) with { ProjectId = unknownProject });
+            await service.SaveAsync(Guid.NewGuid(), Request(0, new EditProject(Details)) with { ProjectId = unknownProject });
+        }
+
+        await using var restarted = await OpenAsync(initializeSettings: false);
+        var reader = restarted.GetRequiredService<ProjectService>();
+        Assert.Equal(3.5, (await ReadAsync(reader)).Details.PlannedHoursPerWeek);
+        Assert.Equal(0, (await reader.ReadAsync(workspace, zeroProject))!.Details.PlannedHoursPerWeek);
+        Assert.Null((await reader.ReadAsync(workspace, unknownProject))!.Details.PlannedHoursPerWeek);
+        Assert.Equal(3, (await reader.ListAsync(workspace)).Count);
+        Assert.Equal(4L, await SqlAsync("SELECT count(*) FROM audit_event WHERE entity_kind = 'Project';"));
+        Assert.Equal(1L, await SqlAsync("""
+            SELECT count(*) FROM audit_event WHERE operation = 'EditProject'
+            AND json_extract(after_json, '$.Details.PlannedHoursPerWeek') = 3.5;
+            """));
+        Assert.Equal(4L, await SqlAsync("PRAGMA user_version;"));
+        var backup = Path.Combine(Assert.Single(Directory.GetDirectories(DatabasePath + ".backups")), "workspace.db");
+        Assert.Equal(3L, await SqlAsync("PRAGMA user_version;", backup));
+        Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;", backup));
     }
 
     private async Task<ServiceProvider> OpenAsync(bool initializeSettings = true)

@@ -1,0 +1,14 @@
+{
+  "task_code": "T010",
+  "date": "2026-12-10",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "owner": "Phạm Quốc Tiến",
+  "decision": "Approved T010 implementation scope",
+  "owner_message_excerpt": "chốt phương án này: GPT đề xuất bổ sung đúng thao tác lấy danh sách để Portfolio hiện A, B, C và lọc theo trạng thái. ... CHo nhập giờ dự kiến đi, sau này có giờ thực tế bổ sung sau.",
+  "approved": [
+    "Add a read-only Persistence query scoped to the selected workspace and use it for the Portfolio list and lifecycle filter.",
+    "Allow input, storage and reload of optional planned hours per week per project in T010. Unknown represents an unset value; zero represents an explicit zero. Retain a separate meaning for actual hours and for the M3 allocation workflow."
+  ],
+  "backlog_source": "docs/v1.0/TASKS.md §5 T010",
+  "evidence_ref": "docs/dev/reports/T010.md"
+}

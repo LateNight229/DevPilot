@@ -95,6 +95,9 @@ internal sealed class LocalWorkspace : IAsyncDisposable
         }
     }
 
+    public PortfolioViewModel CreatePortfolio(Func<string, bool> confirm) =>
+        new(provider.GetRequiredService<ProjectService>(), identity.WorkspaceId, identity.DeviceId, confirm);
+
     private WorkspaceSettingsService Settings => provider.GetRequiredService<WorkspaceSettingsService>();
 
     public async Task SaveAsync(DevicePreferences preferences)
@@ -108,7 +111,7 @@ internal sealed class LocalWorkspace : IAsyncDisposable
         await ReloadAsync();
     }
 
-    private async Task ReloadAsync() =>
+    public async Task ReloadAsync() =>
         Snapshot = await Settings.ReadAsync(identity.WorkspaceId, identity.DeviceId);
 
     public Task BackupAsync(string destination) => Recovery.BackupAsync(destination, identity.WorkspaceId);

@@ -6,7 +6,10 @@ using ProjectOS.Domain;
 namespace ProjectOS.Application;
 
 public sealed record ProjectDetails(string Name, string? Description, int? ValueRating, string[] Tags,
-    DateOnly? NextReviewDate);
+    DateOnly? NextReviewDate,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? PlannedHoursPerWeek = null);
+
+public sealed record PortfolioProject(Guid Id, string Code, string Name, ProjectLifecycle Lifecycle, string[] Tags);
 
 public sealed record GoalDetails(string Title, string? Description, bool Required = true);
 
@@ -39,11 +42,16 @@ public sealed record CommitProjectChange(Guid CommandId, ProjectWriteRequest Req
 
 public interface IProjectReader
 {
+    Task<IReadOnlyList<PortfolioProject>> ListAsync(Guid workspaceId, CancellationToken cancellationToken = default);
+
     Task<ProjectSnapshot?> ReadAsync(Guid workspaceId, Guid projectId, CancellationToken cancellationToken = default);
 }
 
 public sealed class ProjectService(IWorkspaceWriter writer, IProjectReader reader)
 {
+    public Task<IReadOnlyList<PortfolioProject>> ListAsync(Guid workspaceId, CancellationToken cancellationToken = default) =>
+        reader.ListAsync(workspaceId, cancellationToken);
+
     public Task<ProjectSnapshot?> ReadAsync(Guid workspaceId, Guid projectId, CancellationToken cancellationToken = default) =>
         reader.ReadAsync(workspaceId, projectId, cancellationToken);
 

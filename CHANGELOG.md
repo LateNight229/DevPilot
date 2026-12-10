@@ -89,6 +89,14 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - Owner nghiệm thu T009. PR #7 đã merge, GitHub Windows x64 CI đạt trên head `4d79ba8`. Xem `docs/dev/decisions/T009_ACCEPTED_2026-12-09.json`.
 
+## 2026-12-10 — T010 Blocked
+
+- PM xác minh PR #8 chỉ merge hồ sơ bàn giao, chưa có source/test T010. Thiếu bằng chứng AC và cần quyết định về truy vấn Persistence cùng allocation metadata. Ledger ghi Blocked; T011 chờ T010 Done.
+
+## 2026-12-10 — Chốt phạm vi rework T010
+
+- Owner duyệt truy vấn danh sách Portfolio chỉ đọc theo workspace và cho nhập/lưu giờ dự kiến tùy chọn mỗi tuần. Giờ thực tế bổ sung ở task sau. Cập nhật packet, ledger ghi T010 Ready. Xem `docs/dev/decisions/T010_SCOPE_2026-12-10.json`.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:

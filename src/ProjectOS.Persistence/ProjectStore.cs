@@ -10,6 +10,21 @@ namespace ProjectOS.Persistence;
 internal sealed class ProjectReader(IServiceScopeFactory scopes, WorkspaceDatabase database) : IProjectReader
 {
     public Task<ProjectSnapshot?> ReadAsync(Guid workspaceId, Guid projectId, CancellationToken cancellationToken) =>
+        QueryAsync(db => ProjectStore.ReadAsync(db, workspaceId, projectId, cancellationToken), cancellationToken);
+
+    public Task<IReadOnlyList<PortfolioProject>> ListAsync(Guid workspaceId, CancellationToken cancellationToken) =>
+        QueryAsync<IReadOnlyList<PortfolioProject>>(async db =>
+        {
+            var rows = await db.Database.SqlQuery<PortfolioRow>($"""
+                SELECT id AS Id, code AS Code, name AS Name, lifecycle AS Lifecycle, tags_json AS Tags
+                FROM project WHERE workspace_id = {workspaceId.ToString("D")}
+                ORDER BY name COLLATE NOCASE, code
+                """).ToListAsync(cancellationToken).ConfigureAwait(false);
+            return rows.Select(row => new PortfolioProject(Guid.Parse(row.Id), row.Code, row.Name,
+                Enum.Parse<ProjectLifecycle>(row.Lifecycle), JsonSerializer.Deserialize<string[]>(row.Tags)!)).ToArray();
+        }, cancellationToken);
+
+    private Task<T> QueryAsync<T>(Func<WorkspaceDbContext, Task<T>> query, CancellationToken cancellationToken) =>
         Task.Run(() => database.WithAccessAsync(async () =>
         {
             await using var scope = scopes.CreateAsyncScope();
@@ -17,8 +32,10 @@ internal sealed class ProjectReader(IServiceScopeFactory scopes, WorkspaceDataba
             await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
             await WorkspaceDatabase.CheckSchemaAsync(db.Database.GetDbConnection(), null, false, cancellationToken)
                 .ConfigureAwait(false);
-            return await ProjectStore.ReadAsync(db, workspaceId, projectId, cancellationToken).ConfigureAwait(false);
+            return await query(db).ConfigureAwait(false);
         }, true, cancellationToken), cancellationToken);
+
+    private sealed record PortfolioRow(string Id, string Code, string Name, string Lifecycle, string Tags);
 }
 
 internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : IWorkspaceWriteHandler<CommitProjectChange>
@@ -70,10 +87,10 @@ internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : 
             var details = registration.Details;
             await db.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO project(id, workspace_id, code, name, description, lifecycle, value_rating, tags_json,
-                    next_review_date, created_at, updated_at)
+                    next_review_date, planned_hours_per_week, created_at, updated_at)
                 VALUES ({project}, {workspace}, {code}, {details.Name}, {details.Description}, 'Draft',
                     {details.ValueRating}, {JsonSerializer.Serialize(details.Tags)}, {FormatDate(details.NextReviewDate)},
-                    {now}, {now})
+                    {details.PlannedHoursPerWeek}, {now}, {now})
                 """, cancellationToken).ConfigureAwait(false);
             foreach (var goal in registration.InitialGoals)
             {
@@ -105,7 +122,7 @@ internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : 
                     await db.Database.ExecuteSqlInterpolatedAsync($"""
                         UPDATE project SET name = {details.Name}, description = {details.Description},
                             value_rating = {details.ValueRating}, tags_json = {JsonSerializer.Serialize(details.Tags)},
-                            next_review_date = {FormatDate(details.NextReviewDate)}
+                            next_review_date = {FormatDate(details.NextReviewDate)}, planned_hours_per_week = {details.PlannedHoursPerWeek}
                         WHERE id = {project}
                         """, cancellationToken).ConfigureAwait(false);
                     break;
@@ -244,7 +261,8 @@ internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : 
     private static void Validate(ProjectDetails details)
     {
         if (details is null || string.IsNullOrWhiteSpace(details.Name) || details.ValueRating is < 1 or > 5 ||
-            details.Tags is null || details.Tags.Any(string.IsNullOrWhiteSpace))
+            details.Tags is null || details.Tags.Any(string.IsNullOrWhiteSpace) ||
+            (details.PlannedHoursPerWeek is double hours && (!double.IsFinite(hours) || hours < 0)))
         {
             throw new ProjectWriteException("Project details are invalid.");
         }
@@ -268,7 +286,7 @@ internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : 
         var row = await db.Database.SqlQuery<ProjectReadRow>($"""
             SELECT code AS Code, name AS Name, description AS Description, lifecycle AS Lifecycle,
                 previous_lifecycle AS PreviousLifecycle, value_rating AS ValueRating, tags_json AS Tags,
-                next_review_date AS NextReviewDate, pause_reason AS PauseReason, created_at AS CreatedAt,
+                next_review_date AS NextReviewDate, planned_hours_per_week AS PlannedHoursPerWeek, pause_reason AS PauseReason, created_at AS CreatedAt,
                 updated_at AS UpdatedAt, activated_at AS ActivatedAt, resumed_at AS ResumedAt, revision AS Revision
             FROM project WHERE id = {projectId.ToString("D")} AND workspace_id = {workspaceId.ToString("D")}
             """).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
@@ -287,7 +305,7 @@ internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : 
         var details = new ProjectDetails(row.Name, row.Description, row.ValueRating,
             JsonSerializer.Deserialize<string[]>(row.Tags)!,
             row.NextReviewDate is null ? null : DateOnly.ParseExact(row.NextReviewDate, "yyyy-MM-dd",
-                CultureInfo.InvariantCulture));
+                CultureInfo.InvariantCulture), row.PlannedHoursPerWeek);
         return new ProjectSnapshot(projectId, workspaceId, row.Code, details,
             Enum.Parse<ProjectLifecycle>(row.Lifecycle),
             row.PreviousLifecycle is null ? null : Enum.Parse<ProjectLifecycle>(row.PreviousLifecycle),
@@ -307,6 +325,7 @@ internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : 
         public int? ValueRating { get; init; }
         public required string Tags { get; init; }
         public string? NextReviewDate { get; init; }
+        public double? PlannedHoursPerWeek { get; init; }
         public string? PauseReason { get; init; }
         public long CreatedAt { get; init; }
         public long UpdatedAt { get; init; }
