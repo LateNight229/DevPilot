@@ -7,7 +7,7 @@ using Xunit;
 
 namespace ProjectOS.Persistence.Tests;
 
-public sealed class ProjectStoreTests : IAsyncLifetime
+public sealed partial class ProjectStoreTests : IAsyncLifetime
 {
     private readonly string directory = Path.Combine(Path.GetTempPath(), "ProjectOS.T009", Guid.NewGuid().ToString("N"));
     private readonly Guid workspace = Guid.NewGuid();
@@ -163,7 +163,7 @@ public sealed class ProjectStoreTests : IAsyncLifetime
         }
 
         await using var provider = await OpenAsync(initializeSettings: false);
-        Assert.Equal(6L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(7L, await SqlAsync("PRAGMA user_version;"));
         Assert.Equal("legacy", await SqlAsync("SELECT name FROM workspace;"));
         Assert.Equal("legacy device", await SqlAsync("SELECT label FROM device;"));
         Assert.Equal(9L, await SqlAsync("SELECT revision FROM workspace;"));
@@ -227,7 +227,7 @@ public sealed class ProjectStoreTests : IAsyncLifetime
             SELECT count(*) FROM audit_event WHERE operation = 'EditProject'
             AND json_extract(after_json, '$.Details.PlannedHoursPerWeek') = 3.5;
             """));
-        Assert.Equal(6L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(7L, await SqlAsync("PRAGMA user_version;"));
         var backup = Path.Combine(Assert.Single(Directory.GetDirectories(DatabasePath + ".backups")), "workspace.db");
         Assert.Equal(3L, await SqlAsync("PRAGMA user_version;", backup));
         Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;", backup));
@@ -363,7 +363,7 @@ public sealed class ProjectStoreTests : IAsyncLifetime
         var backup = Path.Combine(Assert.Single(Directory.GetDirectories(DatabasePath + ".backups")), "workspace.db");
         Assert.Equal(4L, await SqlAsync("PRAGMA user_version;", backup));
         Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;", backup));
-        Assert.Equal(6L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(7L, await SqlAsync("PRAGMA user_version;"));
         Assert.Equal(4L, await SqlAsync("""
             SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name IN ('work_node','milestone','phase','task');
             """));
@@ -525,8 +525,11 @@ public sealed class ProjectStoreTests : IAsyncLifetime
         Assert.Equal(2L, await SqlAsync("SELECT count(*) FROM task WHERE status = 'InProgress';"));
     }
 
-    [Fact]
-    public async Task UpgradeFromWorkItemSchemaPreservesDraftAndRequiresCurrentMilestoneAcceptance()
+    [Theory]
+    [InlineData(5, "20261210000200_WorkItemSchema")]
+    [InlineData(6, "20261210000300_DependencyReadinessSchema")]
+    public async Task UpgradeFromWorkItemSchemaPreservesDraftAndRequiresCurrentMilestoneAcceptance(
+        long oldSchema, string migrationId)
     {
         Directory.CreateDirectory(directory);
         var options = new DbContextOptionsBuilder<WorkspaceDbContext>().UseSqlite(new SqliteConnectionStringBuilder
@@ -538,7 +541,7 @@ public sealed class ProjectStoreTests : IAsyncLifetime
         var taskId = task.ToString("D");
         await using (var legacy = new WorkspaceDbContext(options))
         {
-            await legacy.Database.MigrateAsync("20261210000200_WorkItemSchema");
+            await legacy.Database.MigrateAsync(migrationId);
             await legacy.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO workspace(id,name,created_at) VALUES ({workspace.ToString("D")},'Legacy',0);
                 INSERT INTO device(id,workspace_id,label,registered_at)
@@ -553,14 +556,21 @@ public sealed class ProjectStoreTests : IAsyncLifetime
                 INSERT INTO task(id,project_id,code,title,status,created_at,updated_at)
                 VALUES ({taskId},{project.ToString("D")},'T1','Legacy draft','Backlog',0,0);
                 """);
+            if (oldSchema == 6)
+            {
+                await legacy.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO acceptance(id,node_id,node_revision,accepted_at,actor,reason,command_id)
+                    VALUES ({Guid.NewGuid().ToString("D")},{milestone},0,0,'Owner','Historical',{Guid.NewGuid().ToString("D")})
+                    """);
+            }
         }
 
         await using var provider = await OpenAsync(initializeSettings: false);
         var backup = Path.Combine(Assert.Single(Directory.GetDirectories(DatabasePath + ".backups")), "workspace.db");
-        Assert.Equal(5L, await SqlAsync("PRAGMA user_version;", backup));
+        Assert.Equal(oldSchema, await SqlAsync("PRAGMA user_version;", backup));
         Assert.Equal("Legacy milestone", await SqlAsync("SELECT title FROM milestone;"));
-        Assert.Equal(6L, await SqlAsync("PRAGMA user_version;"));
-        Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM acceptance;"));
+        Assert.Equal(7L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(oldSchema == 6 ? 1L : 0L, await SqlAsync("SELECT count(*) FROM acceptance;"));
         Assert.Equal("Legacy draft", await SqlAsync("SELECT title FROM task;"));
         var work = provider.GetRequiredService<WorkItemService>();
         await SaveWorkAsync(work, new UpdateTaskDraft(task, CompleteDraft));
