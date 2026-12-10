@@ -18,7 +18,7 @@ public sealed partial class WorkspaceDatabase
     private readonly SemaphoreSlim access = new(1);
     private volatile WorkspaceDatabaseState state;
     private bool unsupportedSchema;
-    private const int SchemaVersion = 4;
+    private const int SchemaVersion = 5;
     private const int BusyTimeoutSeconds = 2;
 
     public WorkspaceDatabase(string path) => this.path = Path.GetFullPath(path);
@@ -150,6 +150,8 @@ public sealed partial class WorkspaceDatabase
                 || history.GetString(0) != ProjectSchema.Id))
             || (version >= 4 && (!await history.ReadAsync(cancellationToken).ConfigureAwait(false)
                 || history.GetString(0) != ProjectAllocationMetadata.Id))
+            || (version >= 5 && (!await history.ReadAsync(cancellationToken).ConfigureAwait(false)
+                || history.GetString(0) != WorkItemSchema.Id))
             || await history.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
             throw new UnsupportedWorkspaceSchemaException();

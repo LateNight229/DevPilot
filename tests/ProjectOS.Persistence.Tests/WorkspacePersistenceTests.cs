@@ -33,7 +33,7 @@ public sealed class WorkspacePersistenceTests : IAsyncLifetime
         await File.WriteAllBytesAsync(DatabasePath, []);
         await using var provider = await OpenWorkspaceAsync();
         await provider.GetRequiredService<WorkspaceDatabase>().InitializeAsync();
-        Assert.Equal(4L, await ScalarAsync("PRAGMA user_version;"));
+        Assert.Equal(5L, await ScalarAsync("PRAGMA user_version;"));
         Assert.Equal("workspace,command_receipt",
             await ScalarAsync("""
                 SELECT group_concat(name) FROM
@@ -200,7 +200,7 @@ public sealed class WorkspacePersistenceTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("PRAGMA user_version = 5;")]
+    [InlineData("PRAGMA user_version = 6;")]
     [InlineData("INSERT INTO __EFMigrationsHistory VALUES ('20261210000200_Unknown', '10.0.15');")]
     public async Task UnsupportedSchemaRefusesStartupAndWriterBeforeMutation(string change)
     {

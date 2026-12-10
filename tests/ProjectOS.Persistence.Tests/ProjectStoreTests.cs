@@ -163,7 +163,7 @@ public sealed class ProjectStoreTests : IAsyncLifetime
         }
 
         await using var provider = await OpenAsync(initializeSettings: false);
-        Assert.Equal(4L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(5L, await SqlAsync("PRAGMA user_version;"));
         Assert.Equal("legacy", await SqlAsync("SELECT name FROM workspace;"));
         Assert.Equal("legacy device", await SqlAsync("SELECT label FROM device;"));
         Assert.Equal(9L, await SqlAsync("SELECT revision FROM workspace;"));
@@ -227,10 +227,172 @@ public sealed class ProjectStoreTests : IAsyncLifetime
             SELECT count(*) FROM audit_event WHERE operation = 'EditProject'
             AND json_extract(after_json, '$.Details.PlannedHoursPerWeek') = 3.5;
             """));
-        Assert.Equal(4L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(5L, await SqlAsync("PRAGMA user_version;"));
         var backup = Path.Combine(Assert.Single(Directory.GetDirectories(DatabasePath + ".backups")), "workspace.db");
         Assert.Equal(3L, await SqlAsync("PRAGMA user_version;", backup));
         Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;", backup));
+    }
+
+    [Fact]
+    public async Task WorkItemDraftsKeepUnknownFieldsAndListOnlyScopedLeaves()
+    {
+        await using var provider = await OpenAsync();
+        var projects = provider.GetRequiredService<ProjectService>();
+        await SaveAsync(projects, 0, new RegisterProject("DEMO", Details, [new("Goal", null)]));
+        var goal = Assert.Single((await ReadAsync(projects)).Goals);
+        var work = provider.GetRequiredService<WorkItemService>();
+        var milestone = Guid.NewGuid();
+        var phase = Guid.NewGuid();
+        var parent = Guid.NewGuid();
+        var child = Guid.NewGuid();
+        var backlog = Guid.NewGuid();
+
+        await SaveWorkAsync(work, new AddMilestone(milestone, "M1", "Milestone", goal.Id));
+        await SaveWorkAsync(work, new AddPhase(phase, milestone, "Phase"));
+        await SaveWorkAsync(work, new AddTaskDraft(parent, "T1", "Parent", new(milestone), new(), true));
+        await SaveWorkAsync(work, new AddTaskDraft(child, "T2", "Child", new(milestone, phase, parent), new()));
+        var commandId = Guid.NewGuid();
+        var request = new WorkItemWriteRequest(workspace, device, Guid.NewGuid(), project,
+            (long)(await SqlAsync("SELECT revision FROM workspace;"))!,
+            new AddTaskDraft(backlog, "T3", "Unscheduled", new(), new(Goal: "Draft goal")));
+        var receipt = await work.SaveAsync(commandId, request);
+        var replay = await work.SaveAsync(commandId, request);
+
+        Assert.Equal(receipt.Result.GetRawText(), replay.Result.GetRawText());
+        Assert.Equal(child, Assert.Single(await work.ListScopeLeafIdsAsync(workspace, project)));
+        Assert.Empty(await work.ListScopeLeafIdsAsync(Guid.NewGuid(), project));
+        Assert.Equal(1L, await SqlAsync("""
+            SELECT count(*) FROM task WHERE code = 'T3' AND status = 'Backlog' AND milestone_id IS NULL
+                AND goal = 'Draft goal' AND scope IS NULL AND next_action IS NULL AND estimate_minutes IS NULL
+                AND remaining_minutes IS NULL;
+            """));
+        Assert.Equal(4L, await SqlAsync("SELECT count(*) FROM work_node;"));
+        Assert.Equal(3L, await SqlAsync("SELECT count(*) FROM audit_event WHERE entity_kind = 'Task';"));
+        Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM pragma_foreign_key_check;"));
+        Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;"));
+    }
+
+    [Fact]
+    public async Task InvalidHierarchyAndCodesLeaveNodesRevisionsAuditAndReceiptsUnchanged()
+    {
+        await using var provider = await OpenAsync();
+        var projects = provider.GetRequiredService<ProjectService>();
+        await SaveAsync(projects, 0, new RegisterProject("DEMO", Details, []));
+        var foreignProject = Guid.NewGuid();
+        await projects.SaveAsync(Guid.NewGuid(), Request(0,
+            new RegisterProject("OTHER", Details, [new("Other goal", null)])) with { ProjectId = foreignProject });
+        var foreignGoal = Assert.Single((await projects.ReadAsync(workspace, foreignProject))!.Goals);
+        var work = provider.GetRequiredService<WorkItemService>();
+        var milestone = Guid.NewGuid();
+        var foreignMilestone = Guid.NewGuid();
+        var foreignPhase = Guid.NewGuid();
+        var root = Guid.NewGuid();
+        var branch = Guid.NewGuid();
+        var foreignParent = Guid.NewGuid();
+
+        await SaveWorkAsync(work, new AddMilestone(milestone, "M1", "Milestone"));
+        await SaveWorkAsync(work, new AddMilestone(foreignMilestone, "M1", "Other milestone"), foreignProject);
+        await SaveWorkAsync(work, new AddPhase(foreignPhase, foreignMilestone, "Other phase"), foreignProject);
+        await SaveWorkAsync(work, new AddTaskDraft(root, "T1", "Root", new(milestone), new(), true));
+        await SaveWorkAsync(work, new AddTaskDraft(branch, "T2", "Branch", new(milestone, ParentTaskId: root), new(), true));
+        await SaveWorkAsync(work, new AddTaskDraft(foreignParent, "T1", "Other root", new(), new(), true), foreignProject);
+        await SaveWorkAsync(work, new ChangeTaskParent(branch, null));
+        await SaveWorkAsync(work, new ChangeTaskParent(branch, root));
+
+        const string stateQuery = """
+            SELECT json_array((SELECT revision FROM workspace), (SELECT count(*) FROM audit_event),
+                (SELECT count(*) FROM command_receipt), (SELECT count(*) FROM work_node),
+                (SELECT count(*) FROM phase), (SELECT count(*) FROM milestone), (SELECT count(*) FROM task),
+                (SELECT total(revision) FROM task), (SELECT count(parent_task_id) FROM task));
+            """;
+        var before = await SqlAsync(stateQuery);
+        WorkItemChange[] invalid =
+        [
+            new ChangeTaskParent(root, branch),
+            new ChangeTaskParent(root, root),
+            new AddTaskDraft(Guid.NewGuid(), " t1 ", "Duplicate", new(), new()),
+            new AddMilestone(Guid.NewGuid(), " m1 ", "Duplicate"),
+            new AddMilestone(Guid.NewGuid(), "M2", "Wrong goal", foreignGoal.Id),
+            new AddPhase(Guid.NewGuid(), foreignMilestone, "Wrong project"),
+            new AddTaskDraft(Guid.NewGuid(), "T3", "Wrong milestone", new(foreignMilestone), new()),
+            new AddTaskDraft(Guid.NewGuid(), "T3", "Wrong phase", new(milestone, foreignPhase), new()),
+            new AddTaskDraft(Guid.NewGuid(), "T3", "Phase without milestone", new(PhaseId: foreignPhase), new()),
+            new AddTaskDraft(Guid.NewGuid(), "T3", "Wrong project parent", new(ParentTaskId: foreignParent), new()),
+            new AddTaskDraft(Guid.NewGuid(), "T3", "Wrong milestone parent", new(ParentTaskId: root), new()),
+            new AddTaskDraft(milestone, "T3", "Duplicate node identity", new(), new())
+        ];
+        foreach (var change in invalid)
+        {
+            await Assert.ThrowsAsync<WorkItemWriteException>(() => SaveWorkAsync(work, change));
+            Assert.Equal(before, await SqlAsync(stateQuery));
+        }
+
+        var stale = new WorkItemWriteRequest(workspace, device, Guid.NewGuid(), project, 0,
+            new AddMilestone(Guid.NewGuid(), "M2", "Stale"));
+        await Assert.ThrowsAsync<WorkItemWriteException>(() => work.SaveAsync(Guid.NewGuid(), stale));
+        Assert.Equal(before, await SqlAsync(stateQuery));
+        Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM pragma_foreign_key_check;"));
+        Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;"));
+    }
+
+    [Fact]
+    public async Task UpgradeFromAllocationSchemaBacksUpAndEnforcesCompositeForeignKeys()
+    {
+        Directory.CreateDirectory(directory);
+        var options = new DbContextOptionsBuilder<WorkspaceDbContext>()
+            .UseSqlite(new SqliteConnectionStringBuilder
+            {
+                DataSource = DatabasePath, Pooling = false, ForeignKeys = true
+            }.ToString()).Options;
+        var otherProject = Guid.NewGuid();
+        var goal = Guid.NewGuid();
+        await using (var legacy = new WorkspaceDbContext(options))
+        {
+            await legacy.Database.MigrateAsync("20261210000100_ProjectAllocationMetadata");
+            await legacy.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO workspace(id, name, created_at) VALUES ({workspace.ToString("D")}, 'test', 0);
+                INSERT INTO project(id, workspace_id, code, name, lifecycle, created_at, updated_at, planned_hours_per_week)
+                VALUES ({project.ToString("D")}, {workspace.ToString("D")}, 'A', 'A', 'Draft', 0, 0, 3.5),
+                       ({otherProject.ToString("D")}, {workspace.ToString("D")}, 'B', 'B', 'Draft', 0, 0, NULL);
+                INSERT INTO goal(id, project_id, title) VALUES ({goal.ToString("D")}, {otherProject.ToString("D")}, 'Goal');
+                """);
+        }
+
+        await using var provider = await OpenAsync(initializeSettings: false);
+        Assert.Equal(3.5, (await ReadAsync(provider.GetRequiredService<ProjectService>())).Details.PlannedHoursPerWeek);
+        var backup = Path.Combine(Assert.Single(Directory.GetDirectories(DatabasePath + ".backups")), "workspace.db");
+        Assert.Equal(4L, await SqlAsync("PRAGMA user_version;", backup));
+        Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;", backup));
+        Assert.Equal(5L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(4L, await SqlAsync("""
+            SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name IN ('work_node','milestone','phase','task');
+            """));
+
+        await using var db = new WorkspaceDbContext(options);
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            var node = Guid.NewGuid().ToString("D");
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO work_node(id, project_id, kind, created_at) VALUES ({node}, {project.ToString("D")}, 'Milestone', 0);
+                """);
+            var error = await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO milestone(id, project_id, goal_id, code, title)
+                VALUES ({node}, {project.ToString("D")}, {goal.ToString("D")}, 'M1', 'Wrong project');
+                """));
+            Assert.Equal(787, error.SqliteExtendedErrorCode);
+            await transaction.RollbackAsync();
+        }
+
+        Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM work_node;"));
+        Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM pragma_foreign_key_check;"));
+        Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;"));
+    }
+
+    private async Task<WriteReceipt> SaveWorkAsync(WorkItemService service, WorkItemChange change, Guid? projectId = null)
+    {
+        var revision = (long)(await SqlAsync("SELECT revision FROM workspace;"))!;
+        return await service.SaveAsync(Guid.NewGuid(),
+            new WorkItemWriteRequest(workspace, device, Guid.NewGuid(), projectId ?? project, revision, change));
     }
 
     private async Task<ServiceProvider> OpenAsync(bool initializeSettings = true)
