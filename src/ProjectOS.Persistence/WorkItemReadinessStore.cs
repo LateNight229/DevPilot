@@ -48,15 +48,14 @@ internal sealed partial class WorkItemStore
 
             case AddTaskCriterion criterion:
                 var target = criterion.TaskId.ToString("D");
-                await LoadTaskAsync(project, target, ct).ConfigureAwait(false);
                 var code = Code(criterion.Code, criterion.Statement);
-                await InvalidateDraftAsync(target, now, ct).ConfigureAwait(false);
+                await PrepareCriterionEditAsync(project, target, "Task", now, ct).ConfigureAwait(false);
                 await db.Database.ExecuteSqlInterpolatedAsync($"""
                     INSERT INTO criterion(id,node_id,code) VALUES ({id},{target},{code});
-                    INSERT INTO criterion_revision(id,criterion_id,version,statement,created_at)
-                    VALUES ({Guid.NewGuid().ToString("D")},{id},1,{criterion.Statement},{now});
                     """, ct).ConfigureAwait(false);
-                return ("Criterion", null, JsonSerializer.Serialize(new { criterion.TaskId, Code = code }));
+                var criterionRevision = await InsertCriterionRevisionAsync(id, criterion.Statement, true, null, now, ct)
+                    .ConfigureAwait(false);
+                return ("Criterion", null, JsonSerializer.Serialize(new { criterion.TaskId, Code = code, RevisionId = criterionRevision }));
 
             case MarkTaskReady mark:
                 return await ChangeReadinessStateAsync(project, workspace, id, now, mark, ct).ConfigureAwait(false);
@@ -103,11 +102,7 @@ internal sealed partial class WorkItemStore
                 TextRequired(evidence.Reference);
                 var evidenceTarget = evidence.TaskId.ToString("D");
                 await LoadTaskAsync(project, evidenceTarget, ct).ConfigureAwait(false);
-                await db.Database.ExecuteSqlInterpolatedAsync($"""
-                    INSERT INTO evidence(id,node_id,kind,safe_ref,verification_state,recorded_at)
-                    VALUES ({id},{evidenceTarget},'Manual',{evidence.Reference},'Unverified',{now})
-                    """, ct).ConfigureAwait(false);
-                return ("Evidence", null, JsonSerializer.Serialize(new { evidence.TaskId, State = "Unverified" }));
+                return await InsertEvidenceAsync(id, evidence.TaskId, evidence.Reference, now, ct).ConfigureAwait(false);
 
             default:
                 throw new WorkItemWriteException("Unknown work item change.");
@@ -198,26 +193,9 @@ internal sealed partial class WorkItemStore
             throw new TaskReadinessException(readiness);
         }
 
-        if (mark is null)
+        if (mark is null && !await HasExecutionCapacityAsync(workspace, project, ct).ConfigureAwait(false))
         {
-            await RequireAsync($"""
-                SELECT EXISTS (
-                    SELECT 1 FROM project p
-                    JOIN workspace_settings s ON s.workspace_id = p.workspace_id
-                    JOIN rule_set r ON r.id = s.active_rule_id AND r.workspace_id = s.workspace_id
-                    WHERE p.id = {project} AND p.lifecycle = 'Active' AND r.schema_version = {RuleConfiguration.SchemaVersion}
-                        AND typeof(json_extract(r.config,'$.MaxInProgressTasks')) = 'integer'
-                        AND json_extract(r.config,'$.MaxInProgressTasks') BETWEEN 1 AND 20
-                        AND (
-                            SELECT count(*) FROM task running
-                            JOIN work_node n ON n.id = running.id
-                            JOIN project owner ON owner.id = running.project_id
-                            WHERE owner.workspace_id = {workspace} AND running.status = 'InProgress'
-                                AND n.retired_at IS NULL AND running.is_container = 0
-                                AND NOT EXISTS (SELECT 1 FROM task child WHERE child.parent_task_id = running.id)
-                        ) < json_extract(r.config,'$.MaxInProgressTasks')
-                ) AS Value
-                """, "Start requires an active project and available workspace WIP capacity.", ct).ConfigureAwait(false);
+            throw new WorkItemWriteException("Start requires an active project and available workspace WIP capacity.");
         }
 
         var status = mark is null ? "InProgress" : "Ready";
@@ -230,10 +208,49 @@ internal sealed partial class WorkItemStore
         return ("Task", TaskState(task), JsonSerializer.Serialize(new { Status = status, Revision = revision }));
     }
 
+    private async Task<bool> CanEnterExecutionAsync(string workspace, string project, string id, CancellationToken ct) =>
+        await AcceptanceDependenciesSatisfiedAsync(workspace, id, ct).ConfigureAwait(false) &&
+        await HasExecutionCapacityAsync(workspace, project, ct).ConfigureAwait(false);
+
+    private async Task<bool> HasExecutionCapacityAsync(string workspace, string project, CancellationToken ct) =>
+        await db.Database.SqlQuery<int>($"""
+            SELECT EXISTS (
+                SELECT 1 FROM project p
+                JOIN workspace_settings s ON s.workspace_id = p.workspace_id
+                JOIN rule_set r ON r.id = s.active_rule_id AND r.workspace_id = s.workspace_id
+                WHERE p.id = {project} AND p.lifecycle = 'Active' AND r.schema_version = {RuleConfiguration.SchemaVersion}
+                    AND typeof(json_extract(r.config,'$.MaxInProgressTasks')) = 'integer'
+                    AND json_extract(r.config,'$.MaxInProgressTasks') BETWEEN 1 AND 20
+                    AND (
+                        SELECT count(*) FROM task running
+                        JOIN work_node n ON n.id = running.id
+                        JOIN project owner ON owner.id = running.project_id
+                        WHERE owner.workspace_id = {workspace} AND running.status = 'InProgress'
+                            AND n.retired_at IS NULL AND running.is_container = 0
+                            AND NOT EXISTS (SELECT 1 FROM task child WHERE child.parent_task_id = running.id)
+                    ) < json_extract(r.config,'$.MaxInProgressTasks')
+            ) AS Value
+            """).SingleAsync(ct).ConfigureAwait(false) == 1;
+
     private async Task<TaskReadiness> EvaluateReadinessAsync(string workspace, string id, ExecutionTaskRow task,
         bool reviewed, CancellationToken ct)
     {
-        var unsatisfied = await db.Database.SqlQuery<string>($"""
+        var unsatisfied = await ListUnsatisfiedPrerequisitesAsync(workspace, id, ct).ConfigureAwait(false);
+        var blockers = await db.Database.SqlQuery<string>($"""
+            SELECT id AS Value FROM blocker WHERE node_id = {id} AND resolved_at IS NULL ORDER BY id
+            """).ToListAsync(ct).ConfigureAwait(false);
+        var criterion = await db.Database.SqlQuery<int>($"""
+            SELECT EXISTS (
+                SELECT 1 FROM current_criterion_revision WHERE node_id = {id} AND trim(statement) <> ''
+            ) AS Value
+            """).SingleAsync(ct).ConfigureAwait(false);
+        return TaskReadiness.Evaluate(new(task.Goal, task.Scope, task.InputSpec, task.OutputSpec,
+            task.NextAction, task.EstimateMinutes, task.RemainingMinutes), reviewed, criterion == 1,
+            unsatisfied.Select(Guid.Parse).ToArray(), blockers.Select(Guid.Parse).ToArray());
+    }
+
+    private Task<List<string>> ListUnsatisfiedPrerequisitesAsync(string workspace, string id, CancellationToken ct) =>
+        db.Database.SqlQuery<string>($"""
             WITH RECURSIVE upstream(id) AS (
                 SELECT prerequisite_node_id FROM dependency WHERE dependent_node_id = {id} AND retired_at IS NULL
                 UNION
@@ -242,34 +259,11 @@ internal sealed partial class WorkItemStore
             )
             SELECT u.id AS Value FROM upstream u
             WHERE u.id = {id} OR NOT EXISTS (
-                SELECT 1 FROM work_node n JOIN project p ON p.id = n.project_id
-                JOIN acceptance a ON a.node_id = n.id
-                LEFT JOIN task t ON t.id = n.id
-                LEFT JOIN milestone m ON m.id = n.id
-                WHERE n.id = u.id AND p.workspace_id = {workspace} AND n.retired_at IS NULL
-                    AND a.actor = 'Owner' AND trim(a.reason) <> ''
-                    AND NOT EXISTS (SELECT 1 FROM acceptance_invalidation i WHERE i.acceptance_id = a.id)
-                    AND ((n.kind = 'Task' AND t.status = 'Done' AND t.is_container = 0
-                          AND t.acceptance_review_required = 0 AND a.node_revision = t.revision
-                          AND NOT EXISTS (SELECT 1 FROM task child WHERE child.parent_task_id = t.id))
-                      OR (n.kind = 'Milestone' AND m.acceptance_review_required = 0 AND a.node_revision = m.revision))
+                SELECT 1 FROM effective_acceptance a JOIN project p ON p.id = a.project_id
+                WHERE a.node_id = u.id AND p.workspace_id = {workspace}
             )
             ORDER BY u.id
-            """).ToListAsync(ct).ConfigureAwait(false);
-        var blockers = await db.Database.SqlQuery<string>($"""
-            SELECT id AS Value FROM blocker WHERE node_id = {id} AND resolved_at IS NULL ORDER BY id
-            """).ToListAsync(ct).ConfigureAwait(false);
-        var criterion = await db.Database.SqlQuery<int>($"""
-            SELECT EXISTS (
-                SELECT 1 FROM criterion c JOIN criterion_revision r ON r.criterion_id = c.id
-                WHERE c.node_id = {id} AND c.retired_at IS NULL AND trim(r.statement) <> ''
-                    AND r.version = (SELECT max(latest.version) FROM criterion_revision latest WHERE latest.criterion_id = c.id)
-            ) AS Value
-            """).SingleAsync(ct).ConfigureAwait(false);
-        return TaskReadiness.Evaluate(new(task.Goal, task.Scope, task.InputSpec, task.OutputSpec,
-            task.NextAction, task.EstimateMinutes, task.RemainingMinutes), reviewed, criterion == 1,
-            unsatisfied.Select(Guid.Parse).ToArray(), blockers.Select(Guid.Parse).ToArray());
-    }
+            """).ToListAsync(ct);
 
     private async Task<(string, string, string)> OpenBlockerAsync(OpenTaskBlocker blocker, string project,
         string id, long now, CancellationToken ct)
@@ -293,7 +287,8 @@ internal sealed partial class WorkItemStore
 
     private async Task<ExecutionTaskRow> LoadTaskAsync(string project, string id, CancellationToken ct) =>
         await db.Database.SqlQuery<ExecutionTaskRow>($"""
-            SELECT t.status AS Status, t.revision AS Revision, t.readiness_confirmed_revision AS ConfirmedRevision,
+            SELECT t.status AS Status, t.revision AS Revision,
+                t.acceptance_review_required AS ReviewRequired, t.readiness_confirmed_revision AS ConfirmedRevision,
                 t.dependency_reviewed AS DependencyReviewed, t.goal AS Goal, t.scope AS Scope,
                 t.input_spec AS InputSpec, t.output_spec AS OutputSpec, t.next_action AS NextAction,
                 t.estimate_minutes AS EstimateMinutes, t.remaining_minutes AS RemainingMinutes
@@ -336,6 +331,7 @@ internal sealed partial class WorkItemStore
     private sealed class ExecutionTaskRow
     {
         public string Status { get; init; } = "";
+        public bool ReviewRequired { get; init; }
         public long Revision { get; init; }
         public long? ConfirmedRevision { get; init; }
         public bool DependencyReviewed { get; init; }

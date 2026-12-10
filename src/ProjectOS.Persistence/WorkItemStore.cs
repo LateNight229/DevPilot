@@ -108,6 +108,11 @@ internal sealed partial class WorkItemStore(WorkspaceDbContext db, TimeProvider 
                     after = JsonSerializer.Serialize(new { request.ProjectId, ParentId = newParent, Revision = current.Revision + 1 });
                     break;
 
+                case AcceptanceChange acceptance:
+                    (kind, before, after) = await ApplyAcceptanceChangeAsync(acceptance, command.CommandId,
+                        workspace, project, id, now, cancellationToken).ConfigureAwait(false);
+                    break;
+
                 default:
                     (kind, before, after) = await ApplyReadinessChangeAsync(change, workspace, project, id, now,
                         cancellationToken).ConfigureAwait(false);
@@ -150,6 +155,10 @@ internal sealed partial class WorkItemStore(WorkspaceDbContext db, TimeProvider 
         if (milestone is not null)
         {
             await RequireMilestoneAsync(project, milestone, cancellationToken).ConfigureAwait(false);
+            await RequireAsync($"""
+                SELECT NOT EXISTS (SELECT 1 FROM milestone_acceptance_state
+                    WHERE id = {milestone} AND state IN ('Accepted','ReviewRequired')) AS Value
+                """, "Reopen the accepted milestone before adding a task.", cancellationToken).ConfigureAwait(false);
         }
 
         if (phase is not null)
@@ -234,7 +243,7 @@ internal sealed partial class WorkItemStore(WorkspaceDbContext db, TimeProvider 
     }
 }
 
-internal sealed class WorkItemReader(IServiceScopeFactory scopeFactory, WorkspaceDatabase database) : IWorkItemReader
+internal sealed partial class WorkItemReader(IServiceScopeFactory scopeFactory, WorkspaceDatabase database) : IWorkItemReader
 {
     public Task<IReadOnlyList<Guid>> ListScopeLeafIdsAsync(Guid workspaceId, Guid projectId,
         CancellationToken cancellationToken = default) =>

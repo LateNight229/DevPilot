@@ -5,6 +5,7 @@
 - Gate và dependency đã đối soát (ID, trạng thái, decision/evidence ref đúng revision):
 - Repository / branch / base commit or diff identity / dirty overlap:
 - New task branch to create before editing / remote / draft PR target branch:
+- Model / mức suy luận khi tạo chat mới / nhãn theo Task ID trong [Model-Codex](../Model-Codex.txt) hoặc chỉ định mới hơn của Owner:
 - Objective and next action:
 - In scope / explicit out of scope / allowed file paths:
 - Nguồn bắt buộc đọc (từng file, version, section/heading hoặc ID, lý do cần đọc, code/test fixture liên quan):

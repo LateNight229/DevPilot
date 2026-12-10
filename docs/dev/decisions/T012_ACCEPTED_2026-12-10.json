@@ -1,0 +1,14 @@
+{
+  "task_code": "T012",
+  "decision": "Accepted",
+  "owner": "Phạm Quốc Tiến",
+  "date": "2026-12-10",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "owner_message_excerpt": "Chốt t012 làm tiếp t013",
+  "accepted_commit": "8486a0e9d398a36285abde1c776d1b1c421f13b1",
+  "merge_commit": "d4975b4ed1428c465e8350bbf865e8c2dd6aefb7",
+  "pull_request": "https://github.com/LateNight229/DevPilot/pull/11",
+  "ci_run": "https://github.com/LateNight229/DevPilot/actions/runs/48456518987",
+  "evidence_refs": ["docs/dev/reports/T012.md"],
+  "verification": "Only documentation changed from tested implementation to the CI head; source, tests, workflow and build configuration match main."
+}

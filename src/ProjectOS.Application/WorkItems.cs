@@ -19,6 +19,18 @@ namespace ProjectOS.Application;
 [JsonDerivedType(typeof(ResolveTaskBlocker), nameof(ResolveTaskBlocker))]
 [JsonDerivedType(typeof(AddTaskAction), nameof(AddTaskAction))]
 [JsonDerivedType(typeof(RecordTaskEvidence), nameof(RecordTaskEvidence))]
+[JsonDerivedType(typeof(AddMilestoneCriterion), nameof(AddMilestoneCriterion))]
+[JsonDerivedType(typeof(ReviseCriterion), nameof(ReviseCriterion))]
+[JsonDerivedType(typeof(RetireCriterion), nameof(RetireCriterion))]
+[JsonDerivedType(typeof(RecordMilestoneEvidence), nameof(RecordMilestoneEvidence))]
+[JsonDerivedType(typeof(SubmitTaskReview), nameof(SubmitTaskReview))]
+[JsonDerivedType(typeof(ReturnTaskForRework), nameof(ReturnTaskForRework))]
+[JsonDerivedType(typeof(AcceptTask), nameof(AcceptTask))]
+[JsonDerivedType(typeof(AcceptMilestone), nameof(AcceptMilestone))]
+[JsonDerivedType(typeof(ReopenTask), nameof(ReopenTask))]
+[JsonDerivedType(typeof(ReopenMilestone), nameof(ReopenMilestone))]
+[JsonDerivedType(typeof(CancelTask), nameof(CancelTask))]
+[JsonDerivedType(typeof(RestoreCancelledTask), nameof(RestoreCancelledTask))]
 public abstract record WorkItemChange(Guid Id);
 
 public sealed record AddMilestone(Guid Id, string Code, string Title, Guid? GoalId = null,
@@ -51,6 +63,11 @@ public sealed record CommitWorkItemChange(Guid CommandId, WorkItemWriteRequest R
 
 public interface IWorkItemReader
 {
+    Task<AcceptanceChecklist> GetAcceptanceChecklistAsync(Guid workspaceId, Guid projectId, Guid nodeId,
+        CancellationToken cancellationToken = default);
+    Task<MilestoneAcceptanceState> GetMilestoneAcceptanceStateAsync(Guid workspaceId, Guid projectId,
+        Guid milestoneId, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<Guid>> ListScopeLeafIdsAsync(Guid workspaceId, Guid projectId,
         CancellationToken cancellationToken = default);
 }
@@ -60,6 +77,14 @@ public sealed class WorkItemService(IWorkspaceWriter writer, IWorkItemReader rea
     public Task<IReadOnlyList<Guid>> ListScopeLeafIdsAsync(Guid workspaceId, Guid projectId,
         CancellationToken cancellationToken = default) =>
         reader.ListScopeLeafIdsAsync(workspaceId, projectId, cancellationToken);
+
+    public Task<AcceptanceChecklist> GetAcceptanceChecklistAsync(Guid workspaceId, Guid projectId, Guid nodeId,
+        CancellationToken cancellationToken = default) =>
+        reader.GetAcceptanceChecklistAsync(workspaceId, projectId, nodeId, cancellationToken);
+
+    public Task<MilestoneAcceptanceState> GetMilestoneAcceptanceStateAsync(Guid workspaceId, Guid projectId,
+        Guid milestoneId, CancellationToken cancellationToken = default) =>
+        reader.GetMilestoneAcceptanceStateAsync(workspaceId, projectId, milestoneId, cancellationToken);
 
     public Task<WriteReceipt> SaveAsync(Guid commandId, WorkItemWriteRequest request,
         CancellationToken cancellationToken = default)

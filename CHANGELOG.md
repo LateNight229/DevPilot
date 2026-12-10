@@ -105,6 +105,14 @@ Record meaningful changes, decisions and acceptance, not imagined implementation
 
 - Owner nghiệm thu T011. PR #10 đã merge, GitHub Windows x64 CI đạt trên head `87ba7ab`. Xem `docs/dev/decisions/T011_ACCEPTED_2026-12-10.json`.
 
+## 2026-12-10 — Chọn model khi giao task
+
+- Owner yêu cầu PM tra `docs/Model-Codex.txt` theo Task ID, ghi model và mức suy luận trong packet, rồi dùng cấu hình đó khi mở chat triển khai mới. Quy tắc ở `PM_AGENT.md`.
+
+## 2026-12-10 — T012 nghiệm thu
+
+- Owner nghiệm thu T012. PR #11 đã merge, GitHub Windows x64 CI đạt trên head `8486a0e`. Xem `docs/dev/decisions/T012_ACCEPTED_2026-12-10.json`.
+
 ## Entry template
 - Date/time and timezone:
 - Task/CR/milestone:
