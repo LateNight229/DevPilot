@@ -1,0 +1,203 @@
+<Window x:Class="ProjectOS.Desktop.PortfolioWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Dự án · Project OS" Language="vi-VN" WindowStartupLocation="CenterOwner"
+        Width="920" Height="740" MinWidth="400" MinHeight="380" Loaded="OnLoaded" Closing="OnClosing"
+        FontFamily="Segoe UI" FontSize="14" Background="{DynamicResource WindowBackground}"
+        Foreground="{DynamicResource TextPrimary}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="VisibleIf" />
+        <Style x:Key="NamedOption" TargetType="ComboBoxItem">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+        </Style>
+        <Style TargetType="Label">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource Surface}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlOutline}" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="Margin" Value="0,4,0,12" />
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Margin" Value="0,4,8,4" />
+        </Style>
+        <Style TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="20">
+        <TextBlock DockPanel.Dock="Top" Text="Dự án" FontSize="26" FontWeight="SemiBold"
+                   AutomationProperties.HeadingLevel="Level1" Margin="0,0,0,8" />
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message, NotifyOnTargetUpdated=True}" TargetUpdated="OnStatusUpdated" MinHeight="28" Margin="0,8,0,0"
+                   AutomationProperties.AutomationId="PortfolioMessage" AutomationProperties.LiveSetting="Polite" />
+        <Grid>
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Busy}" Value="True">
+                            <Setter Property="IsEnabled" Value="False" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="3*" />
+            </Grid.ColumnDefinitions>
+            <DockPanel Grid.Column="0" Margin="0,0,16,0">
+                <StackPanel DockPanel.Dock="Top">
+                    <WrapPanel Margin="0,0,0,8">
+                        <Button Content="Tạo dự án" Command="{Binding NewProjectCommand}" AutomationProperties.AutomationId="NewProject" />
+                        <Button Content="Tải lại" Command="{Binding RefreshCommand}" AutomationProperties.AutomationId="RefreshProjects" />
+                    </WrapPanel>
+                    <Label Content="Tìm tên, mã hoặc tag" Padding="0" Target="{Binding ElementName=ProjectSearch}" />
+                    <TextBox x:Name="ProjectSearch" AutomationProperties.AutomationId="ProjectSearch"
+                             AutomationProperties.Name="Tìm tên, mã hoặc tag" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" />
+                    <ComboBox ItemsSource="{Binding Filters}" DisplayMemberPath="Label" ItemContainerStyle="{StaticResource NamedOption}" SelectedItem="{Binding Filter}"
+                              AutomationProperties.Name="Lọc theo lifecycle" AutomationProperties.AutomationId="LifecycleFilter" Margin="0,0,0,8" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Button Content="Mở dự án đã chọn" Command="{Binding OpenSelectedCommand}" HorizontalAlignment="Left"
+                            AutomationProperties.AutomationId="OpenSelectedProject" />
+                    <Label Content="Liên kết dự án" Padding="0" Target="{Binding ElementName=ProjectRoute}" />
+                    <TextBox x:Name="ProjectRoute" AutomationProperties.AutomationId="ProjectRoute"
+                             AutomationProperties.Name="Liên kết dự án" Text="{Binding Route, UpdateSourceTrigger=PropertyChanged}" />
+                    <Button Content="Mở liên kết" Command="{Binding OpenLinkCommand}" HorizontalAlignment="Left"
+                            AutomationProperties.AutomationId="OpenProjectLink" />
+                </StackPanel>
+                <Grid>
+                    <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}"
+                             AutomationProperties.Name="Danh sách dự án" AutomationProperties.AutomationId="ProjectList"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="4">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                    <TextBlock Foreground="{DynamicResource TextSecondary}">
+                                        <Run Text="{Binding Code, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Lifecycle, Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Text="Không có dự án phù hợp." Margin="12" IsHitTestVisible="False"
+                               >
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Rows.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </DockPanel>
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer.Style>
+                    <Style TargetType="ScrollViewer">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Editor}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ScrollViewer.Style>
+                <StackPanel DataContext="{Binding Editor}" Margin="4,0,12,0">
+                    <TextBlock Text="Chi tiết dự án" FontSize="20" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
+                    <StackPanel Visibility="{Binding Existing, Converter={StaticResource VisibleIf}}" Margin="0,6,0,12">
+                        <TextBlock Text="{Binding Lifecycle, StringFormat='Lifecycle · {0}'}" AutomationProperties.AutomationId="ProjectLifecycle" />
+                        <TextBlock Text="Health · Unknown" AutomationProperties.AutomationId="ProjectHealth" />
+                        <TextBlock Text="{Binding PauseReason}" />
+                        <TextBlock Text="{Binding PlanningStatus}" FontWeight="SemiBold" AutomationProperties.AutomationId="PlanningStatus" />
+                        <TextBlock Text="{Binding NextAction}" AutomationProperties.AutomationId="NextAction" />
+                        <TextBlock Text="{Binding PlannedHoursStatus}" AutomationProperties.AutomationId="PlannedHoursStatus" />
+                    </StackPanel>
+                    <TextBlock Text="Dự án lưu trữ · Chỉ đọc" FontWeight="SemiBold"
+                               AutomationProperties.AutomationId="ArchivedReadOnly"
+                               Visibility="{Binding Archived, Converter={StaticResource VisibleIf}}" />
+                    <StackPanel IsEnabled="{Binding Editable}">
+                        <Label Content="Mã dự án" Padding="0" Target="{Binding ElementName=Code}" />
+                        <TextBox x:Name="Code" AutomationProperties.AutomationId="Code" AutomationProperties.Name="Mã dự án"
+                                 Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsNew}" />
+                        <Label Content="Tên dự án" Padding="0" Target="{Binding ElementName=ProjectName}" />
+                        <TextBox x:Name="ProjectName" AutomationProperties.AutomationId="ProjectName" AutomationProperties.Name="Tên dự án"
+                                 Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                        <Label Content="Mô tả" Padding="0" Target="{Binding ElementName=ProjectDescription}" />
+                        <TextBox x:Name="ProjectDescription" AutomationProperties.AutomationId="ProjectDescription" AutomationProperties.Name="Mô tả"
+                                 Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" />
+                        <Label Content="Tags, cách nhau bằng dấu phẩy" Padding="0" Target="{Binding ElementName=Tags}" />
+                        <TextBox x:Name="Tags" AutomationProperties.AutomationId="Tags" AutomationProperties.Name="Tags, cách nhau bằng dấu phẩy"
+                                 Text="{Binding Tags, UpdateSourceTrigger=PropertyChanged}" />
+                        <Label Content="Giá trị từ 1 đến 5" Padding="0" Target="{Binding ElementName=ValueRating}" />
+                        <TextBox x:Name="ValueRating" AutomationProperties.AutomationId="ValueRating" AutomationProperties.Name="Giá trị từ 1 đến 5"
+                                 Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                        <Label Content="Ngày review (yyyy-MM-dd)" Padding="0" Target="{Binding ElementName=ReviewDate}" />
+                        <TextBox x:Name="ReviewDate" AutomationProperties.AutomationId="ReviewDate" AutomationProperties.Name="Ngày review (yyyy-MM-dd)"
+                                 Text="{Binding ReviewDate, UpdateSourceTrigger=PropertyChanged}" />
+                        <Label Content="Giờ dự kiến mỗi tuần (để trống nếu chưa biết)" Padding="0" Target="{Binding ElementName=PlannedHours}" />
+                        <TextBox x:Name="PlannedHours" AutomationProperties.AutomationId="PlannedHours" AutomationProperties.Name="Giờ dự kiến mỗi tuần (để trống nếu chưa biết)"
+                                 Text="{Binding PlannedHours, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+
+                    <TextBlock Text="Mục tiêu" FontSize="17" FontWeight="SemiBold" Margin="0,4,0,8" />
+                    <StackPanel Visibility="{Binding Existing, Converter={StaticResource VisibleIf}}">
+                        <ListBox ItemsSource="{Binding Goals}" SelectedItem="{Binding SelectedGoal}" DisplayMemberPath="Details.Title"
+                                 MaxHeight="120" AutomationProperties.Name="Mục tiêu của dự án" AutomationProperties.AutomationId="ProjectGoals" />
+                        <Button Content="Thêm mục tiêu" Click="OnNewGoal" IsEnabled="{Binding Editable}" HorizontalAlignment="Left"
+                                AutomationProperties.AutomationId="NewGoal" />
+                    </StackPanel>
+                    <StackPanel IsEnabled="{Binding Editable}">
+                        <Label Content="Tên mục tiêu" Padding="0" Target="{Binding ElementName=GoalTitle}" />
+                        <TextBox x:Name="GoalTitle" AutomationProperties.AutomationId="GoalTitle" AutomationProperties.Name="Tên mục tiêu"
+                                 Text="{Binding GoalTitle, UpdateSourceTrigger=PropertyChanged}" />
+                        <Label Content="Mô tả mục tiêu" Padding="0" Target="{Binding ElementName=GoalDescription}" />
+                        <TextBox x:Name="GoalDescription" AutomationProperties.AutomationId="GoalDescription" AutomationProperties.Name="Mô tả mục tiêu"
+                                 Text="{Binding GoalDescription, UpdateSourceTrigger=PropertyChanged}" />
+                        <CheckBox Content="Mục tiêu bắt buộc" IsChecked="{Binding GoalRequired}" />
+                    </StackPanel>
+                    <WrapPanel Visibility="{Binding ExistingEditable, Converter={StaticResource VisibleIf}}">
+                        <Button Content="Lưu mục tiêu" Command="{Binding DataContext.SaveGoalCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                AutomationProperties.AutomationId="SaveGoal" />
+                        <Button Content="Ngừng áp dụng mục tiêu" Command="{Binding DataContext.RetireGoalCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                AutomationProperties.AutomationId="RetireGoal" />
+                    </WrapPanel>
+                    <Button Content="Lưu dự án" Command="{Binding DataContext.SaveCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            AutomationProperties.AutomationId="SaveProject" HorizontalAlignment="Left" Margin="0,12,0,8"
+                            Visibility="{Binding Editable, Converter={StaticResource VisibleIf}}" />
+
+                    <StackPanel Visibility="{Binding Existing, Converter={StaticResource VisibleIf}}" Margin="0,14,0,4">
+                        <TextBlock Text="Trạng thái dự án" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <ComboBox ItemsSource="{Binding Transitions}" SelectedItem="{Binding Transition}" DisplayMemberPath="Label" ItemContainerStyle="{StaticResource NamedOption}"
+                                  AutomationProperties.Name="Chọn thao tác trạng thái dự án" AutomationProperties.AutomationId="LifecycleAction" Margin="0,0,0,8" />
+                        <StackPanel Visibility="{Binding Transition.NeedsReason, Converter={StaticResource VisibleIf}, FallbackValue=Collapsed}">
+                        <Label Content="Lý do tạm dừng hoặc mở lại" Padding="0" Target="{Binding ElementName=LifecycleReason}" />
+                        <TextBox x:Name="LifecycleReason" AutomationProperties.AutomationId="LifecycleReason" AutomationProperties.Name="Lý do tạm dừng hoặc mở lại"
+                                 Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding Transition.NeedsReviewDate, Converter={StaticResource VisibleIf}, FallbackValue=Collapsed}">
+                        <Label Content="Ngày review khi tạm dừng (yyyy-MM-dd)" Padding="0" Target="{Binding ElementName=PauseReviewDate}" />
+                        <TextBox x:Name="PauseReviewDate" AutomationProperties.AutomationId="PauseReviewDate" AutomationProperties.Name="Ngày review khi tạm dừng (yyyy-MM-dd)"
+                                 Text="{Binding PauseReviewDate, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <Button Content="Xem và xác nhận" Command="{Binding DataContext.ChangeLifecycleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                AutomationProperties.AutomationId="ApplyLifecycle" HorizontalAlignment="Left" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</Window>
