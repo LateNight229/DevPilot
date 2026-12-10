@@ -6,7 +6,7 @@ using ProjectOS.Application;
 
 namespace ProjectOS.Persistence;
 
-internal sealed class WorkItemStore(WorkspaceDbContext db, TimeProvider clock)
+internal sealed partial class WorkItemStore(WorkspaceDbContext db, TimeProvider clock)
     : IWorkspaceWriteHandler<CommitWorkItemChange>
 {
     public async Task<JsonElement> HandleAsync(CommitWorkItemChange command, CancellationToken cancellationToken)
@@ -109,7 +109,9 @@ internal sealed class WorkItemStore(WorkspaceDbContext db, TimeProvider clock)
                     break;
 
                 default:
-                    throw new WorkItemWriteException("Unknown work item change.");
+                    (kind, before, after) = await ApplyReadinessChangeAsync(change, workspace, project, id, now,
+                        cancellationToken).ConfigureAwait(false);
+                    break;
             }
         }
         catch (SqliteException exception) when (exception.SqliteExtendedErrorCode is 1555 or 2067)

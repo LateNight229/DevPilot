@@ -163,7 +163,7 @@ public sealed class ProjectStoreTests : IAsyncLifetime
         }
 
         await using var provider = await OpenAsync(initializeSettings: false);
-        Assert.Equal(5L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(6L, await SqlAsync("PRAGMA user_version;"));
         Assert.Equal("legacy", await SqlAsync("SELECT name FROM workspace;"));
         Assert.Equal("legacy device", await SqlAsync("SELECT label FROM device;"));
         Assert.Equal(9L, await SqlAsync("SELECT revision FROM workspace;"));
@@ -227,7 +227,7 @@ public sealed class ProjectStoreTests : IAsyncLifetime
             SELECT count(*) FROM audit_event WHERE operation = 'EditProject'
             AND json_extract(after_json, '$.Details.PlannedHoursPerWeek') = 3.5;
             """));
-        Assert.Equal(5L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(6L, await SqlAsync("PRAGMA user_version;"));
         var backup = Path.Combine(Assert.Single(Directory.GetDirectories(DatabasePath + ".backups")), "workspace.db");
         Assert.Equal(3L, await SqlAsync("PRAGMA user_version;", backup));
         Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;", backup));
@@ -363,7 +363,7 @@ public sealed class ProjectStoreTests : IAsyncLifetime
         var backup = Path.Combine(Assert.Single(Directory.GetDirectories(DatabasePath + ".backups")), "workspace.db");
         Assert.Equal(4L, await SqlAsync("PRAGMA user_version;", backup));
         Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;", backup));
-        Assert.Equal(5L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(6L, await SqlAsync("PRAGMA user_version;"));
         Assert.Equal(4L, await SqlAsync("""
             SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name IN ('work_node','milestone','phase','task');
             """));
@@ -386,6 +386,227 @@ public sealed class ProjectStoreTests : IAsyncLifetime
         Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM work_node;"));
         Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM pragma_foreign_key_check;"));
         Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;"));
+    }
+
+    [Fact]
+    public async Task CrossProjectDependencyCycleRollsBackWithPathAndDurableReceipts()
+    {
+        await using var provider = await OpenAsync();
+        var projects = provider.GetRequiredService<ProjectService>();
+        await SaveAsync(projects, 0, new RegisterProject("A", Details, []));
+        var other = Guid.NewGuid();
+        await projects.SaveAsync(Guid.NewGuid(), Request(0, new RegisterProject("B", Details, [])) with { ProjectId = other });
+        var work = provider.GetRequiredService<WorkItemService>();
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        var c = Guid.NewGuid();
+        await SaveWorkAsync(work, new AddTaskDraft(a, "A", "A", new(), new()));
+        await SaveWorkAsync(work, new AddTaskDraft(b, "B", "B", new(), new()), other);
+        await SaveWorkAsync(work, new AddTaskDraft(c, "C", "C", new(), new()));
+
+        var revision = (long)(await SqlAsync("SELECT revision FROM workspace;"))!;
+        var first = new WorkItemWriteRequest(workspace, device, Guid.NewGuid(), other, revision,
+            new AddDependency(Guid.NewGuid(), a, b));
+        var commandId = Guid.NewGuid();
+        var receipt = await work.SaveAsync(commandId, first);
+        await SaveWorkAsync(work, new AddDependency(Guid.NewGuid(), b, c));
+        var before = await SqlAsync(ReadinessState);
+        var error = await Assert.ThrowsAsync<DependencyCycleException>(() =>
+            SaveWorkAsync(work, new AddDependency(Guid.NewGuid(), c, a)));
+        Assert.Equal(new[] { a, b, c, a }, error.Cycle);
+        await Assert.ThrowsAsync<WorkItemWriteException>(() =>
+            SaveWorkAsync(work, new AddDependency(Guid.NewGuid(), a, b), other));
+        Assert.Equal(receipt.Result.GetRawText(), (await work.SaveAsync(commandId, first)).Result.GetRawText());
+        Assert.Equal(before, await SqlAsync(ReadinessState));
+        Assert.Equal(2L, await SqlAsync("SELECT count(*) FROM dependency WHERE retired_at IS NULL;"));
+        Assert.Equal(2L, await SqlAsync("SELECT count(*) FROM audit_event WHERE operation = 'AddDependency';"));
+        Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM pragma_foreign_key_check;"));
+        Assert.Equal("ok", await SqlAsync("PRAGMA integrity_check;"));
+    }
+
+    [Fact]
+    public async Task ReadinessCountsTwoOfSevenAndFirstTaskStartsWithoutCheckpoint()
+    {
+        await using var provider = await OpenAsync();
+        await RegisterActiveProjectAsync(provider);
+        var work = provider.GetRequiredService<WorkItemService>();
+        var task = Guid.NewGuid();
+        await SaveWorkAsync(work, new AddTaskDraft(task, "T1", "First", new(), new("Goal", "Scope")));
+        var before = await SqlAsync(ReadinessState);
+        var error = await Assert.ThrowsAsync<TaskReadinessException>(() =>
+            SaveWorkAsync(work, new MarkTaskReady(task, false)));
+        Assert.Equal(2, error.Readiness.PassedChecks);
+        Assert.Equal(28.6m, decimal.Round(error.Readiness.ClarityPercent, 1));
+        Assert.Contains(ReadinessCheck.Acceptance, error.Readiness.MissingChecks);
+        Assert.False(error.Readiness.CanReady);
+        Assert.Equal(before, await SqlAsync(ReadinessState));
+
+        await SaveWorkAsync(work, new UpdateTaskDraft(task, CompleteDraft));
+        await SaveWorkAsync(work, new AddTaskCriterion(Guid.NewGuid(), task, "AC1", "Report opens with one entry."));
+        await SaveWorkAsync(work, new MarkTaskReady(task, true));
+        await SaveWorkAsync(work, new StartTask(task));
+        Assert.Equal("InProgress", await SqlAsync("SELECT status FROM task;"));
+        Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM sqlite_schema WHERE name = 'checkpoint';"));
+        Assert.Equal(1L, await SqlAsync("SELECT count(*) FROM audit_event WHERE operation = 'StartTask';"));
+    }
+
+    [Fact]
+    public async Task StartRechecksAcceptanceAndManualRecordsCannotSatisfyPrerequisites()
+    {
+        await using var provider = await OpenAsync();
+        await RegisterActiveProjectAsync(provider);
+        var work = provider.GetRequiredService<WorkItemService>();
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        await AddReadyInputsAsync(work, a, "A");
+        await AddReadyInputsAsync(work, b, "B");
+        await SaveWorkAsync(work, new MarkTaskReady(a, true));
+        await SaveWorkAsync(work, new StartTask(a));
+        await SaveWorkAsync(work, new AddDependency(Guid.NewGuid(), a, b));
+        await SaveWorkAsync(work, new AddTaskAction(Guid.NewGuid(), b, TaskActionKind.Unblock, "A", "Review A", 30));
+        await SaveWorkAsync(work, new RecordTaskEvidence(Guid.NewGuid(), a, "test-run-1"));
+        var blocker = Guid.NewGuid();
+        await SaveWorkAsync(work, new OpenTaskBlocker(blocker, b, "Waiting for input", "Review input"));
+        var before = await SqlAsync(ReadinessState);
+        var incomplete = await Assert.ThrowsAsync<TaskReadinessException>(() =>
+            SaveWorkAsync(work, new MarkTaskReady(b, true)));
+        Assert.Equal(7, incomplete.Readiness.PassedChecks);
+        Assert.Equal(a, Assert.Single(incomplete.Readiness.UnsatisfiedPrerequisites));
+        Assert.Equal(blocker, Assert.Single(incomplete.Readiness.OpenBlockers));
+        await Assert.ThrowsAsync<WorkItemWriteException>(() => SaveWorkAsync(work, new StartTask(b)));
+        Assert.Equal(before, await SqlAsync(ReadinessState));
+        await SaveWorkAsync(work, new ResolveTaskBlocker(blocker, "Input received"));
+
+        // Inject acceptance facts into the temporary fixture. Owner acceptance commands belong to T013.
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<WorkspaceDbContext>();
+        var acceptance = Guid.NewGuid().ToString("D");
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE task SET status = 'Done', remaining_minutes = 0 WHERE id = {a.ToString("D")};
+            """);
+        await Assert.ThrowsAsync<TaskReadinessException>(() => SaveWorkAsync(work, new MarkTaskReady(b, true)));
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO acceptance(id,node_id,node_revision,accepted_at,actor,reason,command_id)
+            SELECT {acceptance},id,revision,0,'Owner','Verified fixture',{Guid.NewGuid().ToString("D")}
+            FROM task WHERE id = {a.ToString("D")}
+            """);
+        await SaveWorkAsync(work, new MarkTaskReady(b, true));
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO acceptance_invalidation(id,acceptance_id,reason,invalidated_at,actor,command_id)
+            VALUES ({Guid.NewGuid().ToString("D")},{acceptance},'Reopened',1,'Owner',{Guid.NewGuid().ToString("D")})
+            """);
+        before = await SqlAsync(ReadinessState);
+        var invalidated = await Assert.ThrowsAsync<TaskReadinessException>(() => SaveWorkAsync(work, new StartTask(b)));
+        Assert.Equal(a, Assert.Single(invalidated.Readiness.UnsatisfiedPrerequisites));
+        Assert.Equal(before, await SqlAsync(ReadinessState));
+        Assert.Equal("Unverified", await SqlAsync("SELECT verification_state FROM evidence;"));
+        Assert.Equal("Open", await SqlAsync("SELECT status FROM action_item;"));
+        Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM pragma_foreign_key_check;"));
+    }
+
+    [Fact]
+    public async Task StartingThirdLeafRejectsAtWorkspaceWipCap()
+    {
+        await using var provider = await OpenAsync();
+        await RegisterActiveProjectAsync(provider);
+        var work = provider.GetRequiredService<WorkItemService>();
+        var tasks = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
+        foreach (var task in tasks)
+        {
+            await AddReadyInputsAsync(work, task, task.ToString("D"));
+            await SaveWorkAsync(work, new MarkTaskReady(task, true));
+        }
+
+        await SaveWorkAsync(work, new StartTask(tasks[0]));
+        await SaveWorkAsync(work, new StartTask(tasks[1]));
+        var before = await SqlAsync(ReadinessState);
+        await Assert.ThrowsAsync<WorkItemWriteException>(() => SaveWorkAsync(work, new StartTask(tasks[2])));
+        Assert.Equal(before, await SqlAsync(ReadinessState));
+        Assert.Equal(2L, await SqlAsync("SELECT count(*) FROM task WHERE status = 'InProgress';"));
+    }
+
+    [Fact]
+    public async Task UpgradeFromWorkItemSchemaPreservesDraftAndRequiresCurrentMilestoneAcceptance()
+    {
+        Directory.CreateDirectory(directory);
+        var options = new DbContextOptionsBuilder<WorkspaceDbContext>().UseSqlite(new SqliteConnectionStringBuilder
+        {
+            DataSource = DatabasePath, Pooling = false, ForeignKeys = true
+        }.ToString()).Options;
+        var milestone = Guid.NewGuid().ToString("D");
+        var task = Guid.NewGuid();
+        var taskId = task.ToString("D");
+        await using (var legacy = new WorkspaceDbContext(options))
+        {
+            await legacy.Database.MigrateAsync("20261210000200_WorkItemSchema");
+            await legacy.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO workspace(id,name,created_at) VALUES ({workspace.ToString("D")},'Legacy',0);
+                INSERT INTO device(id,workspace_id,label,registered_at)
+                VALUES ({device.ToString("D")},{workspace.ToString("D")},'Legacy device',0);
+                INSERT INTO project(id,workspace_id,code,name,lifecycle,created_at,updated_at)
+                VALUES ({project.ToString("D")},{workspace.ToString("D")},'LEGACY','Legacy','Draft',0,0);
+                INSERT INTO work_node(id,project_id,kind,created_at)
+                VALUES ({milestone},{project.ToString("D")},'Milestone',0),
+                       ({taskId},{project.ToString("D")},'Task',0);
+                INSERT INTO milestone(id,project_id,code,title,revision)
+                VALUES ({milestone},{project.ToString("D")},'M1','Legacy milestone',2);
+                INSERT INTO task(id,project_id,code,title,status,created_at,updated_at)
+                VALUES ({taskId},{project.ToString("D")},'T1','Legacy draft','Backlog',0,0);
+                """);
+        }
+
+        await using var provider = await OpenAsync(initializeSettings: false);
+        var backup = Path.Combine(Assert.Single(Directory.GetDirectories(DatabasePath + ".backups")), "workspace.db");
+        Assert.Equal(5L, await SqlAsync("PRAGMA user_version;", backup));
+        Assert.Equal("Legacy milestone", await SqlAsync("SELECT title FROM milestone;"));
+        Assert.Equal(6L, await SqlAsync("PRAGMA user_version;"));
+        Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM acceptance;"));
+        Assert.Equal("Legacy draft", await SqlAsync("SELECT title FROM task;"));
+        var work = provider.GetRequiredService<WorkItemService>();
+        await SaveWorkAsync(work, new UpdateTaskDraft(task, CompleteDraft));
+        await SaveWorkAsync(work, new AddTaskCriterion(Guid.NewGuid(), task, "AC1", "Report opens with one entry."));
+        var edge = Guid.NewGuid();
+        await SaveWorkAsync(work, new AddDependency(edge, Guid.Parse(milestone), task));
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<WorkspaceDbContext>();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO acceptance(id,node_id,node_revision,accepted_at,actor,reason,command_id)
+            VALUES ({Guid.NewGuid().ToString("D")},{milestone},1,0,'Owner','Stale fixture',{Guid.NewGuid().ToString("D")})
+            """);
+        var stale = await Assert.ThrowsAsync<TaskReadinessException>(() => SaveWorkAsync(work, new MarkTaskReady(task, true)));
+        Assert.Equal(Guid.Parse(milestone), Assert.Single(stale.Readiness.UnsatisfiedPrerequisites));
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO acceptance(id,node_id,node_revision,accepted_at,actor,reason,command_id)
+            VALUES ({Guid.NewGuid().ToString("D")},{milestone},2,1,'Owner','Current fixture',{Guid.NewGuid().ToString("D")})
+            """);
+        await SaveWorkAsync(work, new MarkTaskReady(task, true));
+        await SaveWorkAsync(work, new RetireDependency(edge));
+        Assert.Equal("Backlog", await SqlAsync("SELECT status FROM task;"));
+        Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM dependency WHERE retired_at IS NULL;"));
+        Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM pragma_foreign_key_check;"));
+    }
+
+    private static readonly TaskDraft CompleteDraft =
+        new("Publish a report", "One local report", "Fixture", "Report", "Open the fixture", 30, 30);
+
+    private const string ReadinessState = """
+        SELECT json_array((SELECT revision FROM workspace), (SELECT count(*) FROM audit_event),
+            (SELECT count(*) FROM command_receipt), (SELECT count(*) FROM dependency),
+            (SELECT total(revision) FROM task));
+        """;
+
+    private async Task RegisterActiveProjectAsync(ServiceProvider provider)
+    {
+        var projects = provider.GetRequiredService<ProjectService>();
+        await SaveAsync(projects, 0, new RegisterProject("T012", Details, [new("Goal", null)]));
+        await SaveAsync(projects, 0, new ChangeProjectLifecycle(ProjectLifecycle.Active,
+            new(OwnerConfirmed: true, GoalsConfirmed: true, HasNextOrPlanningAction: true)));
+    }
+
+    private async Task AddReadyInputsAsync(WorkItemService work, Guid id, string code)
+    {
+        await SaveWorkAsync(work, new AddTaskDraft(id, code, code, new(), CompleteDraft));
+        await SaveWorkAsync(work, new AddTaskCriterion(Guid.NewGuid(), id, "AC1", "Report opens with one entry."));
     }
 
     private async Task<WriteReceipt> SaveWorkAsync(WorkItemService service, WorkItemChange change, Guid? projectId = null)
