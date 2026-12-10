@@ -29,6 +29,7 @@ public static class PersistenceServices
         services.AddSingleton<ProjectService>();
         services.AddScoped<IWorkspaceWriteHandler<CommitProjectChange>, ProjectStore>();
         services.AddSingleton<IWorkItemReader, WorkItemReader>();
+        services.AddSingleton<IScopePlanReader, ScopePlanReader>();
         services.AddSingleton<WorkItemService>();
         services.AddScoped<IWorkspaceWriteHandler<CommitWorkItemChange>, WorkItemStore>();
         return services;
