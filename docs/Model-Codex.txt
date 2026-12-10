@@ -1,0 +1,71 @@
+
+Bảng cập nhật Project OS (T013 – T078) sau khi hạ tối đa
+
+
+ID	Tên Task	Model
+T013	Task/milestone acceptance và reopen	Sol Light
+T014	Baseline B0, plan revision và scope mapping	Sol Medium
+T015	Roadmap revision, timeline và preview diff	GPT Luna
+T016	Actual/Expected Progress và rollup	Sol Light
+T017	Health, snapshots và evaluation projection	Sol Light
+T018	Command Center, Tasks và Search	GPT Luna
+T019	Portable import/export và first usable gate	Sol Light
+T020	Work session và segment lifecycle	Sol Light
+T021	Heartbeat, sleep/crash và adjustment	Sol Light
+T022	Checkpoint revision và pending inbox	Sol Light
+T023	Resume Center và mở context	GPT Luna
+T024	Task Clarity Engine và action generation	Sol Light
+T025	Clarity/Blocker UI và manual review	GPT Luna
+T026	Switch Project, Focus Session và tray actions	Sol Light
+T027	Dogfood integration và G-M2 evidence	GPT Luna
+T028	Calendar, capacity và allocation model	Sol Light
+T029	Rule version settings và capacity UI	GPT Luna
+T030	Priority Engine và actionable candidates	Sol Medium
+T031	Priority breakdown, pin và owner override	GPT Luna
+T032	Daily Planner scheduling và unscheduled queue	Sol Medium
+T033	Daily plan revisions và approve/replan	Sol Light
+T034	Daily Review và carry-over	GPT Luna
+T035	Briefing, inactivity và recovery cơ bản	Sol Light
+T036	Notification policy và Windows delivery	Sol Light
+T037	Today, Reviews và Settings UX tích hợp	GPT Luna
+T038	Regression Personal PM và G-M3 evidence	GPT Luna
+T039	Git repository binding và read-only CLI	Sol Light
+T040	Watcher, debounce và periodic reconciliation	Sol Light
+T041	Git evidence, activity và Resume enrichment	GPT Luna
+T042	Markdown import và preview mapping	Sol Light
+T043	Manifest V1 và source ownership	Sol Light
+T044	Task context export và agent templates	GPT Luna
+T045	Agent Report ingestion và quarantine	Sol Light
+T046	Inbox review, evidence và checkpoint proposal	Sol Light
+T047	Three-way reconciliation và durable writeback	Astra Light
+T048	Writeback review UI và manual fallback	GPT Luna
+T049	GitHub/GitLab read-only remote adapters	Sol Light
+T050	Remote mapping UX và live smoke	GPT Luna
+T051	Analytics, Focus Guard và weekly allocation	Sol Light
+T052	Notification Center, weekly review và G-M4	GPT Luna
+T053	Forecast inputs và calibration	Sol Light
+T054	Shared-capacity forecast simulator	Sol Medium
+T055	Forecast projection, freshness và health integration	Sol Light
+T056	Recovery và What-if Engine	Sol Medium
+T057	Recovery compare/approve và revision application	GPT Luna
+T058	AI provider port, consent và budget	Sol Light
+T059	Real provider adapter và diagnostics	Sol Light
+T060	Structured AI proposal pipeline	Sol Light
+T061	AI use cases: breakdown, context và portfolio Q&A	Sol Light
+T062	Forecast/Recovery/AI UX hoàn thiện	GPT Luna
+T063	Local RC regression và G-M5	GPT Luna
+T064	Finalize typed cloud command contracts	Sol Light
+T065	Cloud Auth, ownership và RLS	Sol Medium
+T066	Server command validation và sequenced change log	Sol Medium
+T067	Local durable outbox/inbox và device binding	Sol Light
+T068	Push/pull coordinator và retry	Sol Medium
+T069	Snapshot bootstrap, ack và Sync status	Sol Light
+T070	Conflict policy, resolution và tombstones	Astra Light
+T071	Overlap handling, account/device and restore reconcile	Sol Medium
+T072	Cloud settings, conflict inbox và device UI	GPT Luna
+T073	Windows installer, startup và upgrade/rollback	Sol Light
+T074	Performance, accessibility và localization	Sol Light
+T075	Security hardening và operational diagnostics	Sol Light
+T076	Full regression và traceability verification	Sol Light
+T077	Two-device offline UAT và backup disaster drill	GPT Luna
+T078	Release candidate, docs và G-M6 sign-off	GPT Luna
