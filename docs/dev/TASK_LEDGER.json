@@ -275,13 +275,15 @@
       "gate_prerequisites": [
         "G-M0"
       ],
-      "state": "InProgress",
-      "owner_acceptance_ref": null,
-      "evidence_refs": [],
+      "state": "Done",
+      "owner_acceptance_ref": "docs/dev/decisions/T011_ACCEPTED_2026-12-10.json",
+      "evidence_refs": [
+        "docs/dev/reports/T011.md"
+      ],
       "assignment_ref": "docs/dev/assignments/T011.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
-      "next_action": "Đọc phạm vi và AC của WP-M1-02, kiểm tra dependency; Migration work_node/task/milestone/phase."
+      "next_action": "Đã nghiệm thu ngày 2026-12-10."
     },
     {
       "task_code": "T012",
@@ -295,10 +297,10 @@
       "gate_prerequisites": [
         "G-M0"
       ],
-      "state": "Backlog",
+      "state": "InProgress",
       "owner_acceptance_ref": null,
       "evidence_refs": [],
-      "assignment_ref": null,
+      "assignment_ref": "docs/dev/assignments/T012.md",
       "actual_human_minutes": null,
       "remaining_minutes": null,
       "next_action": "Đọc phạm vi và AC của WP-M1-02, kiểm tra dependency; Finish-to-start cross-project, cycle detection, 7 mục readiness, minimal blocker/action/evidence."

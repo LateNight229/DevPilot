@@ -29,7 +29,7 @@ public sealed class WorkspaceRecoveryTests : IDisposable
         var backup = Path.Combine(directory, "snapshot");
         var manifest = await source.GetRequiredService<IWorkspaceRecovery>().BackupAsync(backup, workspaceId);
         Assert.Equal(workspaceId, manifest.WorkspaceId);
-        Assert.Equal(5, manifest.SchemaVersion);
+        Assert.Equal(6, manifest.SchemaVersion);
 
         var target = Path.Combine(directory, "blank.db");
         await using var restored = Provider(target);
@@ -331,7 +331,7 @@ public sealed class WorkspaceRecoveryTests : IDisposable
         return command.ExecuteScalar();
     }
 
-    private static void AssertHealthy(string path, string name, long revision, long schema = 5)
+    private static void AssertHealthy(string path, string name, long revision, long schema = 6)
     {
         using var connection = Open(path);
         Assert.Equal(name, Sql(connection, "SELECT name FROM workspace;"));
