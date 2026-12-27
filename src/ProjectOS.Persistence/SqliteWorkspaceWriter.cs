@@ -107,8 +107,8 @@ internal sealed class SqliteWorkspaceWriter : IWorkspaceWriter, IWorkspaceRecove
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken)
             .ConfigureAwait(false);
-        await WorkspaceDatabase.CheckSchemaAsync(connection, transaction.GetDbTransaction(), allowEmpty: false,
-            cancellationToken).ConfigureAwait(false);
+        await database.CheckProjectSchemaAsync(connection, transaction.GetDbTransaction(), cancellationToken)
+            .ConfigureAwait(false);
 
         var existing = await context.Receipts.FindAsync([write.CommandId], cancellationToken).ConfigureAwait(false);
         if (existing is not null)

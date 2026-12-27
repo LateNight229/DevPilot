@@ -1,8 +1,3 @@
-const samples = {
- DP: ["P1", 2, 0, 12, "Kiểm tra bố cục", "Đối chiếu tiến độ", "Chốt giao diện"],
- QSA: ["P2", 8, 4, 9, "So sánh tín hiệu", "Kiểm tra dữ liệu", "Duyệt kịch bản"],
- WEB: ["P3", 15, 6, 6, "Chọn danh mục", "Soạn mô tả", "Duyệt hình ảnh"]
-};
 const now = new Date();
 const day = ago => new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()-ago)).toISOString().slice(0,10);
 const time = hours => new Date(now-hours*3600000).toLocaleString("vi-VN");
@@ -10,40 +5,26 @@ const settings = {deadline:3, inactivity:3, stale:2, backup:"Tắt"};
 const projects = [];
 const columns = ["To Do","In Progress","Review","Done"];
 
-function fixture(project,id) {
- const [priority, due, idle, total, first, second, third] = samples[project.code];
- const names = ["Xác định mục tiêu","Lập kế hoạch","Chọn dữ liệu","Kiểm tra nguồn",
-   "Chuẩn bị mẫu","Kiểm tra mẫu","Đối chiếu kết quả","Tổng hợp",first,second,third,"Bàn giao"];
- const offsets = [150,82,25,12,12,5,2,2];
- const accepted = {DP:8,QSA:5,WEB:0}[project.code];
- if(accepted) names.splice(accepted,3,first,second,third);
- const tasks = Array.from({length:total},(_,i)=>{
-   const date = i<accepted ? day(offsets[i]+idle) : null;
-   const work = project.state==="Active" && i===accepted;
-   const review = project.state==="Active" && i===accepted+1;
-   return {
-     code:project.code+"-"+String(i+1).padStart(2,"0"),
-     name:names[i], date, status:date?"Done":work?"In Progress":review?"Review":"To Do",
-     blocker:work && project.code==="DP"?"Chờ dữ liệu mẫu":null,
-     executor:work ? (project.code==="DP"?"Codex":"OpenCode"):null,
-     hours:work && project.code==="DP"?5:null,
-     checkpoint:work?"Đã ghi kết quả bước đầu":null
-   };
- });
- return {...project,id,priority,due,idle,tasks};
+function projectData(project,id) {
+ const tasks=project.leaves.map(t=>({...t,name:t.title,status:t.state||"Unknown",hours:null,
+   date:t.acceptedAt===null?null:new Date(t.acceptedAt).toLocaleDateString("sv-SE",{timeZone:"Asia/Ho_Chi_Minh"})}));
+ const idle=Math.floor((Date.now()-Date.parse(project.updatedAt))/86400000);
+ const due=project.profile.deadline?Math.round((Date.parse(project.profile.deadline)-Date.parse(day(0)))/86400000):Infinity;
+ return {...project,uuid:project.id,id,tasks,idle,due};
 }
 const $=id=>document.getElementById(id);
-let selected=0,view="overview",period=14,chosenDate=null;
+let selected=0,view="overview",period=14,chosenDate=null,csrf;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const count=(p,s)=>p.tasks.filter(t=>t.status===s).length;
-const pct=p=>Math.round(count(p,"Done")/p.tasks.length*100);
+const pct=p=>p.tasks.length?Math.round(count(p,"Done")/p.tasks.length*100):0;
+const percent=p=>p.tasks.length?pct(p)+"%":"N/A";
 const bar=p=>`<div class="bar-track" role="progressbar" aria-label="Accepted tasks" aria-valuenow="${pct(p)}" aria-valuemin="0" aria-valuemax="100"><div class="bar-fill"></div></div>`;
 const badge=s=>`<span class="badge ${({"Done":"green","In Progress":"blue","Review":"amber","Active":"green"})[s]||""}">${esc(s)}</span>`;
 function renderFeed(){
  const search=$("project-search").value.toLowerCase(), filter=$("project-filter").value;
  const filtered=projects.filter(p=>(p.name+" "+p.code).toLowerCase().includes(search)&&(filter==="all"||p.state===filter));
  $("project-count").textContent=filtered.length+" / "+projects.length;
- $("feed").innerHTML=filtered.length?filtered.map(p=>`<button class="feed-card ${p.id===selected?"active":""}" data-project="${p.id}" aria-pressed="${p.id===selected}"><span class="feed-main"><b>${esc(p.name)}</b><small>${count(p,"Done")}/${p.tasks.length} Done · ${pct(p)}%</small>${bar(p)}</span>${badge(p.state)}</button>`).join(""):"<p class='muted'>Không tìm thấy dự án.</p>";
+ $("feed").innerHTML=filtered.length?filtered.map(p=>`<button class="feed-card ${p.id===selected?"active":""}" data-project="${p.id}" aria-pressed="${p.id===selected}"><span class="feed-main"><b>${esc(p.name)}</b><small>${count(p,"Done")}/${p.tasks.length} Done · ${percent(p)}</small>${bar(p)}</span>${badge(p.state)}</button>`).join(""):"<p class='muted'>Không tìm thấy dự án.</p>";
  updateBars();
 }
 function updateBars(){
@@ -54,14 +35,18 @@ function updateBars(){
 function heading(p,t,sub=""){return `<div class="panel-head"><div><h2>${esc(t)}</h2><span class="panel-sub">${esc(p.name)}${sub?" · "+esc(sub):""}</span></div>${badge(p.state)}</div>`}
 
 const progress = tasks => tasks.filter(t=>t.date).length+"/"+tasks.length;
-const taskLabel = t => t.code+" · "+esc(t.name);
+const taskLabel = t => esc(t.code)+" · "+esc(t.name);
 const warning = t => t.blocker ? '<span class="badge amber">Blocked</span> '+esc(t.blocker) : "";
 const list = tasks => tasks.map(t=>`<div class="tree-row"><span>${taskLabel(t)} <small>${warning(t)}</small></span>${badge(t.status)}</div>`).join("") || "Không có task";
 
 function phases(p) {
- return ["Chuẩn bị","Thực hiện","Bàn giao"].map((name,i)=>({
-   title:"Phase "+(i+1)+" · "+name, tasks:p.tasks.slice(i*4,i*4+4)
- })).filter(group=>group.tasks.length);
+ const groups=new Map();
+ for(const task of p.tasks) {
+   const title=task.phase||task.milestone||"Chưa phân nhóm";
+   if(!groups.has(title)) groups.set(title,{title:esc(title),tasks:[]});
+   groups.get(title).tasks.push(task);
+ }
+ return [...groups.values()];
 }
 
 function groupProgress(title,tasks) {
@@ -74,32 +59,72 @@ function roadmap(p) {
  const groups=phases(p);
  const current=groups.find(group=>group.tasks.some(t=>!t.date));
  return groups.map(({title,tasks},i)=>{
-   const milestones = ["A","B"].map((letter,j)=>{
-     const group = tasks.slice(j*2,j*2+2);
-     return group.length ? `<details open><summary>${groupProgress("Milestone "+(i+1)+letter,group)}</summary>${list(group)}</details>` : "";
-   });
-   return `<details class="phase" ${groups[i]===current?"open":""}><summary>${groupProgress(title,tasks)}</summary>${milestones.join("")}</details>`;
- }).join("");
+   return `<details class="phase" ${groups[i]===current?"open":""}><summary>${groupProgress(title,tasks)}</summary>${list(tasks)}</details>`;
+ }).join("")||"Chưa có task";
 }
 
 function board(p) {
  return `<div class="board">${columns.map(s=>`<div class="board-column">
  <div class="row">${badge(s)}<small>${count(p,s)}</small></div>
  <div class="board-stack" tabindex="0" role="region" aria-label="${s}">
- ${p.tasks.filter(t=>t.status===s).map(t=>`<div class="board-card"><small class="mono">${t.code}</small>
+ ${p.tasks.filter(t=>t.status===s).map(t=>`<div class="board-card"><small class="mono">${esc(t.code)}</small>
  <p>${esc(t.name)}</p>${warning(t)}${t.date||""}</div>`).join("")}</div></div>`).join("")}</div>`;
 }
 
 function details(p) {
- return `<div class="project-actions">${["Add Project","Edit Project","Import Roadmap"].map(label=>`<button disabled>${label}</button>`).join("")}
- <small>Chưa triển khai</small></div>
+ const next=p.tasks.find(t=>t.id===p.profile.nextTaskId && t.status==="To Do");
+ const targets={Draft:["Active","Archived"],Active:["Paused","Completed","Archived"],
+   Paused:["Active","Completed","Archived"],Completed:["Active","Archived"],Archived:[p.previous]};
+ return `<div class="project-actions"><button data-edit="add">Add Project</button>
+ <button data-edit="edit" ${p.state==="Archived"?"disabled":""}>Edit Project</button>
+ <button disabled>Import Roadmap</button>
+ ${targets[p.state].map(t=>`<button data-target="${t}">${p.state==="Archived"?"Restore":p.state==="Completed"&&t==="Active"?"Reopen":t}</button>`).join("")}</div>
  <div class="project-summary"><div class="stat"><h3>Thông tin · ${esc(p.code)}</h3>
- <p>${esc(p.description)}</p>${p.tags.map(badge).join(" ")}
- <h3>Mục tiêu</h3><ul>${p.goals.map(g=>`<li>${esc(g)}</li>`).join("")}</ul></div>
+ <p>${esc(p.description||"")}</p>${p.tags.map(badge).join(" ")}
+ <h3>Mục tiêu</h3><ul>${p.goals.map(g=>`<li>${esc(g)}</li>`).join("")}</ul>
+ <h3>Scope</h3><p>${esc(p.profile.scope||"—")}</p>
+ <h3>Next Task</h3>${next?list([next])+dependencyText(next):"Chưa chọn"}
+ <h3>Current</h3>${list(p.tasks.filter(t=>t.status==="In Progress"))}</div>
  <div class="stat"><h3>Thông số</h3>
- <div class="tree-row">Priority <strong>${p.priority}</strong></div>
- <div class="tree-row">Deadline <span>${day(-p.due)}</span></div>
- <div class="tree-row">Cập nhật <span>${time(p.idle*24)}</span></div></div></div>`;
+ <div class="tree-row">Priority <strong>P${p.profile.priority}</strong></div>
+ <div class="tree-row">Repo <span>${esc(p.profile.repoPath||"—")}</span></div>
+ <div class="tree-row">Deadline <span>${p.profile.deadline||"—"}</span></div>
+ <div class="tree-row">Xem lại <span>${p.nextReviewDate||"—"}</span></div>
+ <div class="tree-row">Cập nhật <span>${new Date(p.updatedAt).toLocaleString("vi-VN")}</span></div>
+ <p>${esc(p.pauseReason||"")}</p></div></div>`;
+}
+
+function dependencyText(task) {
+ return task.dependencies.length?`<small>Chờ ${esc(task.dependencies.join(", "))}</small>`:"";
+}
+
+function projectForm(p) {
+ const profile=p?.profile||{};
+ const field=(name,label,value,type="text",required=false)=>`<label>${label}
+ <input name="${name}" type="${type}" value="${esc(value??"")}" ${required?"required":""}></label>`;
+ const tasks=p?.tasks.filter(t=>t.status==="To Do")||[];
+ return `<form id="project-form"><div class="fieldgrid">
+ <label>Mã <input name="code" value="${esc(p?.code||"")}" ${p?"readonly":"required"}></label>
+ ${field("name","Tên",p?.name,"text",true)}
+ ${field("goal","Mục tiêu",profile.goal,"text",true)}
+ ${field("scope","Scope",profile.scope)}
+ ${field("repoPath","Repo",profile.repoPath)}
+ <label>Priority <select name="priority">${[1,2,3,4,5].map(i=>`<option value="${i}" ${i===(profile.priority??3)?"selected":""}>P${i}</option>`).join("")}</select></label>
+ ${field("deadline","Deadline",profile.deadline,"date")}
+ ${field("nextReviewDate","Xem lại",p?.nextReviewDate,"date",p?.state==="Paused")}
+ <label>Next Task <select name="nextTaskId"><option value="">Chưa chọn</option>
+ ${tasks.map(t=>`<option value="${t.id}" ${t.id===profile.nextTaskId?"selected":""}>${taskLabel(t)}${t.dependencies.length?" · Chờ "+esc(t.dependencies.join(", ")):""}</option>`).join("")}</select></label>
+ </div><div class="project-actions"><button class="primary">Lưu</button><button type="button" data-cancel>Hủy</button><output></output></div></form>`;
+}
+
+function lifecycleForm(p,target) {
+ const reason=target==="Paused"||p.state==="Completed"&&target==="Active";
+ const review=target==="Paused"||p.state==="Draft"&&target==="Active";
+ return `<form id="lifecycle-form" data-target-state="${target}"><h3>${p.state} → ${target}</h3>
+ <div class="fieldgrid">${reason?'<label>Lý do <input name="reason" required></label>':""}
+ ${review?`<label>Ngày xem lại <input type="date" name="nextReviewDate" required value="${p.nextReviewDate||""}"></label>`:""}</div>
+ <label><input type="checkbox" name="confirmed" required> Owner xác nhận ${target==="Completed"?"toàn bộ leaf đã nghiệm thu":target==="Active"?"mục tiêu và kế hoạch": "chuyển trạng thái"}</label>
+ <div class="project-actions"><button class="primary">Xác nhận</button><button type="button" data-cancel>Hủy</button><output></output></div></form>`;
 }
 
 function stale(t) {
@@ -107,10 +132,9 @@ function stale(t) {
 }
 
 function currentWork(p) {
- return p.tasks.filter(t=>t.executor).map(t=>`<div class="board-card">
+ return p.tasks.filter(t=>t.status==="In Progress").map(t=>`<div class="board-card">
  <div class="tree-row"><b>${taskLabel(t)}</b>${badge(t.hours===null?"Unknown":stale(t)?"Stale":"Gần đây")}</div>
- <p>Executor · ${t.executor} ${warning(t)}</p>
- <p>Checkpoint · ${t.checkpoint}</p>
+ <p>Executor · Unknown ${warning(t)}</p>
  <p>Last activity · ${t.hours===null?"Thiếu thời điểm quan sát":time(t.hours)}</p>
  </div>`).join("") || "Chưa có công việc đang thực hiện";
 }
@@ -130,7 +154,7 @@ function reminders(p) {
 function preferences() {
  const field=(key,label)=>`<label>${label} <input type="number" min="1" max="365" required name="${key}" value="${settings[key]}"></label>`;
  return `<form id="preferences"><h3>Nguồn dữ liệu</h3>
- <select disabled aria-label="Nguồn"><option>SQLite DP01 tạm + fixture DEMO</option></select>
+ <select disabled aria-label="Nguồn"><option>SQLite v9</option></select>
  <h3>Reminders</h3><div class="fieldgrid">
  ${field("deadline","Deadline trước (ngày)")}${field("inactivity","Inactivity (ngày)")}${field("stale","Stale (giờ)")}</div>
  <p>Blocked và Review · nhắc ngay</p>
@@ -194,7 +218,7 @@ function distribution(p) {
  const colors=["text-soft","accent","amber","green"];
  let offset=0;
  const segments=columns.map((status,i)=>{
-   const length=100*count(p,status)/p.tasks.length;
+   const length=p.tasks.length?100*count(p,status)/p.tasks.length:0;
    const segment=`<circle cx="55" cy="55" r="47" pathLength="100" stroke="var(--${colors[i]})"
     stroke-dasharray="${length} 100" stroke-dashoffset="${-offset}"/>`;
    offset+=length;
@@ -202,21 +226,20 @@ function distribution(p) {
  });
  return `<div class="distribution"><div class="donut">
  <svg viewBox="0 0 110 110" fill="none" stroke-width="13" aria-hidden="true">${segments.join("")}</svg>
- <div><b>${pct(p)}%</b><small>${progress(p.tasks)}</small></div></div>
+ <div><b>${percent(p)}</b><small>${progress(p.tasks)}</small></div></div>
  <div>${columns.map(s=>`<div class="tree-row">${badge(s)}<strong>${count(p,s)}</strong></div>`).join("")}</div></div>`;
 }
 
 function overview(p) {
- const index=p.tasks.findIndex(t=>!t.date);
- const next=p.tasks.find(t=>t.status==="To Do");
- const milestone=p.state==="Draft"?"Chưa bắt đầu":Math.floor(index/4)+1+(index%4<2?"A":"B");
+ const next=p.tasks.find(t=>t.id===p.profile.nextTaskId&&t.status==="To Do");
+ const milestone=esc(p.tasks.find(t=>!t.date)?.milestone||"—");
  return `<div class="overview-grid"><div class="stat"><h3>Roadmap Progress</h3>
  <small>Milestone hiện tại · ${milestone}</small>
  <div class="phase-progress">${phases(p).map(g=>groupProgress(g.title,g.tasks)).join("")}</div></div>
  <div class="stat"><h3>Task Distribution</h3>${distribution(p)}</div>
  <div class="stat"><h3>Current Work</h3>${currentWork(p)}</div>
  <div class="stat"><h3>Next Actions</h3>${list(p.tasks.filter(t=>t.status==="Review"))}
- ${next?list([next]):"Không có task"}</div></div>
+ ${next?list([next])+dependencyText(next):"Chưa chọn Next Task"}</div></div>
  <h3>Activity · 7 ngày gần nhất</h3>${trend(p,7,true)}`;
 }
 
@@ -233,17 +256,22 @@ function scopedContent(p,screen) {
 function render() {
  const p=projects[selected];
  const screens={overview,projects:details,roadmap,board,work:currentWork,history,reminders,settings:preferences};
- const metrics=[["Progress",pct(p)+"%",progress(p.tasks)+" Done"],["In Progress",count(p,"In Progress"),"Đã ghi nhận"],
- ["Review",count(p,"Review"),"Chờ Owner"],["Blocked",p.tasks.filter(t=>t.blocker).length,"Cờ cảnh báo"]];
- $("kpis").hidden=view==="history";
+ const metrics=p?[["Progress",percent(p),progress(p.tasks)+" Done"],["In Progress",count(p,"In Progress"),"Đã ghi nhận"],
+ ["Review",count(p,"Review"),"Chờ Owner"],["Blocked",p.tasks.filter(t=>t.blocker).length,"Cờ cảnh báo"]]:[];
+ $("kpis").hidden=!p||view==="history";
  $("kpis").innerHTML=metrics.map(([k,v,s])=>`<div class="kpi-card"><span class="kpi-label">${k}</span><b class="kpi-val">${v}</b><span class="kpi-sub">${s}</span></div>`).join("");
- $("health").textContent=p.code+" · "+p.name;
+ $("health").textContent=p?p.code+" · "+p.name:"Chưa có dự án";
  document.querySelectorAll("[data-view]").forEach(b=>{
    b.classList.toggle("active",b.dataset.view===view);
    if(b.dataset.view===view) b.setAttribute("aria-current","page");
    else b.removeAttribute("aria-current");
  });
  const title=document.querySelector('[data-view="'+view+'"]').lastChild.textContent.trim();
+ if(!p){
+   $("content").innerHTML='<button data-edit="add">Add Project</button>';
+   renderFeed();
+   return;
+ }
  const all=scopes[view]==="all";
  $("content").innerHTML=(all?`<h2>${title}</h2>`:heading(p,title))+
    (scopes[view]?scopedContent(p,screens[view]):screens[view](p));
@@ -267,9 +295,30 @@ function render() {
  renderFeed();
 }
 
-document.addEventListener("submit",event=>{
+document.addEventListener("submit",async event=>{
  event.preventDefault();
  const form=event.target;
+ if(form.id!=="preferences"){
+   const p=projects[selected], data=Object.fromEntries(new FormData(form));
+   const create=form.dataset.create==="true";
+   const id=create?crypto.randomUUID():p.uuid;
+   const body={commandId:crypto.randomUUID(),revision:create?0:p.revision,nextReviewDate:data.nextReviewDate||null};
+   const lifecycle=form.id==="lifecycle-form";
+   if(lifecycle) Object.assign(body,{target:form.dataset.targetState,confirmed:!!data.confirmed,reason:data.reason});
+   else Object.assign(body,{id,create,code:data.code,name:data.name,description:create?null:p.description,
+     profile:{goal:data.goal,scope:data.scope,repoPath:data.repoPath,priority:Number(data.priority),
+       deadline:data.deadline||null,nextTaskId:data.nextTaskId||null}});
+   const button=form.querySelector(".primary");
+   button.disabled=true;
+   try{
+     const response=await fetch(lifecycle?"/api/projects/"+id+"/lifecycle":"/api/projects",{
+       method:"POST",headers:{"Content-Type":"application/json","X-DevPilot-CSRF":csrf},body:JSON.stringify(body)});
+     if(!response.ok) throw new Error(response.status===409?await response.json():"Không lưu được dự án. Hãy tải lại trang.");
+     await loadPortfolio(id);
+   }catch(error){form.querySelector("output").textContent=error.message;}
+   finally{button.disabled=false;}
+   return;
+ }
  for(const [key,value] of new FormData(form)) settings[key]=key==="backup"?value:Number(value);
  form.querySelector("output").textContent="Đã áp dụng";
 });
@@ -277,6 +326,18 @@ document.addEventListener("click",event=>{
  const button=event.target.closest("button");
  if(!button) return;
  const {project,view:screen,period:range,day:date}=button.dataset;
+ if(button.hasAttribute("data-cancel")) return render();
+ if(button.dataset.edit||button.dataset.target){
+   const create=button.dataset.edit==="add", p=projects[selected];
+   view="projects";
+   render();
+   $("content").innerHTML=(create?"<h2>Add Project</h2>":heading(p,"Projects"))+
+     (button.dataset.target?lifecycleForm(p,button.dataset.target):projectForm(create?null:p));
+   const form=$("content").querySelector("form");
+   form.dataset.create=String(create);
+   form.querySelector("input").focus();
+   return;
+ }
  if(button.dataset.scope) {
    scopes[view]=button.dataset.scope;
    render();
@@ -315,16 +376,17 @@ async function read(path) {
  return response.json();
 }
 
-async function loadPortfolio() {
+async function loadPortfolio(id) {
  const items=await read("/api/projects");
  const records=await Promise.all(items.map(item=>read("/api/projects/"+item.id)));
- for(const code of Object.keys(samples)) {
-   const project=records.find(item=>item.code===code);
-   if(project) projects.push(fixture(project,projects.length));
- }
- if(projects.length) render();
- else $("content").textContent="Chưa có dự án mẫu";
+ projects.splice(0,projects.length,...records.map(projectData));
+ selected=Math.max(0,projects.findIndex(p=>p.uuid===id));
+ if(!projects.length) view="projects";
+ render();
 }
-loadPortfolio().catch(()=>{
- $("content").textContent="Không tải được dữ liệu mẫu. Hãy tải lại trang.";
+read("/api/session").then(session=>{
+ csrf=session.csrf;
+ return loadPortfolio();
+}).catch(()=>{
+ $("content").textContent="Không tải được dữ liệu SQLite. Hãy tải lại trang.";
 });

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="devpilot.svg">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DevPilot · DEMO</title>
+<title>DevPilot</title>
 <script src="theme-switcher.js"></script>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="dashboard.css">
@@ -12,7 +12,7 @@
 </head>
 <body><div class="app">
 <header class="topbar">
-  <div class="brand"><div class="brand-mark">D</div><div class="brand-meta"><div class="brand-title"><h1>DevPilot</h1><span class="badge blue">DEMO</span></div><div class="brand-sub">DP01-UX · Dữ liệu mẫu</div></div></div>
+  <div class="brand"><div class="brand-mark">D</div><div class="brand-meta"><div class="brand-title"><h1>DevPilot</h1><span class="badge blue">Local</span></div><div class="brand-sub">Workspace · SQLite</div></div></div>
   <div class="topbar-actions"><span class="status-chip green"><span class="status-dot"></span>Local</span><button data-rail-toggle aria-expanded="true">Hide projects</button><button data-theme-toggle class="theme-toggle">Light</button></div>
 </header>
 <div class="shell">
@@ -28,7 +28,7 @@
       <button class="nav-btn" data-view="settings"><span class="nav-ico">⚙</span>Settings</button>
     </nav></div>
     <div class="sidebar-spacer"></div>
-    <div class="sidebar-status"><div class="nav-group-label">Dataset</div><div class="sys-row"><span class="sys-k">Source</span><span class="sys-v">Fixture</span></div><div class="sys-row"><span class="sys-k">Network</span><span class="sys-v green">Not required</span></div></div>
+    <div class="sidebar-status"><div class="nav-group-label">Dataset</div><div class="sys-row"><span class="sys-k">Source</span><span class="sys-v">SQLite</span></div><div class="sys-row"><span class="sys-k">Network</span><span class="sys-v green">Not required</span></div></div>
   </aside>
   <main class="workspace">
     <section class="kpi-strip" id="kpis" aria-label="Project metrics"></section>
@@ -37,12 +37,12 @@
   </main>
   <aside class="rail">
     <div class="rail-head"><span class="rail-title">Projects</span><span class="rail-count" id="project-count"></span></div>
-    <div class="feed-filters"><input type="search" id="project-search" aria-label="Search projects" placeholder="Search projects…"><select id="project-filter" aria-label="Project state"><option value="all">All states</option><option>Active</option><option>Draft</option></select><button id="reset-filters">Reset</button></div>
+    <div class="feed-filters"><input type="search" id="project-search" aria-label="Search projects" placeholder="Search projects…"><select id="project-filter" aria-label="Project state"><option value="all">All states</option><option>Active</option><option>Draft</option><option>Paused</option><option>Completed</option><option>Archived</option></select><button id="reset-filters">Reset</button></div>
     <div class="feed-list" id="feed"></div>
-    <div class="rail-foot"><small>DP01 · DEMO</small><span class="badge">Read only</span></div>
+    <div class="rail-foot"><small>DevPilot</small><span class="badge">SQLite v9</span></div>
   </aside>
 </div>
-<footer class="app-foot"><span>DevPilot · DEMO</span><span>Passive Observation · 0 LLM calls</span></footer>
+<footer class="app-foot"><span>DevPilot</span><span>Local · 0 LLM calls</span></footer>
 </div>
 <script src="portfolio.js"></script>
 </body></html>

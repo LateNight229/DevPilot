@@ -96,6 +96,11 @@
 details details { margin-left: 14px; }
 summary { cursor: pointer; padding: 8px 0; }
 .fieldgrid input { width: 100%; }
+.fieldgrid select { width: 100%; min-width: 0; }
+.fieldgrid label { min-width: 0; }
+.project-summary, .project-actions, .feed-main { overflow-wrap: anywhere; }
+.project-actions output { color: var(--red); }
+#lifecycle-form input[type="checkbox"] { width: auto; }
 .heat-scroll { padding: 4px; overflow-y: hidden; container-type: inline-size; }
 .heat-scroll .heatmap {
   --cell: clamp(7px, calc((100cqw - 134px) / 53), 12px);

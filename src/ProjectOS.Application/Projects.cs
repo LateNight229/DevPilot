@@ -7,7 +7,14 @@ namespace ProjectOS.Application;
 
 public sealed record ProjectDetails(string Name, string? Description, int? ValueRating, string[] Tags,
     DateOnly? NextReviewDate,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? PlannedHoursPerWeek = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? PlannedHoursPerWeek = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProjectProfile? Profile = null);
+
+public sealed record ProjectProfile(string? Scope, int Priority, string? RepoPath, DateOnly? Deadline,
+    Guid? NextTaskId, string Goal);
+
+public sealed record ProjectLeaf(Guid Id, string Code, string Title, string? State, string? Blocker,
+    string[] Dependencies, string? Milestone, string? Phase, long? AcceptedAt);
 
 public sealed record PortfolioProject(Guid Id, string Code, string Name, ProjectLifecycle Lifecycle, string[] Tags);
 
@@ -16,7 +23,8 @@ public sealed record GoalDetails(string Title, string? Description, bool Require
 public sealed record ProjectSnapshot(Guid Id, Guid WorkspaceId, string Code, ProjectDetails Details,
     ProjectLifecycle Lifecycle, ProjectLifecycle? PreviousLifecycle, string? PauseReason,
     DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, DateTimeOffset? ActivatedAt,
-    DateTimeOffset? ResumedAt, long Revision, IReadOnlyList<ProjectGoalSnapshot> Goals);
+    DateTimeOffset? ResumedAt, long Revision, IReadOnlyList<ProjectGoalSnapshot> Goals,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProjectLeaf[]? Leaves = null);
 
 public sealed record ProjectGoalSnapshot(Guid Id, GoalDetails Details, DateTimeOffset? RetiredAt, long Revision);
 
@@ -34,7 +42,6 @@ public sealed record AddProjectGoal(GoalDetails Details) : ProjectChange;
 public sealed record EditProjectGoal(Guid GoalId, long ExpectedGoalRevision, GoalDetails Details) : ProjectChange;
 public sealed record RetireProjectGoal(Guid GoalId, long ExpectedGoalRevision) : ProjectChange;
 public sealed record ChangeProjectLifecycle(ProjectLifecycle Target, ProjectLifecycleReview Review) : ProjectChange;
-
 public sealed record ProjectWriteRequest(Guid WorkspaceId, Guid DeviceId, Guid CorrelationId, Guid ProjectId,
     long ExpectedRevision, ProjectChange Change);
 

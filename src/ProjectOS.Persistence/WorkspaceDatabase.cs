@@ -24,6 +24,7 @@ public sealed partial class WorkspaceDatabase
     public WorkspaceDatabase(string path) => this.path = Path.GetFullPath(path);
 
     public WorkspaceDatabaseState State => state;
+    internal bool WebProjects { get; init; }
 
     internal string ConnectionString(SqliteOpenMode mode) => ConnectionString(path, mode);
 
@@ -70,6 +71,14 @@ public sealed partial class WorkspaceDatabase
         try
         {
             using var maintenanceLock = AcquireMaintenanceLock();
+            if (WebProjects)
+            {
+                using var web = Open(path, SqliteOpenMode.ReadWrite);
+                await CheckProjectSchemaAsync(web, null, cancellationToken).ConfigureAwait(false);
+                SetJournalMode(web, "wal");
+                state = WorkspaceDatabaseState.Ready;
+                return true;
+            }
             var current = File.Exists(path) ? Inspect(path, allowEmpty: true) : default;
             if (current.Schema != SchemaVersion)
             {
@@ -113,8 +122,19 @@ public sealed partial class WorkspaceDatabase
             .ConfigureAwait(false) != 0;
     }
 
+    internal async Task CheckProjectSchemaAsync(DbConnection connection, DbTransaction? transaction,
+        CancellationToken token)
+    {
+        if (!WebProjects)
+        {
+            await CheckSchemaAsync(connection, transaction, false, token).ConfigureAwait(false);
+            return;
+        }
+        await ReadSchemaAsync(connection, transaction, false, false, token, web: true).ConfigureAwait(false);
+    }
+
     private static async Task<int> ReadSchemaAsync(DbConnection connection, DbTransaction? transaction,
-        bool allowEmpty, bool allowLegacy, CancellationToken cancellationToken)
+        bool allowEmpty, bool allowLegacy, CancellationToken cancellationToken, bool web = false)
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -129,7 +149,17 @@ public sealed partial class WorkspaceDatabase
             }
         }
 
-        if (version != SchemaVersion && !(allowLegacy && version is >= 1 and < SchemaVersion))
+        if (web)
+        {
+            if (version != 9) throw new UnsupportedWorkspaceSchemaException();
+            command.CommandText = """
+                SELECT count(*) FROM sqlite_schema WHERE type='table'
+                AND name IN ('dp03_source','dp03_phase','dp03_milestone','dp03_task','dp04_project')
+                """;
+            if (!Equals(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), 5L))
+                throw new UnsupportedWorkspaceSchemaException();
+        }
+        else if (version != SchemaVersion && !(allowLegacy && version is >= 1 and < SchemaVersion))
         {
             throw new UnsupportedWorkspaceSchemaException();
         }

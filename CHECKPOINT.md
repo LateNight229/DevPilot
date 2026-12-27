@@ -1,5 +1,15 @@
 # PROJECT OS — Bàn giao hiện hành
 
+## DevPilot · DP04 Accepted
+
+Owner nghiệm thu DP04 PASS, giữ workspace cũ và cutover NOT_RUN, giao DP05. Bằng chứng dưới đây ghi trạng thái trước quyết định.
+
+Owner giao DP04 sau DP03 Accepted. Main 5ea7da1378602fbfa2c36c12d07dbaa93d147380, thay đổi chưa commit gồm checkpoint, DevPilot.Web Program và wwwroot index/portfolio, Application Projects, Persistence WorkspaceDatabase, PersistenceServices, SqliteWorkspaceWriter, ProjectStore và Profile, test FixtureMigrationTests và WebProjectTests. Codex Direct vì V2 chưa đăng ký root. Nguồn AGENTS.md, DEVPILOT_REBASELINE_REVIEW.md mục Project và DP04, T005/T009, QSA Dashboard UI. Ledger cũ và T014 giữ nguyên.
+
+Local Web dùng SQLite riêng tại %LOCALAPPDATA%/DevPilot/DP04/workspace.db, khởi tạo trống. V9 dùng mapping DP03 và bảng dp04_project. ProjectService lưu goal, scope, priority, repo, deadline, Next Task, lifecycle với revision, receipt và audit. Xóa theo workflow Archived, khôi phục trạng thái trước đó. Next Task chỉ chọn leaf To Do cùng dự án, hiển thị dependency. Chưa có task thì N/A. Workspace cũ và cutover NOT_RUN. Chờ Owner nghiệm thu DP04.
+
+Windows x64 SDK 10.0.404. dotnet test ProjectOS.sln -c Release -p:Platform=x64 -p:RestoreLockedMode=true exit 0, 49 Persistence + 9 Architecture + 4 Desktop, 0 skip. Kiểm tra v9, chặn WPF v8 mở v9, Review thiếu evidence, revision cũ, Next Task sai, Completed thiếu leaf hoặc xác nhận, Completed hợp lệ và Reopen. dotnet build src/DevPilot.Web -c Release -p:Platform=x64 -o <temp> exit 0, 0 warning, 0 error. Copy wwwroot vào build riêng vì host cũ giữ DLL. node dp04.cjs <build> <v9-copy> tại TEMP/dp01ux-browser exit 0, Edge headless, host --test-web cổng loopback riêng. CRUD, lifecycle, CSRF, Next Task, dependency, restart và 48 tổ hợp 8 màn hình × 2 theme × 3 độ rộng 390/1280/2560. Build TEMP/DP04-build-3799de77-6e2f-4acb-ad9d-f5f0f765c4f9. Hai lần E2E đầu lỗi assertion thiếu dòng To Do và thiếu bước trở về Projects, đã sửa script. Host cũ 51841 không dùng cho nghiệm thu này.
+
 ## DevPilot · DP02 Accepted
 
 Owner nghiệm thu DP02 PASS trên fixture v8 tại main 5ea7da1378602fbfa2c36c12d07dbaa93d147380. Workspace thật NOT_RUN. [Bằng chứng DP02](DEVPILOT_REBASELINE_REVIEW.md). Owner giao DP03 trên bản sao fixture. Hồ sơ PROJECT OS bên dưới giữ nguyên.

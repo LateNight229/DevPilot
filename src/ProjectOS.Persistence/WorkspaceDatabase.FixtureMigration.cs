@@ -18,6 +18,45 @@ public sealed partial class WorkspaceDatabase
         return output;
     }
 
+    public static (Guid Workspace, Guid Device) ReadWebIdentity(string copy)
+    {
+        using var db = Open(copy, SqliteOpenMode.ReadOnly);
+        using var command = db.CreateCommand();
+        command.CommandText = """
+            SELECT w.id,d.id FROM workspace w JOIN device d ON d.workspace_id=w.id WHERE d.revoked_at IS NULL
+            """;
+        using var rows = command.ExecuteReader();
+        if (!rows.Read()) throw new InvalidDataException("Missing local device.");
+        var result = (Guid.Parse(rows.GetString(0)), Guid.Parse(rows.GetString(1)));
+        if (rows.Read()) throw new InvalidDataException("Ambiguous local device.");
+        return result;
+    }
+
+    public static void PrepareWebCopy(string copy)
+    {
+        using var db = Open(copy, SqliteOpenMode.ReadWrite);
+        using var transaction = db.BeginTransaction();
+        if (!Equals(Scalar(db, "PRAGMA user_version"), 9L) ||
+            !Equals(Scalar(db, "SELECT count(*) FROM dp03_source"), 1L))
+            throw new UnsupportedWorkspaceSchemaException();
+        using var command = db.CreateCommand();
+        command.CommandText = """
+            CREATE TABLE IF NOT EXISTS dp04_project(
+                project_id TEXT PRIMARY KEY REFERENCES project(id), scope TEXT,
+                priority INTEGER NOT NULL CHECK(priority BETWEEN 1 AND 5), repo_path TEXT,
+                deadline TEXT, next_task_id TEXT REFERENCES dp03_task(id));
+            UPDATE dp03_task SET state='Review'
+                WHERE reason='PendingEvidenceReview' AND state IS NULL;
+            """;
+        command.ExecuteNonQuery();
+        new WorkspaceDatabase(copy) { WebProjects = true }
+            .CheckProjectSchemaAsync(db, transaction, CancellationToken.None).GetAwaiter().GetResult();
+        if (!Equals(Scalar(db, "PRAGMA integrity_check"), "ok") ||
+            Scalar(db, "PRAGMA foreign_key_check") is not null)
+            throw new InvalidDataException("Invalid DevPilot copy.");
+        transaction.Commit();
+    }
+
     internal static void ApplyFixtureMigration(string copy, string sourceHash, Action? beforeCommit = null)
     {
         var matchesArchive = Hash(copy) == sourceHash;

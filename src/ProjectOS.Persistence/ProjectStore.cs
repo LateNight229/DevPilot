@@ -10,7 +10,7 @@ namespace ProjectOS.Persistence;
 internal sealed class ProjectReader(IServiceScopeFactory scopes, WorkspaceDatabase database) : IProjectReader
 {
     public Task<ProjectSnapshot?> ReadAsync(Guid workspaceId, Guid projectId, CancellationToken cancellationToken) =>
-        QueryAsync(db => ProjectStore.ReadAsync(db, workspaceId, projectId, cancellationToken), cancellationToken);
+        QueryAsync(db => ProjectStore.ReadAsync(db, workspaceId, projectId, cancellationToken, database.WebProjects), cancellationToken);
 
     public Task<IReadOnlyList<PortfolioProject>> ListAsync(Guid workspaceId, CancellationToken cancellationToken) =>
         QueryAsync<IReadOnlyList<PortfolioProject>>(async db =>
@@ -30,7 +30,7 @@ internal sealed class ProjectReader(IServiceScopeFactory scopes, WorkspaceDataba
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<WorkspaceDbContext>();
             await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-            await WorkspaceDatabase.CheckSchemaAsync(db.Database.GetDbConnection(), null, false, cancellationToken)
+            await database.CheckProjectSchemaAsync(db.Database.GetDbConnection(), null, cancellationToken)
                 .ConfigureAwait(false);
             return await query(db).ConfigureAwait(false);
         }, true, cancellationToken), cancellationToken);
@@ -38,7 +38,7 @@ internal sealed class ProjectReader(IServiceScopeFactory scopes, WorkspaceDataba
     private sealed record PortfolioRow(string Id, string Code, string Name, string Lifecycle, string Tags);
 }
 
-internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : IWorkspaceWriteHandler<CommitProjectChange>
+internal sealed partial class ProjectStore(WorkspaceDbContext db, TimeProvider clock, WorkspaceDatabase database) : IWorkspaceWriteHandler<CommitProjectChange>
 {
     public async Task<JsonElement> HandleAsync(CommitProjectChange command, CancellationToken cancellationToken)
     {
@@ -61,7 +61,7 @@ internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : 
             throw new ProjectWriteException("The local workspace device is unavailable.");
         }
 
-        var before = await ReadAsync(db, request.WorkspaceId, request.ProjectId, cancellationToken).ConfigureAwait(false);
+        var before = await ReadAsync(db, request.WorkspaceId, request.ProjectId, cancellationToken, database.WebProjects).ConfigureAwait(false);
         var now = clock.GetUtcNow().ToUnixTimeMilliseconds();
         Guid? goalId = null;
         string? reason = null;
@@ -165,7 +165,18 @@ internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : 
                 """, cancellationToken).ConfigureAwait(false);
         }
 
-        var after = (await ReadAsync(db, request.WorkspaceId, request.ProjectId, cancellationToken)
+        var profile = request.Change switch
+        {
+            RegisterProject register => register.Details.Profile,
+            EditProject edit => edit.Details.Profile,
+            _ => null
+        };
+        if (profile is not null)
+        {
+            if (!database.WebProjects) throw new ProjectWriteException("Web project required.");
+            await SaveProfileAsync(project, profile, before, cancellationToken).ConfigureAwait(false);
+        }
+        var after = (await ReadAsync(db, request.WorkspaceId, request.ProjectId, cancellationToken, database.WebProjects)
             .ConfigureAwait(false))!;
         var auditId = Guid.NewGuid();
         var operation = request.Change.GetType().Name;
@@ -205,7 +216,7 @@ internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : 
             });
         }
 
-        return JsonSerializer.Serialize(snapshot with { Goals = includeGoals ? snapshot.Goals : [] });
+        return JsonSerializer.Serialize(snapshot with { Goals = includeGoals ? snapshot.Goals : [], Leaves = null });
     }
 
     private async Task ChangeLifecycleAsync(ProjectSnapshot before, ChangeProjectLifecycle change, long now,
@@ -214,6 +225,9 @@ internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : 
         var review = change.Review;
         var current = before.Lifecycle;
         var target = change.Target;
+        if (database.WebProjects && target == ProjectLifecycle.Completed &&
+            (before.Leaves!.Length == 0 || before.Leaves.Any(leaf => leaf.State != "Done" || leaf.AcceptedAt is null)))
+            throw new ProjectWriteException("Cần ít nhất một leaf và tất cả phải được Owner nghiệm thu.");
         if (!ProjectLifecycleRules.Allows(current, before.PreviousLifecycle, target, before.Details.NextReviewDate,
             before.Goals.Any(goal => goal.RetiredAt is null), review))
         {
@@ -281,7 +295,7 @@ internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : 
         timestamp is long value ? DateTimeOffset.FromUnixTimeMilliseconds(value) : null;
 
     internal static async Task<ProjectSnapshot?> ReadAsync(WorkspaceDbContext db, Guid workspaceId, Guid projectId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool web = false)
     {
         var row = await db.Database.SqlQuery<ProjectReadRow>($"""
             SELECT code AS Code, name AS Name, description AS Description, lifecycle AS Lifecycle,
@@ -306,13 +320,14 @@ internal sealed class ProjectStore(WorkspaceDbContext db, TimeProvider clock) : 
             JsonSerializer.Deserialize<string[]>(row.Tags)!,
             row.NextReviewDate is null ? null : DateOnly.ParseExact(row.NextReviewDate, "yyyy-MM-dd",
                 CultureInfo.InvariantCulture), row.PlannedHoursPerWeek);
-        return new ProjectSnapshot(projectId, workspaceId, row.Code, details,
+        var snapshot = new ProjectSnapshot(projectId, workspaceId, row.Code, details,
             Enum.Parse<ProjectLifecycle>(row.Lifecycle),
             row.PreviousLifecycle is null ? null : Enum.Parse<ProjectLifecycle>(row.PreviousLifecycle),
             row.PauseReason, DateTimeOffset.FromUnixTimeMilliseconds(row.CreatedAt),
             DateTimeOffset.FromUnixTimeMilliseconds(row.UpdatedAt), Utc(row.ActivatedAt), Utc(row.ResumedAt),
             row.Revision, goals.Select(goal => new ProjectGoalSnapshot(Guid.Parse(goal.Id),
                 new GoalDetails(goal.Title, goal.Description, goal.Required), Utc(goal.RetiredAt), goal.Revision)).ToArray());
+        return web ? await ReadProfileAsync(db, snapshot, cancellationToken).ConfigureAwait(false) : snapshot;
     }
 
     private sealed class ProjectReadRow

@@ -10,10 +10,10 @@ public static class PersistenceServices
 {
     // Register once per workspace host and initialize the database before accepting commands.
     public static IServiceCollection AddWorkspacePersistence(this IServiceCollection services, string databasePath,
-        int queueCapacity = 256)
+        int queueCapacity = 256, bool webProjects = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(queueCapacity);
-        var database = new WorkspaceDatabase(databasePath);
+        var database = new WorkspaceDatabase(databasePath) { WebProjects = webProjects };
         services.AddSingleton(database);
         services.AddDbContext<WorkspaceDbContext>(options =>
             options.UseSqlite(database.ConnectionString(SqliteOpenMode.ReadWrite)));

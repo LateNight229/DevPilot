@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using ProjectOS.Application;
 using ProjectOS.Domain;
 using ProjectOS.Persistence;
@@ -8,35 +9,52 @@ const string address = "http://127.0.0.1:51841";
 var builder = WebApplication.CreateBuilder();
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
 var smoke = args is ["--smoke-fixture"];
-builder.WebHost.ConfigureKestrel(server => server.Listen(System.Net.IPAddress.Loopback, smoke ? 0 : port));
-var directory = Directory.CreateTempSubdirectory("DevPilot-DP01-");
-builder.Services.AddWorkspacePersistence(Path.Combine(directory.FullName, "workspace.db"));
-await using var app = builder.Build();
-var workspace = Guid.NewGuid();
-var projects = app.Services.GetRequiredService<ProjectService>();
-await app.Services.GetRequiredService<IWorkspaceRecovery>().InitializeAsync();
-await SeedAsync(app.Services, workspace);
+var test = args is ["--test-web"];
+builder.WebHost.ConfigureKestrel(server => server.Listen(System.Net.IPAddress.Loopback, smoke || test ? 0 : port));
 if (args is ["--verify-fixture"] or ["--migrate-fixture"])
 {
+    var directory = Directory.CreateTempSubdirectory("DevPilot-DP01-");
+    var workspaceId = Guid.NewGuid();
+    await using var fixture = CreateIsolatedStore(Path.Combine(directory.FullName, "workspace.db"));
+    await fixture.GetRequiredService<IWorkspaceRecovery>().InitializeAsync();
+    await SeedAsync(fixture, workspaceId);
     var report = await WorkspaceDatabase.VerifySnapshotAsync(
-        Path.Combine(directory.FullName, "workspace.db"), workspace);
+        Path.Combine(directory.FullName, "workspace.db"), workspaceId);
     Console.WriteLine(report);
     if (args[0] == "--migrate-fixture")
     {
         using var snapshot = System.Text.Json.JsonDocument.Parse(report);
         var output = snapshot.RootElement.GetProperty("output").GetString()!;
-        Console.WriteLine(WorkspaceDatabase.MigrateFixture(Path.Combine(output, "backup"), workspace));
+        Console.WriteLine(WorkspaceDatabase.MigrateFixture(Path.Combine(output, "backup"), workspaceId));
     }
     return;
 }
 
-var host = "127.0.0.1:51841";
+var root = smoke ? Directory.CreateTempSubdirectory("DevPilot-smoke-").FullName :
+    test ? Path.Combine(AppContext.BaseDirectory, "test-workspace") :
+    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DevPilot", "DP04");
+Directory.CreateDirectory(root);
+using var writerLock = new FileStream(Path.Combine(root, "writer.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+var file = Path.Combine(root, "workspace.db");
+if (!File.Exists(file))
+    await CreateWorkspaceAsync(root, file);
+WorkspaceDatabase.PrepareWebCopy(file);
+var (workspace, device) = WorkspaceDatabase.ReadWebIdentity(file);
+builder.Services.AddWorkspacePersistence(file, webProjects: true);
+await using var app = builder.Build();
+await app.Services.GetRequiredService<IWorkspaceRecovery>().InitializeAsync();
+var projects = app.Services.GetRequiredService<ProjectService>();
+var session = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+var csrf = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+var host = new Uri(address).Authority;
 app.Use(async (context, next) =>
 {
     var request = context.Request;
     if (request.Host.Value != host ||
         (request.Headers.TryGetValue("Origin", out var origin) && origin.ToString() != "http://" + host) ||
-        request.Headers["Sec-Fetch-Site"] == "cross-site")
+        request.Headers["Sec-Fetch-Site"] == "cross-site" ||
+        (request.Method != "GET" && (origin.ToString() != "http://" + host ||
+            request.Cookies["devpilot"] != session || request.Headers["X-DevPilot-CSRF"] != csrf)))
     {
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         return;
@@ -49,6 +67,12 @@ app.Use(async (context, next) =>
 });
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.MapGet("/api/session", (HttpContext context) =>
+{
+    context.Response.Cookies.Append("devpilot", session,
+        new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/" });
+    return Results.Ok(new { csrf });
+});
 app.MapGet("/api/projects", async (CancellationToken token) =>
     (await projects.ListAsync(workspace, token)).Select(project => new
     {
@@ -60,11 +84,74 @@ app.MapGet("/api/projects/{id:guid}", async (Guid id, CancellationToken token) =
     return project is null ? Results.NotFound() : Results.Ok(new
     {
         project.Id, project.Details.Name, project.Code, State = project.Lifecycle.ToString(),
-        project.Details.Description, project.Details.Tags,
+        project.Details.Description, project.Details.Tags, project.Details.Profile, project.Details.NextReviewDate,
+        project.UpdatedAt, project.Revision, project.PauseReason, Previous = project.PreviousLifecycle?.ToString(),
+        project.Leaves,
         Goals = project.Goals.Where(goal => goal.RetiredAt is null).Select(goal => goal.Details.Title)
     });
 });
+app.MapPost("/api/projects", async (ProjectInput input, CancellationToken token) =>
+{
+    if (input.CommandId == Guid.Empty || input.Id == Guid.Empty || input.Profile is null ||
+        string.IsNullOrWhiteSpace(input.Name) || string.IsNullOrWhiteSpace(input.Profile.Goal))
+        return Results.BadRequest("Thiếu thông tin dự án.");
+    var current = await projects.ReadAsync(workspace, input.Id, token);
+    var details = new ProjectDetails(input.Name.Trim(), input.Description, current?.Details.ValueRating,
+        current?.Details.Tags ?? [], input.NextReviewDate, current?.Details.PlannedHoursPerWeek, input.Profile);
+    ProjectChange change = input.Create
+        ? new RegisterProject(input.Code, details, [new(input.Profile.Goal, null)])
+        : new EditProject(details);
+    return await SaveAsync(input.CommandId, input.Id, input.Revision, change, token);
+});
+app.MapGet("/api/projects/{id:guid}/roadmap", async (Guid id, bool? markdown, CancellationToken token) =>
+{
+    var project = await projects.ReadAsync(workspace, id, token);
+    if (project?.Roadmap is null) return Results.NotFound();
+    var json = RoadmapDocument.Export(project).Serialize();
+    return markdown == true
+        ? Results.Text("```json\n" + json + "\n```\n", "text/markdown")
+        : Results.Text(json, "application/json");
+});
+app.MapPost("/api/projects/{id:guid}/roadmap/preview", async (Guid id, PreviewInput input, CancellationToken token) =>
+{
+    try
+    {
+        var reader = app.Services.GetRequiredService<IProjectReader>();
+        return Results.Ok(await reader.PreviewAsync(workspace, id, input.Document, token));
+    }
+    catch (ProjectWriteException error) { return Results.Conflict(error.Message); }
+});
+app.MapPost("/api/projects/{id:guid}/roadmap/import", async (Guid id, ImportInput input, CancellationToken token) =>
+    await SaveAsync(input.CommandId, id, input.Revision, new ImportRoadmap(input.Document, input.Hash, input.Reason), token));
+app.MapPost("/api/projects/{id:guid}/lifecycle", async (Guid id, LifecycleInput input, CancellationToken token) =>
+{
+    if (!Enum.TryParse<ProjectLifecycle>(input.Target, out var target) || !Enum.IsDefined(target) ||
+        !input.Confirmed)
+        return Results.BadRequest("Cần xác nhận của Owner.");
+    var review = new ProjectLifecycleReview(true, true, true, true, false, true, true, true,
+        input.Reason, input.NextReviewDate);
+    return await SaveAsync(input.CommandId, id, input.Revision, new ChangeProjectLifecycle(target, review), token);
+});
+async Task<IResult> SaveAsync(Guid command, Guid id, long revision, ProjectChange change, CancellationToken token)
+{
+    try
+    {
+        var receipt = await projects.SaveAsync(command,
+            new ProjectWriteRequest(workspace, device, command, id, revision, change), token);
+        return Results.Ok(receipt.Result);
+    }
+    catch (ProjectWriteException error) { return Results.Conflict(error.Message); }
+    catch (CommandIdConflictException) { return Results.Conflict("Lệnh đã được sử dụng."); }
+}
 await app.StartAsync();
+if (test)
+{
+    host = new Uri(app.Urls.Single()).Authority;
+    Console.WriteLine("Test host " + host);
+    await Console.In.ReadLineAsync();
+    await app.StopAsync();
+    return;
+}
 if (smoke)
 {
     var url = new Uri(app.Urls.Single());
@@ -72,10 +159,10 @@ if (smoke)
     using var client = new HttpClient { BaseAddress = url };
     await client.GetStringAsync("/");
     var items = await client.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/projects");
-    if (items.GetArrayLength() != 3) throw new InvalidDataException("Fixture project count.");
+    if (items.GetArrayLength() != 0) throw new InvalidDataException("Expected empty workspace.");
     foreach (var item in items.EnumerateArray())
         await client.GetStringAsync("/api/projects/" + item.GetProperty("id").GetString());
-    Console.WriteLine($"Smoke OK {url} 3 projects");
+    Console.WriteLine($"Smoke OK {url} v9");
     await app.StopAsync();
     return;
 }
@@ -83,12 +170,42 @@ if (args.Contains("--open"))
     Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
 await app.WaitForShutdownAsync();
 
+static async Task CreateWorkspaceAsync(string root, string file)
+{
+    var staging = Directory.CreateDirectory(Path.Combine(root, Guid.NewGuid().ToString("N"))).FullName;
+    var workspace = Guid.NewGuid();
+    var backup = Path.Combine(staging, "backup");
+    await using (var provider = CreateIsolatedStore(Path.Combine(staging, "workspace.db")))
+    {
+        var recovery = provider.GetRequiredService<IWorkspaceRecovery>();
+        await recovery.InitializeAsync();
+        await InitializeSettingsAsync(provider, workspace, Guid.NewGuid());
+        await recovery.BackupAsync(backup, workspace);
+    }
+    var copy = Path.Combine(WorkspaceDatabase.MigrateFixture(backup, workspace), "workspace.db");
+    WorkspaceDatabase.PrepareWebCopy(copy);
+    var ready = Path.Combine(staging, "ready.db");
+    File.Copy(copy, ready);
+    File.Move(ready, file);
+}
+
+// Bootstrap and fixture stores are independent of the web host and disposed before it starts.
+static ServiceProvider CreateIsolatedStore(string path)
+{
+#pragma warning disable ASP0000
+    return new ServiceCollection().AddWorkspacePersistence(path).BuildServiceProvider();
+#pragma warning restore ASP0000
+}
+
+static Task InitializeSettingsAsync(IServiceProvider services, Guid workspace, Guid device) =>
+    services.GetRequiredService<WorkspaceSettingsService>().SaveAsync(Guid.NewGuid(),
+        new SaveWorkspaceSettings(workspace, device, Guid.NewGuid(), 0, WorkspaceChange.InitializeSettings,
+            "Asia/Ho_Chi_Minh", new(false, true, false, 6, 0x50), new RuleConfiguration()));
+
 static async Task SeedAsync(IServiceProvider services, Guid workspace)
 {
     var device = Guid.NewGuid();
-    await services.GetRequiredService<WorkspaceSettingsService>().SaveAsync(Guid.NewGuid(),
-        new SaveWorkspaceSettings(workspace, device, Guid.NewGuid(), 0, WorkspaceChange.InitializeSettings,
-            "Asia/Ho_Chi_Minh", new(false, true, false, 6, 0x50), new RuleConfiguration()));
+    await InitializeSettingsAsync(services, workspace, device);
     var projects = services.GetRequiredService<ProjectService>();
     foreach (var sample in new[]
     {
@@ -108,3 +225,9 @@ static async Task SeedAsync(IServiceProvider services, Guid workspace)
             id, 0, new ChangeProjectLifecycle(ProjectLifecycle.Active, review)));
     }
 }
+
+record ProjectInput(Guid CommandId, Guid Id, long Revision, bool Create, string Code, string Name,
+    string? Description, DateOnly? NextReviewDate, ProjectProfile Profile);
+record LifecycleInput(Guid CommandId, long Revision, string Target, bool Confirmed, string? Reason, DateOnly? NextReviewDate);
+record PreviewInput(string Document);
+record ImportInput(Guid CommandId, long Revision, string Document, string Hash, string Reason);
