@@ -155,3 +155,11 @@ Owner yêu cầu 2K, giả định 2560 × 1440. Codex Direct trên main b79e50e
 ### DP01-UX · Accepted
 
 Owner Phạm Quốc Tiến nghiệm thu giao diện DevPilot R2 gồm tối ưu 2K qua chat. Owner tự commit và push. Bàn giao trên main tại b79e50e, các tệp DP01 chưa commit. Phạm vi nghiệm thu là UI DEMO. T014 giữ nguyên, DP02 chờ Owner giao.
+
+## DP02 · InReview
+
+Owner duyệt DP01-UX và cho phép dùng fixture nếu không tìm thấy workspace thật. Main 2ad3b9c04fb83f24d95a71465382ba13464380ff, diff chưa commit gồm Program.cs, WorkspaceDatabase.Inventory.cs và WorkspaceRecoveryTests.cs. Codex Direct vì V2 chưa đăng ký root. Nguồn AGENTS.md, backlog DP02, mục migration bước 1, API T005 và test T007. T014 giữ nguyên.
+
+Repo và AppData không tìm thấy workspace thật hay last-workspace.txt. Ba DB mẫu trong TEMP thuộc DP01. Không thấy WPF, DevPilot.Web PID 12700 giữ DLL nên build mặc định exit 1, build riêng bằng dotnet build src/DevPilot.Web -c Release -p:Platform=x64 -o <temp> exit 0. Windows x64 SDK 10.0.404. dotnet DevPilot.Web.dll --verify-fixture exit 0. TEMP/DevPilot-DP02-n2ytguw5.5bk chứa backup, restore và inventory.json. Đối chiếu 30 bảng theo schema, số dòng và UUID dạng text theo cột. Inspect kiểm tra 8 migration, integrity, FK và identity. Get-FileHash khớp manifest SHA256 73EE2BE154141762C3B8D8B0E7A0CE7E3070FB478FC24565B34083183A5BE00F.
+
+dotnet test ProjectOS.sln -c Release -p:Platform=x64 -p:RestoreLockedMode=true exit 0, 46 Persistence + 9 Architecture + 4 Desktop, 0 skip. WAL có revision 9, sai identity, hash hỏng và FK lỗi. node r22k.cjs trong TEMP/dp01ux-browser exit 0 trên host đang chạy, 240 tổ hợp 8 màn hình × 3 dự án × 2 theme × 5 độ rộng. Kiểm kê qua CLI riêng. NOT_RUN workspace thật do thiếu đường dẫn. Chờ Owner nghiệm thu DP02 trên fixture.

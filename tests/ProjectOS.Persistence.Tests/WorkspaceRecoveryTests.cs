@@ -25,6 +25,10 @@ public sealed class WorkspaceRecoveryTests : IDisposable
         using var committedWal = Open(original);
         Sql(committedWal, "UPDATE workspace SET revision = 9;");
         Assert.True(new FileInfo(original + "-wal").Length > 0);
+        var report = await WorkspaceDatabase.VerifySnapshotAsync(original, workspaceId);
+        using var inventory = JsonDocument.Parse(report);
+        Assert.Equal(1, inventory.RootElement.GetProperty("inventory").GetProperty("workspace")
+            .GetProperty("count").GetInt32());
 
         var backup = Path.Combine(directory, "snapshot");
         var manifest = await source.GetRequiredService<IWorkspaceRecovery>().BackupAsync(backup, workspaceId);
@@ -37,6 +41,19 @@ public sealed class WorkspaceRecoveryTests : IDisposable
         await recovery.RestoreAsync(backup, workspaceId);
         Assert.Equal(WorkspaceDatabaseState.Ready, recovery.State);
         AssertHealthy(target, "from WAL", 9);
+        await Assert.ThrowsAsync<InvalidDataException>(() => recovery.RestoreAsync(backup, Guid.NewGuid()));
+        AssertHealthy(target, "from WAL", 9);
+    }
+
+    [Fact]
+    public async Task InventoryRejectsOrphanedDevice()
+    {
+        await using var source = await CreateWorkspaceAsync("source.db", "orphan");
+        var path = Path.Combine(directory, "source.db");
+        using var connection = Open(path);
+        Sql(connection, "PRAGMA foreign_keys=OFF;");
+        Sql(connection, "INSERT INTO device VALUES ('orphan', 'missing', 'test', 123, NULL, NULL);");
+        await Assert.ThrowsAsync<InvalidDataException>(() => WorkspaceDatabase.VerifySnapshotAsync(path, workspaceId));
     }
 
     [Fact]

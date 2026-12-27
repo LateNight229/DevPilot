@@ -15,6 +15,13 @@ var workspace = Guid.NewGuid();
 var projects = app.Services.GetRequiredService<ProjectService>();
 await app.Services.GetRequiredService<IWorkspaceRecovery>().InitializeAsync();
 await SeedAsync(app.Services, workspace);
+if (args is ["--verify-fixture"])
+{
+    var report = await WorkspaceDatabase.VerifySnapshotAsync(
+        Path.Combine(directory.FullName, "workspace.db"), workspace);
+    Console.WriteLine(report);
+    return;
+}
 
 app.Use(async (context, next) =>
 {
