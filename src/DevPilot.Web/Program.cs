@@ -7,7 +7,8 @@ const int port = 51841;
 const string address = "http://127.0.0.1:51841";
 var builder = WebApplication.CreateBuilder();
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
-builder.WebHost.ConfigureKestrel(server => server.Listen(System.Net.IPAddress.Loopback, port));
+var smoke = args is ["--smoke-fixture"];
+builder.WebHost.ConfigureKestrel(server => server.Listen(System.Net.IPAddress.Loopback, smoke ? 0 : port));
 var directory = Directory.CreateTempSubdirectory("DevPilot-DP01-");
 builder.Services.AddWorkspacePersistence(Path.Combine(directory.FullName, "workspace.db"));
 await using var app = builder.Build();
@@ -15,19 +16,26 @@ var workspace = Guid.NewGuid();
 var projects = app.Services.GetRequiredService<ProjectService>();
 await app.Services.GetRequiredService<IWorkspaceRecovery>().InitializeAsync();
 await SeedAsync(app.Services, workspace);
-if (args is ["--verify-fixture"])
+if (args is ["--verify-fixture"] or ["--migrate-fixture"])
 {
     var report = await WorkspaceDatabase.VerifySnapshotAsync(
         Path.Combine(directory.FullName, "workspace.db"), workspace);
     Console.WriteLine(report);
+    if (args[0] == "--migrate-fixture")
+    {
+        using var snapshot = System.Text.Json.JsonDocument.Parse(report);
+        var output = snapshot.RootElement.GetProperty("output").GetString()!;
+        Console.WriteLine(WorkspaceDatabase.MigrateFixture(Path.Combine(output, "backup"), workspace));
+    }
     return;
 }
 
+var host = "127.0.0.1:51841";
 app.Use(async (context, next) =>
 {
     var request = context.Request;
-    if (request.Host.Value != "127.0.0.1:51841" ||
-        (request.Headers.TryGetValue("Origin", out var origin) && origin.ToString() != address) ||
+    if (request.Host.Value != host ||
+        (request.Headers.TryGetValue("Origin", out var origin) && origin.ToString() != "http://" + host) ||
         request.Headers["Sec-Fetch-Site"] == "cross-site")
     {
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -57,6 +65,20 @@ app.MapGet("/api/projects/{id:guid}", async (Guid id, CancellationToken token) =
     });
 });
 await app.StartAsync();
+if (smoke)
+{
+    var url = new Uri(app.Urls.Single());
+    host = url.Authority;
+    using var client = new HttpClient { BaseAddress = url };
+    await client.GetStringAsync("/");
+    var items = await client.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/projects");
+    if (items.GetArrayLength() != 3) throw new InvalidDataException("Fixture project count.");
+    foreach (var item in items.EnumerateArray())
+        await client.GetStringAsync("/api/projects/" + item.GetProperty("id").GetString());
+    Console.WriteLine($"Smoke OK {url} 3 projects");
+    await app.StopAsync();
+    return;
+}
 if (args.Contains("--open"))
     Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
 await app.WaitForShutdownAsync();
