@@ -49,6 +49,11 @@ public sealed partial class WorkspaceDatabase
                 WHERE reason='PendingEvidenceReview' AND state IS NULL;
             """;
         command.ExecuteNonQuery();
+        if (Equals(Scalar(db, "SELECT count(*) FROM sqlite_schema WHERE name='dp05_node'"), 0L))
+        {
+            command.CommandText = RoadmapSchema;
+            command.ExecuteNonQuery();
+        }
         new WorkspaceDatabase(copy) { WebProjects = true }
             .CheckProjectSchemaAsync(db, transaction, CancellationToken.None).GetAwaiter().GetResult();
         if (!Equals(Scalar(db, "PRAGMA integrity_check"), "ok") ||

@@ -42,33 +42,43 @@ internal sealed partial class ProjectStore
                 next_task_id AS NextTask FROM dp04_project WHERE project_id={project}
             """).SingleOrDefaultAsync(token).ConfigureAwait(false);
         var rows = await db.Database.SqlQuery<LeafRow>($"""
-            SELECT t.id AS Id,t.code AS Code,t.title AS Title,m.state AS State,
+            SELECT t.id AS Id,t.code AS Code,t.title AS Title,t.kind AS Kind,t.parent_id AS Parent,
+                t.position AS Position,t.deadline AS Deadline,
+                CASE WHEN m.id IS NULL THEN 'To Do' ELSE m.state END AS State,
                 milestone.title AS Milestone,p.title AS Phase,a.accepted_at AS AcceptedAt,
                 (SELECT group_concat(b.summary,' · ') FROM blocker b
                     WHERE b.node_id=t.id AND b.resolved_at IS NULL) AS Blocker,
-                (SELECT json_group_array(coalesce(pre.code,d.prerequisite_node_id))
-                    FROM dependency d LEFT JOIN task pre ON pre.id=d.prerequisite_node_id
-                    LEFT JOIN dp03_task mapped ON mapped.id=pre.id
-                    WHERE d.dependent_node_id=t.id AND d.retired_at IS NULL
-                    AND (mapped.state IS NULL OR mapped.state<>'Done')) AS Dependencies
-            FROM dp03_task m JOIN task t ON t.id=m.id
-            LEFT JOIN dp03_milestone milestone ON milestone.id=m.milestone_id
-            LEFT JOIN dp03_phase p ON p.id=milestone.phase_id
+                (SELECT json_group_array(d.prerequisite_id) FROM dp05_dependency d
+                    WHERE d.task_id=t.id) AS Dependencies
+            FROM dp05_node t
+            LEFT JOIN dp03_task m ON m.id=t.id
+            LEFT JOIN dp05_node milestone ON milestone.id=t.parent_id AND t.kind='Task'
+            LEFT JOIN dp05_node p ON p.id=milestone.parent_id
             LEFT JOIN effective_task_acceptance a ON a.id=m.acceptance_id
-            WHERE m.project_id={project} AND m.reason<>'Container' AND t.status<>'Cancelled'
-            ORDER BY t.code
+            WHERE t.project_id={project}
+            ORDER BY t.position,t.code,t.title,t.id
             """).ToListAsync(token).ConfigureAwait(false);
-        var leaves = rows.Select(t => new ProjectLeaf(Guid.Parse(t.Id), t.Code, t.Title,
-            t.State == "Done" && t.AcceptedAt is null ? null : t.State, t.Blocker,
-            JsonSerializer.Deserialize<string[]>(t.Dependencies)!, t.Milestone, t.Phase, t.AcceptedAt)).ToArray();
+        var roadmap = rows.Select(t => new RoadmapNode(Guid.Parse(t.Id), t.Kind,
+            t.Parent is null ? null : Guid.Parse(t.Parent), t.Title, t.Position, t.Code,
+            t.Deadline is null ? null : DateOnly.ParseExact(t.Deadline, "yyyy-MM-dd", CultureInfo.InvariantCulture),
+            JsonSerializer.Deserialize<Guid[]>(t.Dependencies)!)).ToArray();
+        var byId = rows.ToDictionary(t => Guid.Parse(t.Id));
+        var leaves = roadmap.Where(t => t.Kind == "Task" && byId[t.Id].State != "Cancelled").Select(t =>
+        {
+            var data = byId[t.Id];
+            var waiting = t.Prerequisites.Where(id => byId[id].AcceptedAt is null).Select(id => byId[id].Code!).ToArray();
+            return new ProjectLeaf(t.Id, t.Code!, t.Title,
+                data.State == "Done" && data.AcceptedAt is null ? null : data.State, data.Blocker,
+                waiting, data.Milestone, data.Phase, data.AcceptedAt);
+        }).ToArray();
         var goal = snapshot.Goals.FirstOrDefault(g => g.RetiredAt is null)?.Details.Title ?? "";
         var profile = new ProjectProfile(row?.Scope, row?.Priority ?? 3, row?.Repo,
             row?.Deadline is null ? null : DateOnly.ParseExact(row.Deadline, "yyyy-MM-dd", CultureInfo.InvariantCulture),
             row?.NextTask is null ? null : Guid.Parse(row.NextTask), goal);
-        return snapshot with { Details = snapshot.Details with { Profile = profile }, Leaves = leaves };
+        return snapshot with { Details = snapshot.Details with { Profile = profile }, Leaves = leaves, Roadmap = roadmap };
     }
 
     private sealed record ProfileRow(string? Scope, int Priority, string? Repo, string? Deadline, string? NextTask);
-    private sealed record LeafRow(string Id, string Code, string Title, string? State, string? Milestone,
-        string? Phase, long? AcceptedAt, string? Blocker, string Dependencies);
+    private sealed record LeafRow(string Id, string? Code, string Title, string Kind, string? Parent, int Position,
+        string? Deadline, string? State, string? Milestone, string? Phase, long? AcceptedAt, string? Blocker, string Dependencies);
 }

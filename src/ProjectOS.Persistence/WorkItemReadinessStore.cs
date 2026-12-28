@@ -142,6 +142,19 @@ internal sealed partial class WorkItemStore
             FROM dependency d JOIN reachable r ON r.id = d.prerequisite_node_id
             WHERE d.retired_at IS NULL ORDER BY d.dependent_node_id
             """).ToListAsync(ct).ConfigureAwait(false);
+        EnsureAcyclic(edge.PrerequisiteId, edge.DependentId, edges.Select(row => (row.Prerequisite, row.Dependent)));
+        await InvalidateDraftAsync(dependent, now, ct).ConfigureAwait(false);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO dependency(id,prerequisite_node_id,dependent_node_id,created_at,reason)
+            VALUES ({id},{prerequisite},{dependent},{now},{edge.Reason})
+            """, ct).ConfigureAwait(false);
+    }
+
+    internal static void EnsureAcyclic(Guid prerequisiteId, Guid dependentId,
+        IEnumerable<(string Prerequisite, string Dependent)> edges)
+    {
+        var prerequisite = prerequisiteId.ToString("D");
+        var dependent = dependentId.ToString("D");
         var outgoing = edges.ToLookup(row => row.Prerequisite, row => row.Dependent);
         var parent = new Dictionary<string, string?> { [dependent] = null };
         var pending = new Queue<string>();
@@ -150,7 +163,7 @@ internal sealed partial class WorkItemStore
         {
             if (node == prerequisite)
             {
-                var path = new List<Guid> { edge.DependentId };
+                var path = new List<Guid> { dependentId };
                 for (string? step = node; step is not null; step = parent[step])
                 {
                     path.Add(Guid.Parse(step));
@@ -168,12 +181,6 @@ internal sealed partial class WorkItemStore
                 }
             }
         }
-
-        await InvalidateDraftAsync(dependent, now, ct).ConfigureAwait(false);
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO dependency(id,prerequisite_node_id,dependent_node_id,created_at,reason)
-            VALUES ({id},{prerequisite},{dependent},{now},{edge.Reason})
-            """, ct).ConfigureAwait(false);
     }
 
     private async Task<(string, string, string)> ChangeReadinessStateAsync(string project, string workspace,

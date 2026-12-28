@@ -9,6 +9,13 @@ namespace ProjectOS.Persistence;
 
 internal sealed class ProjectReader(IServiceScopeFactory scopes, WorkspaceDatabase database) : IProjectReader
 {
+    public Task<RoadmapPreview> PreviewAsync(Guid workspace, Guid project, string document, CancellationToken token) =>
+        QueryAsync(async db =>
+        {
+            var snapshot = await ProjectStore.ReadAsync(db, workspace, project, token, database.WebProjects);
+            return await ProjectStore.PlanAsync(db, snapshot, document, token);
+        }, token);
+
     public Task<ProjectSnapshot?> ReadAsync(Guid workspaceId, Guid projectId, CancellationToken cancellationToken) =>
         QueryAsync(db => ProjectStore.ReadAsync(db, workspaceId, projectId, cancellationToken, database.WebProjects), cancellationToken);
 
@@ -111,6 +118,12 @@ internal sealed partial class ProjectStore(WorkspaceDbContext db, TimeProvider c
 
             switch (request.Change)
             {
+                case ImportRoadmap import:
+                    await ApplyAsync(before, import, cancellationToken);
+                    break;
+                case SaveRoadmapNode roadmap:
+                    await SaveNodeAsync(before, roadmap, cancellationToken).ConfigureAwait(false);
+                    break;
                 case EditProject edit:
                     var details = edit.Details;
                     Validate(details);
@@ -184,6 +197,18 @@ internal sealed partial class ProjectStore(WorkspaceDbContext db, TimeProvider c
         var kind = goalId is null ? "Project" : "Goal";
         var beforeJson = AuditSnapshot(before, goalId, includeGoals: false);
         var afterJson = AuditSnapshot(after, goalId, includeGoals: before is null);
+        if (request.Change is ImportRoadmap importChange)
+        {
+            beforeJson = JsonSerializer.Serialize(before!.Roadmap);
+            afterJson = JsonSerializer.Serialize(new { after.Roadmap, importChange.Hash, importChange.Reason });
+        }
+        if (request.Change is SaveRoadmapNode change)
+        {
+            entity = change.Node.Id.ToString("D");
+            kind = change.Node.Kind;
+            beforeJson = change.Create ? null : JsonSerializer.Serialize(before!.Roadmap!.Single(n => n.Id == change.Node.Id));
+            afterJson = JsonSerializer.Serialize(after.Roadmap!.Single(n => n.Id == change.Node.Id));
+        }
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE workspace SET revision = revision + 1 WHERE id = {workspace};
             INSERT INTO audit_event(id, workspace_id, device_id, command_id, correlation_id, actor, source,
@@ -216,7 +241,7 @@ internal sealed partial class ProjectStore(WorkspaceDbContext db, TimeProvider c
             });
         }
 
-        return JsonSerializer.Serialize(snapshot with { Goals = includeGoals ? snapshot.Goals : [], Leaves = null });
+        return JsonSerializer.Serialize(snapshot with { Goals = includeGoals ? snapshot.Goals : [], Leaves = null, Roadmap = null });
     }
 
     private async Task ChangeLifecycleAsync(ProjectSnapshot before, ChangeProjectLifecycle change, long now,

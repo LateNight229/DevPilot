@@ -4,8 +4,8 @@ using ProjectOS.Application;
 using ProjectOS.Domain;
 using ProjectOS.Persistence;
 
-const int port = 51841;
-const string address = "http://127.0.0.1:51841";
+const int port = 51842;
+const string address = "http://127.0.0.1:51842";
 var builder = WebApplication.CreateBuilder();
 builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
 var smoke = args is ["--smoke-fixture"];
@@ -86,7 +86,7 @@ app.MapGet("/api/projects/{id:guid}", async (Guid id, CancellationToken token) =
         project.Id, project.Details.Name, project.Code, State = project.Lifecycle.ToString(),
         project.Details.Description, project.Details.Tags, project.Details.Profile, project.Details.NextReviewDate,
         project.UpdatedAt, project.Revision, project.PauseReason, Previous = project.PreviousLifecycle?.ToString(),
-        project.Leaves,
+        project.Leaves, project.Roadmap,
         Goals = project.Goals.Where(goal => goal.RetiredAt is null).Select(goal => goal.Details.Title)
     });
 });
@@ -123,6 +123,8 @@ app.MapPost("/api/projects/{id:guid}/roadmap/preview", async (Guid id, PreviewIn
 });
 app.MapPost("/api/projects/{id:guid}/roadmap/import", async (Guid id, ImportInput input, CancellationToken token) =>
     await SaveAsync(input.CommandId, id, input.Revision, new ImportRoadmap(input.Document, input.Hash, input.Reason), token));
+app.MapPost("/api/projects/{id:guid}/roadmap", async (Guid id, RoadmapInput input, CancellationToken token) =>
+    await SaveAsync(input.CommandId, id, input.Revision, new SaveRoadmapNode(input.Node, input.Create), token));
 app.MapPost("/api/projects/{id:guid}/lifecycle", async (Guid id, LifecycleInput input, CancellationToken token) =>
 {
     if (!Enum.TryParse<ProjectLifecycle>(input.Target, out var target) || !Enum.IsDefined(target) ||
@@ -231,3 +233,4 @@ record ProjectInput(Guid CommandId, Guid Id, long Revision, bool Create, string 
 record LifecycleInput(Guid CommandId, long Revision, string Target, bool Confirmed, string? Reason, DateOnly? NextReviewDate);
 record PreviewInput(string Document);
 record ImportInput(Guid CommandId, long Revision, string Document, string Hash, string Reason);
+record RoadmapInput(Guid CommandId, long Revision, bool Create, RoadmapNode Node);

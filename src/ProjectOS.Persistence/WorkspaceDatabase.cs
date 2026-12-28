@@ -154,9 +154,10 @@ public sealed partial class WorkspaceDatabase
             if (version != 9) throw new UnsupportedWorkspaceSchemaException();
             command.CommandText = """
                 SELECT count(*) FROM sqlite_schema WHERE type='table'
-                AND name IN ('dp03_source','dp03_phase','dp03_milestone','dp03_task','dp04_project')
+                AND name IN ('dp03_source','dp03_phase','dp03_milestone','dp03_task','dp04_project',
+                    'dp05_node','dp05_dependency')
                 """;
-            if (!Equals(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), 5L))
+            if (!Equals(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), 7L))
                 throw new UnsupportedWorkspaceSchemaException();
         }
         else if (version != SchemaVersion && !(allowLegacy && version is >= 1 and < SchemaVersion))

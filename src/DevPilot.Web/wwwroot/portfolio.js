@@ -40,27 +40,13 @@ const warning = t => t.blocker ? '<span class="badge amber">Blocked</span> '+esc
 const list = tasks => tasks.map(t=>`<div class="tree-row"><span>${taskLabel(t)} <small>${warning(t)}</small></span>${badge(t.status)}</div>`).join("") || "Không có task";
 
 function phases(p) {
- const groups=new Map();
- for(const task of p.tasks) {
-   const title=task.phase||task.milestone||"Chưa phân nhóm";
-   if(!groups.has(title)) groups.set(title,{title:esc(title),tasks:[]});
-   groups.get(title).tasks.push(task);
- }
- return [...groups.values()];
+ return roadmapGroups(p).map(group=>({title:esc(group.title),tasks:group.tasks}));
 }
 
 function groupProgress(title,tasks) {
  const group={tasks};
  return `<span class="group-label"><strong>${title}</strong>
- <span>${progress(tasks)} · ${pct(group)}%</span></span>${bar(group)}`;
-}
-
-function roadmap(p) {
- const groups=phases(p);
- const current=groups.find(group=>group.tasks.some(t=>!t.date));
- return groups.map(({title,tasks},i)=>{
-   return `<details class="phase" ${groups[i]===current?"open":""}><summary>${groupProgress(title,tasks)}</summary>${list(tasks)}</details>`;
- }).join("")||"Chưa có task";
+ <span>${progress(tasks)} · ${percent(group)}</span></span>${bar(group)}`;
 }
 
 function board(p) {
@@ -298,20 +284,24 @@ function render() {
 document.addEventListener("submit",async event=>{
  event.preventDefault();
  const form=event.target;
+ if(form.id==="roadmap-import") return importRoadmap(form);
  if(form.id!=="preferences"){
    const p=projects[selected], data=Object.fromEntries(new FormData(form));
    const create=form.dataset.create==="true";
    const id=create?crypto.randomUUID():p.uuid;
    const body={commandId:crypto.randomUUID(),revision:create?0:p.revision,nextReviewDate:data.nextReviewDate||null};
    const lifecycle=form.id==="lifecycle-form";
-   if(lifecycle) Object.assign(body,{target:form.dataset.targetState,confirmed:!!data.confirmed,reason:data.reason});
+   const editingRoadmap=form.id==="roadmap-form";
+   if(editingRoadmap) Object.assign(body,roadmapChange(form));
+   else if(lifecycle) Object.assign(body,{target:form.dataset.targetState,confirmed:!!data.confirmed,reason:data.reason});
    else Object.assign(body,{id,create,code:data.code,name:data.name,description:create?null:p.description,
      profile:{goal:data.goal,scope:data.scope,repoPath:data.repoPath,priority:Number(data.priority),
        deadline:data.deadline||null,nextTaskId:data.nextTaskId||null}});
    const button=form.querySelector(".primary");
    button.disabled=true;
    try{
-     const response=await fetch(lifecycle?"/api/projects/"+id+"/lifecycle":"/api/projects",{
+     const path=editingRoadmap?"/api/projects/"+id+"/roadmap":lifecycle?"/api/projects/"+id+"/lifecycle":"/api/projects";
+     const response=await fetch(path,{
        method:"POST",headers:{"Content-Type":"application/json","X-DevPilot-CSRF":csrf},body:JSON.stringify(body)});
      if(!response.ok) throw new Error(response.status===409?await response.json():"Không lưu được dự án. Hãy tải lại trang.");
      await loadPortfolio(id);
@@ -327,6 +317,13 @@ document.addEventListener("click",event=>{
  if(!button) return;
  const {project,view:screen,period:range,day:date}=button.dataset;
  if(button.hasAttribute("data-cancel")) return render();
+ if(button.hasAttribute("data-import")) return openImport(projects[selected]);
+ if(button.dataset.nodeKind){
+   const p=projects[selected];
+   $("content").innerHTML=heading(p,"Roadmap")+roadmapForm(p,button.dataset);
+   $("content").querySelector("input").focus();
+   return;
+ }
  if(button.dataset.edit||button.dataset.target){
    const create=button.dataset.edit==="add", p=projects[selected];
    view="projects";

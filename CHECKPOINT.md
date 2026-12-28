@@ -1,5 +1,25 @@
 # PROJECT OS — Bàn giao hiện hành
 
+## DevPilot · DP06 InReview
+
+Owner nghiệm thu DP05 PASS, giao DP06, tạm dừng rồi yêu cầu tiếp tục. Main 7ebf6745d587418e47175fd796ef489d83839bfc, DP03 và DP04 đã commit. Index có DP05 và một phần DP06, gồm Program.cs và ProjectStore.Roadmap.cs. Giữ nguyên index, kiểm tra working tree gồm cả file mới. Codex Direct do V2 chưa đăng ký root. Nguồn AGENTS.md, DEVPILOT_REBASELINE_REVIEW.md mục Import và DP06. Ledger, T014 giữ nguyên. Workspace cũ và cutover NOT_RUN.
+
+DP06 gồm Application RoadmapDocument, Projects, Persistence ProjectStore.Import, ProjectStore, ProjectStore.Roadmap, Web Program.cs, portfolio.js, roadmap.js, RoadmapImportTests và docs/dev/roadmap.v1.schema.json, roadmap.v1.sample.json. JSON v1 và Markdown, UUID cấp khi preview, SHA-256 trên JSON chuẩn hóa, revision và lý do xác nhận, diff và đếm leaf, đề xuất hủy giữ dữ liệu, transaction chung với audit/receipt.
+
+Windows x64 SDK 10.0.404 tại LOCALAPPDATA/DevPilot/sdk10. dotnet build src/DevPilot.Web -c Release -p:Platform=x64 -o TEMP/DP06-resume -p:RestoreLockedMode=true exit 0, 0 warning, 0 error. dotnet test ProjectOS.sln -c Release -p:Platform=x64 -p:RestoreLockedMode=true exit 0, 51 Persistence + 9 Architecture + 4 Desktop, 0 fail/skip. Kiểm tra lỗi SQLite giữa import, rollback, replay, stale revision, hash, duplicate, orphan, cycle, round-trip.
+
+Node kiểm tra các ràng buộc trong schema với mẫu và từ chối trường status dư, exit 0. Edge headless node TEMP/dp01ux-browser/dp06.cjs TEMP/DP06-resume, host --test-web riêng. Lần đầu thiếu wwwroot, sau khi copy static files exit 0. Kiểm tra DP05, 48 tổ hợp 8 màn hình × 2 theme × 3 độ rộng 390/1280/2560, tải JSON/Markdown, preview, hủy, nhập mẫu với projectId và baseRevision từ export, task thiếu được giữ, round-trip, stale qua hai tab và restart. git diff HEAD --check exit 0. Chờ Owner nghiệm thu DP06.
+
+## DevPilot · DP05 Accepted
+
+Owner nghiệm thu DP04 và giao DP05. Main 5ea7da1378602fbfa2c36c12d07dbaa93d147380, diff chưa commit gồm phần DP03/DP04 đã nghiệm thu và DP05. Codex Direct vì V2 chưa đăng ký root. Nguồn AGENTS.md, DEVPILOT_REBASELINE_REVIEW.md DP05, QSA Dashboard UI, T009 ProjectStore, T012 kiểm tra chu trình. DP05 sửa Start-DevPilot.bat, Program.cs, wwwroot index/portfolio/roadmap, Application Projects, Persistence ProjectStore, Profile, Roadmap, WorkspaceDatabase, FixtureMigration, Roadmap schema, WorkItemReadinessStore và RoadmapEditorTests. Ledger cũ và T014 giữ nguyên.
+
+Thêm/sửa Phase, Milestone, Task, thứ tự, placement, deadline, dependency giữa leaf cùng dự án. Milestone có thể trực tiếp thuộc dự án. Chỉ sửa task To Do. SQLite v9 dùng dp05_node và dp05_dependency, giữ lịch sử DP03. FK Next Task chuyển sang dp05_node trong transaction. Kiểm tra UUID, code, parent, cycle, revision và audit/receipt. Không mở DP06. Workspace cũ và cutover NOT_RUN.
+
+Windows x64 SDK 10.0.404. dotnet test ProjectOS.sln -c Release -p:Platform=x64 -p:RestoreLockedMode=true exit 0, 50 Persistence + 9 Architecture + 4 Desktop, 0 skip. node dp05.cjs <build> tại TEMP/dp01ux-browser exit 0 trên build riêng TEMP/DP05-build-4cee4b39-b7c0-4101-827d-05fd390db836. Edge kiểm tra tree, chuyển task, dependency, chu trình, trùng code, Next Task, restart, hai tab cùng revision và 48 tổ hợp 8 màn hình × 2 theme × 3 độ rộng 390/1280/2560. git diff --check exit 0.
+
+Start-DevPilot.bat --serve build riêng 0 warning, 0 error. Host PID 10180 tại http://127.0.0.1:51842/ trả 200 cho trang gốc, roadmap.js và api/projects. Dữ liệu tại %LOCALAPPDATA%/DevPilot/DP04/workspace.db. Lệnh Start-DevPilot.bat mở browser khi khởi động lại. Bằng chứng trước nghiệm thu DP05.
+
 ## DevPilot · DP04 Accepted
 
 Owner nghiệm thu DP04 PASS, giữ workspace cũ và cutover NOT_RUN, giao DP05. Bằng chứng dưới đây ghi trạng thái trước quyết định.
