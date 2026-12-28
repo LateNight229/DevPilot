@@ -1,6 +1,8 @@
 # PROJECT OS — Bàn giao hiện hành
 
-## DevPilot · DP09 InReview
+## DevPilot · DP09 Accepted
+
+Owner nghiệm thu DP09 PASS tại bd1f615. Chốt checkpoint trước DP10.
 
 Owner nghiệm thu DP08 PASS, giao DP09 theo DEVPILOT_REBASELINE_REVIEW.md mục 3–4 và DP09. Main sạch tại 162bdbd4ab9b1cbdf52c1af05c26890e99116d3f sau 8cedcce. Codex Direct vì V2 chưa đăng ký root. Diff chưa commit gồm portfolio.js, roadmap.js, ProjectStore.Acceptance.cs, ProjectStore.Import.cs, ProjectStore.Profile.cs, WorkspaceDatabase.Acceptance.cs, WorkspaceDatabase.cs, WebAcceptanceTests.cs và checkpoint. Giữ bố cục, CSS, ledger và T014. Workspace cũ và cutover NOT_RUN theo yêu cầu.
 
