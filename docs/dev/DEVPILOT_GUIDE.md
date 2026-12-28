@@ -33,7 +33,7 @@ Ví dụ một dòng JSONL. Thay UUID, mã và thời gian bằng dữ liệu th
 ```
 
 - JSON nhận object hoặc mảng. JSONL dùng một object mỗi dòng. Markdown dùng một khối JSON. Roadmap JSON chỉ để quan sát. Giới hạn 1 MiB và 1.000 sự kiện mỗi lượt. Schema Collector mô tả sự kiện có mapping, không bao gồm file roadmap. Khi có cả taskId và code, hai trường phải khớp cùng một task.
-- Trạng thái nguồn chỉ cập nhật khi có timestamp hợp lệ, mapping duy nhất, nguồn tin cậy và guard cho phép. Thiếu timestamp chỉ quan sát. Done, Cancelled và To Do không tự áp dụng. Không tự gỡ blocker của Owner. Kiểm tra Mapping, Conflict, Stale, Protected hoặc lỗi nguồn trước khi xử lý thủ công.
+- Nguồn mới mặc định cho phép cập nhật trạng thái. Bỏ chọn và lưu nguồn để chỉ quan sát. JSONL chỉ nhận Done từ Review khi đã có Owner nghiệm thu, eventId, eventAt hợp lệ, ownerConfirmed bằng true, evidenceRef, mapping duy nhất, đủ dependency và không có blocker. Cancelled và To Do chỉ quan sát. Không tự gỡ blocker của Owner. Kiểm tra Mapping, Conflict, Stale, Protected hoặc lỗi nguồn trước khi xử lý thủ công.
 - **Current Work** liệt kê task In Progress, tách trạng thái task, sự kiện quan sát và khai báo Owner. Gần đây chỉ thể hiện tuổi sự kiện. Unknown khi thiếu bằng chứng, Stale khi đủ ngưỡng. Không lấy giờ đọc file làm giờ bắt đầu. Owner có thể lưu executor và checkpoint vào Activity. Dùng Selected Project hoặc All Projects.
 
 ## Nhắc việc và phục hồi

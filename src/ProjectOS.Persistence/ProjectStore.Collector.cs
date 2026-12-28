@@ -85,6 +85,7 @@ internal sealed partial class ProjectStore
 
         var applied = 0;
         var newEvents = 0;
+        var accepted = 0;
         var leaves = project.Leaves!.ToDictionary(t => t.Id);
         foreach (var item in batch.Events)
         {
@@ -116,8 +117,42 @@ internal sealed partial class ProjectStore
                 else if (!leaves.TryGetValue(task!.Value, out var leaf)) result = "Protected";
                 else
                 {
-                    result = await ApplyObservationAsync(command, id, item, leaf, now, token);
-                    if (result == "Applied")
+                    if (item.State == "Done" && batch.Parser == ".jsonl/1" && item.OwnerConfirmed &&
+                        !string.IsNullOrWhiteSpace(item.EvidenceRef) &&
+                        leaf is { State: "Review", Blocker: null, Dependencies.Length: 0 })
+                    {
+                        var before = project with { Leaves = leaves.Values.ToArray() };
+                        var decision = new TaskDecision(leaf.Id, "Accept", true,
+                            $"Owner confirmed via JSONL ({item.Locator})", item.EvidenceRef);
+                        await DecideAsync(before, decision, command.Request.DeviceId.ToString("D"), now, token);
+                        accepted++;
+                        applied++;
+                        leaves[leaf.Id] = leaf with { State = "Done", AcceptedAt = now };
+                        foreach (var dependent in leaves.Values.Where(t => t.Dependencies.Contains(leaf.Code)).ToArray())
+                            leaves[dependent.Id] = dependent with { Dependencies = dependent.Dependencies.Except([leaf.Code]).ToArray() };
+                        var original = leaf;
+                        var after = project with { Revision = project.Revision + accepted, Leaves = leaves.Values.ToArray() };
+                        var updated = leaves[leaf.Id];
+                        var diff = JsonSerializer.Serialize(new { operation = "Accept", entity = leaf.Id,
+                            Before = original, After = new { Task = updated, decision.EvidenceRef } });
+                        var request = command.Request;
+                        var device = request.DeviceId.ToString("D");
+                        await RecordScopeAsync(before, after, device, now, decision.Reason, diff, token);
+                        await db.Database.ExecuteSqlInterpolatedAsync($"""
+                            INSERT INTO audit_event(id,workspace_id,device_id,command_id,correlation_id,actor,source,
+                                entity_kind,entity_id,operation,occurred_at,recorded_at,before_json,after_json,reason)
+                            VALUES ({Guid.NewGuid().ToString("D")},{request.WorkspaceId.ToString("D")},{device},
+                                {command.CommandId.ToString("D")},{request.CorrelationId.ToString("D")},'Owner',{id},
+                                'Task',{leaf.Id.ToString("D")},'Accept',{now},{now},{JsonSerializer.Serialize(original)},
+                                {JsonSerializer.Serialize(new { Task = updated, decision.EvidenceRef })},{decision.Reason})
+                            """, token);
+                        result = "Applied";
+                    }
+                    else
+                    {
+                        result = await ApplyObservationAsync(command, id, item, leaf, now, token);
+                    }
+                    if (result == "Applied" && item.State != "Done")
                     {
                         applied++;
                         leaves[leaf.Id] = leaf with
@@ -138,7 +173,7 @@ internal sealed partial class ProjectStore
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE dp11_source SET hash={batch.Hash},error={batch.Error},read_at={now},
                 length={batch.Length},modified={batch.Modified},prefix={batch.Prefix} WHERE id={id};
-            UPDATE project SET updated_at={now},revision=revision+1 WHERE id={projectId} AND {applied}>0;
+            UPDATE project SET updated_at={now},revision=revision+{Math.Max(1, accepted)} WHERE id={projectId} AND {applied}>0;
             UPDATE workspace SET revision=revision+1 WHERE id={project.WorkspaceId.ToString("D")};
             """, token);
         return JsonSerializer.SerializeToElement(new { Applied = applied, NewEvents = newEvents });

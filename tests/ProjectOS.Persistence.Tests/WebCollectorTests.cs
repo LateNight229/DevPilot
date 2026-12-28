@@ -7,7 +7,7 @@ namespace ProjectOS.Persistence.Tests;
 public sealed partial class ProjectStoreTests
 {
     [Fact]
-    public async Task CollectorIsScopedIdempotentAndCannotAcceptOrChangeScope()
+    public async Task CollectorRequiresOwnerEvidenceForAcceptanceAndIsIdempotent()
     {
         await using var source = await OpenAsync(clock: new ScopeClock());
         await RegisterActiveProjectAsync(source);
@@ -80,6 +80,14 @@ public sealed partial class ProjectStoreTests
         Assert.True(evidence.Available);
         Assert.Empty(await reader.WorkEvidenceAsync(Guid.NewGuid(), project, default));
         await Assert.ThrowsAsync<ProjectWriteException>(() => SaveAsync(service, current.Revision, batch));
+        var confirmed = Event("owner", "Done", 12) with { OwnerConfirmed = true, EvidenceRef = "review-report" };
+        var approval = batch with { PreviousHash = batch.Hash, Hash = "approval", Events = [confirmed, confirmed] };
+        await SaveAsync(service, current.Revision, approval);
+        current = await ReadAsync(service);
+        Assert.Equal("Done", Assert.Single(current.Leaves!).State);
+        var accepted = Assert.Single(await reader.AcceptanceHistoryAsync(workspace, project, leaf.TaskId, default));
+        Assert.Equal("Accept", accepted.Action);
+        Assert.Equal("review-report", accepted.EvidenceRef);
         await SaveAsync(service, current.Revision, new ConfigureSource("updates.jsonl", false, false));
         Assert.Empty(await reader.SourcesAsync(workspace, null, default));
         Assert.False(Assert.Single(await reader.WorkEvidenceAsync(workspace, project, default)).Available);
