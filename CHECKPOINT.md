@@ -1,6 +1,8 @@
 # PROJECT OS — Bàn giao hiện hành
 
-## DevPilot · DP07 InReview
+## DevPilot · DP07-R1 Accepted
+
+Owner nghiệm thu DP07-R1 PASS. Chốt checkpoint trước DP08. Ledger, T014 và workspace cũ giữ nguyên.
 
 ### DP07-R1 · InReview
 
