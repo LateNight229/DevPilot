@@ -1,5 +1,15 @@
 # PROJECT OS — Bàn giao hiện hành
 
+## DevPilot · DP09 InReview
+
+Owner nghiệm thu DP08 PASS, giao DP09 theo DEVPILOT_REBASELINE_REVIEW.md mục 3–4 và DP09. Main sạch tại 162bdbd4ab9b1cbdf52c1af05c26890e99116d3f sau 8cedcce. Codex Direct vì V2 chưa đăng ký root. Diff chưa commit gồm portfolio.js, roadmap.js, ProjectStore.Acceptance.cs, ProjectStore.Import.cs, ProjectStore.Profile.cs, WorkspaceDatabase.Acceptance.cs, WorkspaceDatabase.cs, WebAcceptanceTests.cs và checkpoint. Giữ bố cục, CSS, ledger và T014. Workspace cũ và cutover NOT_RUN theo yêu cầu.
+
+Kanban và Roadmap dùng chung quyết định có lý do và xác nhận Owner. Kéo Done mở form nghiệm thu, cần chứng cứ. Blocked giữ cột, chặn Start, Submit, Accept. Return về In Progress, Reopen về Review và vô hiệu nghiệm thu. Web SQLite nâng dp07_task trong transaction khi thiếu cột blocker, giữ task và content_revision. Start xóa Next Task trùng. Dashboard tải lại snapshot và rollup DP08 sau ghi.
+
+Windows x64 SDK 10.0.404. dotnet build src/DevPilot.Web -c Release -p:Platform=x64 -o TEMP/DP09-build -p:RestoreLockedMode=true exit 0, 0 warning/error. dotnet test ProjectOS.sln -c Release -p:Platform=x64 -p:RestoreLockedMode=true exit 0, 53 Persistence + 9 Architecture + 4 Desktop, 0 fail/skip. node --check portfolio.js và roadmap.js, git diff --check exit 0.
+
+Edge headless node TEMP/dp01ux-browser/dp09.cjs TEMP/DP09-<uuid> exit 0 trên --test-web, 48 tổ hợp 8 màn hình × 2 theme × 3 chiều rộng. Kéo thả ở 1280 px, hủy form Done, chặn nhảy cột, Block/Unblock, Return, Submit, Accept, Start, Reopen. Đối chiếu SQLite, API, Kanban, Roadmap, KPI, feed và scope. Restart giữ In Progress và blocker. Progress 2/4 → 1/4 sau Reopen. Fixture tái tạo schema dp07_task cũ có dữ liệu Review trước restart. Đã sửa script kéo trên viewport hẹp và lỗi đọc current trước khởi tạo khi Block, chạy lại fixture sạch. Chờ Owner nghiệm thu DP09.
+
 ## DevPilot · DP08 Accepted
 
 Owner nghiệm thu DP08 PASS. Chốt checkpoint trước DP09.

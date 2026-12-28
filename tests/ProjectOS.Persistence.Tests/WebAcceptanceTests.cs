@@ -8,6 +8,66 @@ namespace ProjectOS.Persistence.Tests;
 public sealed partial class ProjectStoreTests
 {
     [Fact]
+    public async Task KanbanRequiresValidTransitionsAndOwnerEvidenceAcrossRestart()
+    {
+        await using var source = await OpenAsync();
+        await RegisterActiveProjectAsync(source);
+        var work = source.GetRequiredService<WorkItemService>();
+        var milestone = await AddScopeMilestoneAsync(work);
+        var leaf = await AddScopeLeafAsync(work, milestone, "CARD", 10);
+        var backup = Path.Combine(directory, "archive");
+        await source.GetRequiredService<IWorkspaceRecovery>().BackupAsync(backup, workspace);
+        var path = Path.Combine(WorkspaceDatabase.MigrateFixture(backup, workspace), "workspace.db");
+        WorkspaceDatabase.PrepareWebCopy(path);
+        await using var web = new ServiceCollection().AddWorkspacePersistence(path, webProjects: true).BuildServiceProvider();
+        var recovery = web.GetRequiredService<IWorkspaceRecovery>();
+        await recovery.InitializeAsync();
+        var service = web.GetRequiredService<ProjectService>();
+        var current = await ReadAsync(service);
+        TaskDecision Decision(string action) => new(leaf.TaskId, action, true, "Reason");
+        async Task Reject(string action) =>
+            await Assert.ThrowsAsync<ProjectWriteException>(() => SaveAsync(service, current.Revision, Decision(action)));
+        async Task Move(string action, string state, string? blocker = null)
+        {
+            await SaveAsync(service, current.Revision, Decision(action));
+            current = await ReadAsync(service);
+            var card = Assert.Single(current.Leaves!);
+            Assert.Equal(state, card.State);
+            Assert.Equal(blocker, card.Blocker);
+            Assert.Null(card.AcceptedAt);
+            Assert.All(current.Progress!, group => Assert.Equal(0, group.Accepted));
+        }
+
+        await Reject("Done");
+        await Reject("Submit");
+        await Reject("Accept");
+        await Move("Start", "In Progress");
+        await Reject("Start");
+        await Move("Block", "In Progress", "Reason");
+        await Reject("Submit");
+        await recovery.InitializeAsync();
+        Assert.Equal("Reason", Assert.Single((await ReadAsync(service)).Leaves!).Blocker);
+        await Move("Unblock", "In Progress");
+        await Move("Submit", "Review");
+        await Move("Return", "In Progress");
+        await Move("Submit", "Review");
+        await Move("Block", "Review", "Reason");
+        var accept = Decision("Accept") with { EvidenceRef = "report/1" };
+        await Assert.ThrowsAsync<ProjectWriteException>(() => SaveAsync(service, current.Revision, accept));
+        await Move("Unblock", "Review");
+        await Reject("Accept");
+        await Assert.ThrowsAsync<ProjectWriteException>(() => SaveAsync(service, current.Revision, accept with { Confirmed = false }));
+        await SaveAsync(service, current.Revision, accept);
+        current = await ReadAsync(service);
+        Assert.Equal("Done", Assert.Single(current.Leaves!).State);
+        Assert.Equal(1, current.Progress!.Single(g => g.Id == project).Accepted);
+        await Reject("Return");
+        await Reject("Block");
+        await Move("Reopen", "Review");
+        Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM dp07_acceptance WHERE invalidated_at IS NULL", path));
+    }
+
+    [Fact]
     public async Task OwnerDecisionTracksContentScopeAndRollsBackWithReceipt()
     {
         await using var source = await OpenAsync();

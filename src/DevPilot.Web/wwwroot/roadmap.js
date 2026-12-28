@@ -34,21 +34,12 @@ function roadmap(p) {
  const action=(kind,label,parent="",id="")=>editable?
    `<button type="button" class="btn-sm" data-node-kind="${kind}" data-parent="${parent}" data-node-id="${id}">${label}</button>`:"";
  const edit=node=>action(node.kind,"Sửa",node.parentId||"",node.id);
- const controls=t=>{
-   const button=(action,label)=>`<button type="button" class="btn-sm" data-task-action="${action}" data-task-id="${t.id}">${label}</button>`;
-   const history=button("History","Lịch sử");
-   if(!editable) return history;
-   if(t.status==="Cancelled") return button("Restore","Khôi phục")+history;
-   const decision=t.status==="Review"&&!t.blocker&&!t.dependencies.length?button("Accept","Nghiệm thu"):
-     t.status==="Done"?button("Reopen","Mở lại"):"";
-   return decision+button("Cancel","Hủy task")+history;
- };
  const activeIds=new Set(p.tasks.map(t=>t.id));
  const cancelled=p.roadmap.filter(n=>n.kind==="Task"&&!activeIds.has(n.id));
  const tasks=items=>items.map(t=>`<div class="tree-row"><span>${taskLabel(t)}
    <small>${t.deadline||""} ${warning(t)} ${dependencyText(t)}</small></span>
-   <span class="project-actions">${badge(t.status)} ${["To Do","Review","Done"].includes(t.status)?edit(t):""}
-   ${controls(t)}</span></div>`).join("");
+   <span class="project-actions">${badge(t.status)} ${["To Do","In Progress","Review","Done"].includes(t.status)?edit(t):""}
+   ${taskControls(p,t)}</span></div>`).join("");
  const milestone=m=>`<details open><summary>${groupProgress(esc(m.title),m)}</summary>
    <div class="project-actions">${edit(m)}${action("Task","+ Task",m.id)}</div>
    ${tasks(m.tasks)}</details>`;
@@ -173,8 +164,30 @@ function approval(form) {
    confirmed:form.elements.confirmed.checked,reason:form.elements.reason.value.trim()};
 }
 
-const decisionLabels={Accept:"Nghiệm thu",Reopen:"Mở lại",Cancel:"Hủy task",Restore:"Khôi phục",
+const decisionLabels={Start:"Bắt đầu",Submit:"Gửi Review",Return:"Trả về",Block:"Chặn",Unblock:"Gỡ chặn",
+ Accept:"Nghiệm thu",Reopen:"Mở lại",Cancel:"Hủy task",Restore:"Khôi phục",
  History:"Lịch sử nghiệm thu",Invalidate:"Vô hiệu nghiệm thu",Legacy:"Nghiệm thu từ dữ liệu cũ"};
+
+const transitions={
+ "To Do":{"In Progress":"Start"},
+ "In Progress":{"Review":"Submit"},
+ Review:{"In Progress":"Return",Done:"Accept"},
+ Done:{Review:"Reopen"}
+};
+function taskMoves(p,t) {
+ if(["Archived","Completed"].includes(p.state)) return [];
+ return Object.entries(transitions[t.status]||{}).filter(([,action])=>
+   ["Return","Reopen"].includes(action)||(!t.blocker&&!t.dependencies.length));
+}
+function taskControls(p,t,board=false) {
+ const button=action=>`<button type="button" class="btn-sm" data-task-action="${action}" data-task-id="${t.id}">${decisionLabels[action]}</button>`;
+ const history=board?"":button("History");
+ if(["Archived","Completed"].includes(p.state)) return history;
+ if(t.status==="Cancelled") return button("Restore")+history;
+ const moves=taskMoves(p,t).map(([,action])=>button(action)).join("");
+ const flag=["To Do","In Progress","Review"].includes(t.status)?button(t.blocker?"Unblock":"Block"):"";
+ return moves+flag+(board?"":button("Cancel"))+history;
+}
 
 async function openDecision(p,{taskId,taskAction:action}) {
  const task=p.roadmap.find(t=>t.id===taskId);
@@ -197,8 +210,8 @@ async function openDecision(p,{taskId,taskAction:action}) {
    const scope=action==="Cancel"||action==="Restore";
    const preview=scope?await read(path+"/preview?action="+action):{revision:p.revision};
    if(preview.revision!==p.revision) throw new Error("Dự án đã thay đổi. Hãy tải lại trang.");
-   const target={Accept:"Done",Reopen:"Review",Cancel:"Cancelled",Restore:"To Do"}[action];
    const current=p.tasks.find(t=>t.id===taskId)?.status||"Cancelled";
+   const target={Start:"In Progress",Submit:"Review",Return:"In Progress",Accept:"Done",Reopen:"Review",Cancel:"Cancelled",Restore:"To Do"}[action]||current;
    panel.innerHTML=`<form id="decision-form">
      <p>${badge(current)} → ${badge(target)} ${current==="Done"?"· Vô hiệu nghiệm thu":""}</p>
      ${scope?progressPreview(preview):""}

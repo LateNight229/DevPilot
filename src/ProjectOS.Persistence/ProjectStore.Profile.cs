@@ -47,8 +47,8 @@ internal sealed partial class ProjectStore
                 CASE WHEN v.task_id IS NOT NULL THEN v.state WHEN m.id IS NULL THEN 'To Do' ELSE m.state END AS State,
                 coalesce(v.content_revision,0) AS ContentRevision,
                 milestone.title AS Milestone,p.title AS Phase,coalesce(approved.accepted_at,a.accepted_at) AS AcceptedAt,
-                (SELECT group_concat(b.summary,' · ') FROM blocker b
-                    WHERE b.node_id=t.id AND b.resolved_at IS NULL) AS Blocker,
+                coalesce(v.blocker,(SELECT group_concat(b.summary,' · ') FROM blocker b
+                    WHERE b.node_id=t.id AND b.resolved_at IS NULL)) AS Blocker,
                 (SELECT json_group_array(d.prerequisite_id) FROM dp05_dependency d
                     WHERE d.task_id=t.id) AS Dependencies
             FROM dp05_node t

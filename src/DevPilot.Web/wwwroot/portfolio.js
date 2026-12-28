@@ -57,9 +57,33 @@ function board(p) {
  return `<div class="board">${columns.map(s=>`<div class="board-column">
  <div class="row">${badge(s)}<small>${count(p,s)}</small></div>
  <div class="board-stack" tabindex="0" role="region" aria-label="${s}">
- ${p.tasks.filter(t=>t.status===s).map(t=>`<div class="board-card"><small class="mono">${esc(t.code)}</small>
- <p>${esc(t.name)}</p>${warning(t)}${t.date||""}</div>`).join("")}</div></div>`).join("")}</div>`;
+ ${p.tasks.filter(t=>t.status===s).map(t=>`<div class="board-card" data-card-id="${t.id}" draggable="${taskMoves(p,t).length>0}"><small class="mono">${esc(t.code)}</small>
+ <p>${esc(t.name)}</p>${warning(t)}${t.date||""}<div class="project-actions">${taskControls(p,t,true)}</div></div>`).join("")}</div></div>`).join("")}</div>`;
 }
+
+$("content").addEventListener("dragstart",event=>{
+ const card=event.target.closest("[data-card-id]");
+ if(!card?.draggable) return;
+ event.dataTransfer.setData("application/x-devpilot-task",card.dataset.cardId);
+ event.dataTransfer.effectAllowed="move";
+});
+function dropColumn(event) {
+ if(!event.dataTransfer.types.includes("application/x-devpilot-task")) return;
+ return event.target.closest(".board-column")?.querySelector(".board-stack").getAttribute("aria-label");
+}
+$("content").addEventListener("dragover",event=>{
+ if(dropColumn(event)) event.preventDefault();
+});
+$("content").addEventListener("drop",event=>{
+ const target=dropColumn(event);
+ if(!target) return;
+ event.preventDefault();
+ const p=projects[selected];
+ const taskId=event.dataTransfer.getData("application/x-devpilot-task");
+ const task=p.tasks.find(t=>t.id===taskId);
+ const move=task&&taskMoves(p,task).find(([column])=>column===target);
+ if(move) openDecision(p,{taskId,taskAction:move[1]});
+});
 
 function details(p) {
  const next=p.tasks.find(t=>t.id===p.profile.nextTaskId && t.status==="To Do");

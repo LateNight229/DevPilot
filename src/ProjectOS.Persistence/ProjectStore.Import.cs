@@ -38,7 +38,7 @@ internal sealed partial class ProjectStore
                 previous.Prerequisites.Order().SequenceEqual(node.Prerequisites))
                 continue;
             var leaf = leaves.GetValueOrDefault(node.Id);
-            if (previous is not null && node.Kind == "Task" && leaf?.State is not ("To Do" or "Review" or "Done"))
+            if (previous is not null && node.Kind == "Task" && leaf?.State is not ("To Do" or "In Progress" or "Review" or "Done"))
                 throw new ProjectWriteException("Task không đủ điều kiện sửa.");
             if (previous is null)
             {

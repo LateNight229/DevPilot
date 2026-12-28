@@ -75,6 +75,7 @@ public sealed partial class WorkspaceDatabase
             {
                 using var web = Open(path, SqliteOpenMode.ReadWrite);
                 await CheckProjectSchemaAsync(web, null, cancellationToken).ConfigureAwait(false);
+                UpgradeWebTasks(web);
                 SetJournalMode(web, "wal");
                 state = WorkspaceDatabaseState.Ready;
                 return true;

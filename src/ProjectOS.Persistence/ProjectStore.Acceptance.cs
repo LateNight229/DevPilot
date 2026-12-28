@@ -74,6 +74,25 @@ internal sealed partial class ProjectStore
         string state;
         switch (decision.Action)
         {
+            case "Start" when leaf is { State: "To Do", Blocker: null, Dependencies.Length: 0 }:
+            case "Return" when leaf is { State: "Review" }:
+                state = "In Progress";
+                break;
+            case "Submit" when leaf is { State: "In Progress", Blocker: null, Dependencies.Length: 0 }:
+                state = "Review";
+                break;
+            case "Block" when leaf is { State: "To Do" or "In Progress" or "Review", Blocker: null }:
+            case "Unblock" when leaf is { State: "To Do" or "In Progress" or "Review", Blocker: not null }:
+                await SetTaskAsync(key, leaf.State, revision, token);
+                var blocker = decision.Action == "Block" ? reason : null;
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"UPDATE dp07_task SET blocker={blocker} WHERE task_id={key}", token);
+                if (blocker is null)
+                    await db.Database.ExecuteSqlInterpolatedAsync($"""
+                        UPDATE blocker SET resolved_at={now}, resolution={reason}, revision=revision+1
+                        WHERE node_id={key} AND resolved_at IS NULL
+                        """, token);
+                return;
             case "Accept" when leaf is { State: "Review", Blocker: null, Dependencies.Length: 0 } &&
                 !string.IsNullOrWhiteSpace(decision.EvidenceRef):
                 state = "Done";
@@ -105,6 +124,9 @@ internal sealed partial class ProjectStore
                 throw new ProjectWriteException("Trạng thái, chứng cứ, blocker hoặc dependency không hợp lệ.");
         }
         await SetTaskAsync(key, state, revision, token);
+        if (decision.Action == "Start")
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE dp04_project SET next_task_id=NULL WHERE next_task_id={key}", token);
     }
 
     private Task InvalidateAsync(string key, string reason, long now, CancellationToken token) =>
