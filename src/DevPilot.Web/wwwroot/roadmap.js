@@ -4,12 +4,12 @@ function roadmapGroups(p) {
  const byMilestone=new Map();
  const byTask=new Map(p.tasks.map(t=>[t.id,t]));
  for(const node of p.roadmap.filter(n=>n.kind==="Phase")){
-   const phase={...node,milestones:[],tasks:[]};
+   const phase={...node,summary:p.rollups.get(node.id),milestones:[],tasks:[]};
    byPhase.set(node.id,phase);
    groups.push(phase);
  }
  for(const node of p.roadmap.filter(n=>n.kind==="Milestone")){
-   const milestone={...node,tasks:[]};
+   const milestone={...node,summary:p.rollups.get(node.id),tasks:[]};
    byMilestone.set(node.id,milestone);
    const phase=byPhase.get(node.parentId);
    if(phase) phase.milestones.push(milestone);
@@ -24,7 +24,7 @@ function roadmapGroups(p) {
    else unplaced.push({...task,...node});
  }
  for(const group of groups) group.tasks=group.milestones.flatMap(m=>m.tasks);
- if(unplaced.length) groups.push({title:"Chưa phân nhóm",tasks:unplaced,milestones:[]});
+ if(unplaced.length) groups.push({title:"Chưa phân nhóm",tasks:unplaced,summary:{accepted:0,total:unplaced.length},milestones:[]});
  return groups;
 }
 
@@ -49,13 +49,13 @@ function roadmap(p) {
    <small>${t.deadline||""} ${warning(t)} ${dependencyText(t)}</small></span>
    <span class="project-actions">${badge(t.status)} ${["To Do","Review","Done"].includes(t.status)?edit(t):""}
    ${controls(t)}</span></div>`).join("");
- const milestone=m=>`<details open><summary>${groupProgress(esc(m.title),m.tasks)}</summary>
+ const milestone=m=>`<details open><summary>${groupProgress(esc(m.title),m)}</summary>
    <div class="project-actions">${edit(m)}${action("Task","+ Task",m.id)}</div>
    ${tasks(m.tasks)}</details>`;
  const tree=groups.map(group=>{
    if(group.kind==="Milestone") return milestone(group.milestones[0]);
    if(!group.kind) return `<h3>${group.title}</h3>${tasks(group.tasks)}`;
-   return `<details class="phase" open><summary>${groupProgress(esc(group.title),group.tasks)}</summary>
+   return `<details class="phase" open><summary>${groupProgress(esc(group.title),group)}</summary>
    <div class="project-actions">${edit(group)}${action("Milestone","+ Milestone",group.id)}</div>
    ${group.milestones.map(milestone).join("")}</details>`;
  }).join("");

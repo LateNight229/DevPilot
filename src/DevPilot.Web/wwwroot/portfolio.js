@@ -6,25 +6,30 @@ const projects = [];
 const columns = ["To Do","In Progress","Review","Done"];
 
 function projectData(project,id) {
+ const rollups=new Map(project.progress.map(g=>[g.id,g]));
  const tasks=project.leaves.map(t=>({...t,name:t.title,status:t.state||"Unknown",hours:null,
    date:t.acceptedAt===null?null:new Date(t.acceptedAt).toLocaleDateString("sv-SE",{timeZone:"Asia/Ho_Chi_Minh"})}));
  const idle=Math.floor((Date.now()-Date.parse(project.updatedAt))/86400000);
  const due=project.profile.deadline?Math.round((Date.parse(project.profile.deadline)-Date.parse(day(0)))/86400000):Infinity;
- return {...project,uuid:project.id,id,tasks,idle,due};
+ return {...project,uuid:project.id,id,tasks,idle,due,rollups,summary:rollups.get(project.id)};
 }
 const $=id=>document.getElementById(id);
 let selected=0,view="overview",period=14,chosenDate=null,csrf;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const count=(p,s)=>p.tasks.filter(t=>t.status===s).length;
-const pct=p=>p.tasks.length?Math.round(count(p,"Done")/p.tasks.length*100):0;
-const percent=p=>p.tasks.length?pct(p)+"%":"N/A";
+function pct({summary:{accepted,total}}) {
+ if(!total) return 0;
+ if(accepted===total) return 100;
+ return Math.min(999,Math.round(accepted*1000/total))/10;
+}
+const percent=p=>p.summary.total?pct(p)+"%":"N/A";
 const bar=p=>`<div class="bar-track" role="progressbar" aria-label="Accepted tasks" aria-valuenow="${pct(p)}" aria-valuemin="0" aria-valuemax="100"><div class="bar-fill"></div></div>`;
 const badge=s=>`<span class="badge ${({"Done":"green","In Progress":"blue","Review":"amber","Active":"green"})[s]||""}">${esc(s)}</span>`;
 function renderFeed(){
  const search=$("project-search").value.toLowerCase(), filter=$("project-filter").value;
  const filtered=projects.filter(p=>(p.name+" "+p.code).toLowerCase().includes(search)&&(filter==="all"||p.state===filter));
  $("project-count").textContent=filtered.length+" / "+projects.length;
- $("feed").innerHTML=filtered.length?filtered.map(p=>`<button class="feed-card ${p.id===selected?"active":""}" data-project="${p.id}" aria-pressed="${p.id===selected}"><span class="feed-main"><b>${esc(p.name)}</b><small>${count(p,"Done")}/${p.tasks.length} Done · ${percent(p)}</small>${bar(p)}</span>${badge(p.state)}</button>`).join(""):"<p class='muted'>Không tìm thấy dự án.</p>";
+ $("feed").innerHTML=filtered.length?filtered.map(p=>`<button class="feed-card ${p.id===selected?"active":""}" data-project="${p.id}" aria-pressed="${p.id===selected}"><span class="feed-main"><b>${esc(p.name)}</b><small>${progress(p)} Done · ${percent(p)}</small>${bar(p)}</span>${badge(p.state)}</button>`).join(""):"<p class='muted'>Không tìm thấy dự án.</p>";
  updateBars();
 }
 function updateBars(){
@@ -34,19 +39,18 @@ function updateBars(){
 }
 function heading(p,t,sub=""){return `<div class="panel-head"><div><h2>${esc(t)}</h2><span class="panel-sub">${esc(p.name)}${sub?" · "+esc(sub):""}</span></div>${badge(p.state)}</div>`}
 
-const progress = tasks => tasks.filter(t=>t.date).length+"/"+tasks.length;
+const progress = ({summary}) => summary.accepted+"/"+summary.total;
 const taskLabel = t => esc(t.code)+" · "+esc(t.name);
 const warning = t => t.blocker ? '<span class="badge amber">Blocked</span> '+esc(t.blocker) : "";
 const list = tasks => tasks.map(t=>`<div class="tree-row"><span>${taskLabel(t)} <small>${warning(t)}</small></span>${badge(t.status)}</div>`).join("") || "Không có task";
 
 function phases(p) {
- return roadmapGroups(p).map(group=>({title:esc(group.title),tasks:group.tasks}));
+ return roadmapGroups(p).map(group=>({...group,title:esc(group.title)}));
 }
 
-function groupProgress(title,tasks) {
- const group={tasks};
+function groupProgress(title,group) {
  return `<span class="group-label"><strong>${title}</strong>
- <span>${progress(tasks)} · ${percent(group)}</span></span>${bar(group)}`;
+ <span>${progress(group)} · ${percent(group)}</span></span>${bar(group)}`;
 }
 
 function board(p) {
@@ -212,7 +216,7 @@ function distribution(p) {
  });
  return `<div class="distribution"><div class="donut">
  <svg viewBox="0 0 110 110" fill="none" stroke-width="13" aria-hidden="true">${segments.join("")}</svg>
- <div><b>${percent(p)}</b><small>${progress(p.tasks)}</small></div></div>
+ <div><b>${percent(p)}</b><small>${progress(p)}</small></div></div>
  <div>${columns.map(s=>`<div class="tree-row">${badge(s)}<strong>${count(p,s)}</strong></div>`).join("")}</div></div>`;
 }
 
@@ -221,7 +225,7 @@ function overview(p) {
  const milestone=esc(p.tasks.find(t=>!t.date)?.milestone||"—");
  return `<div class="overview-grid"><div class="stat"><h3>Roadmap Progress</h3>
  <small>Milestone hiện tại · ${milestone}</small>
- <div class="phase-progress">${phases(p).map(g=>groupProgress(g.title,g.tasks)).join("")}</div></div>
+ <div class="phase-progress">${phases(p).map(g=>groupProgress(g.title,g)).join("")}</div></div>
  <div class="stat"><h3>Task Distribution</h3>${distribution(p)}</div>
  <div class="stat"><h3>Current Work</h3>${currentWork(p)}</div>
  <div class="stat"><h3>Next Actions</h3>${list(p.tasks.filter(t=>t.status==="Review"))}
@@ -242,7 +246,7 @@ function scopedContent(p,screen) {
 function render() {
  const p=projects[selected];
  const screens={overview,projects:details,roadmap,board,work:currentWork,history,reminders,settings:preferences};
- const metrics=p?[["Progress",percent(p),progress(p.tasks)+" Done"],["In Progress",count(p,"In Progress"),"Đã ghi nhận"],
+ const metrics=p?[["Progress",percent(p),progress(p)+" Done"],["In Progress",count(p,"In Progress"),"Đã ghi nhận"],
  ["Review",count(p,"Review"),"Chờ Owner"],["Blocked",p.tasks.filter(t=>t.blocker).length,"Cờ cảnh báo"]]:[];
  $("kpis").hidden=!p||view==="history";
  $("kpis").innerHTML=metrics.map(([k,v,s])=>`<div class="kpi-card"><span class="kpi-label">${k}</span><b class="kpi-val">${v}</b><span class="kpi-sub">${s}</span></div>`).join("");

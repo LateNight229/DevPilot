@@ -86,7 +86,7 @@ app.MapGet("/api/projects/{id:guid}", async (Guid id, CancellationToken token) =
         project.Id, project.Details.Name, project.Code, State = project.Lifecycle.ToString(),
         project.Details.Description, project.Details.Tags, project.Details.Profile, project.Details.NextReviewDate,
         project.UpdatedAt, project.Revision, project.PauseReason, Previous = project.PreviousLifecycle?.ToString(),
-        project.Leaves, project.Roadmap,
+        project.Leaves, project.Roadmap, project.Progress,
         Goals = project.Goals.Where(goal => goal.RetiredAt is null).Select(goal => goal.Details.Title)
     });
 });

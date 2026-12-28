@@ -80,6 +80,8 @@ public sealed partial class ProjectStoreTests
         }
         await Import(Assert.Single(RoadmapDocument.Export(current).Tasks) with { MilestoneId = second.Id }, false);
         Assert.Equal("Done", Assert.Single(current.Leaves!).State);
+        Assert.Equal(1, current.Progress!.Single(g => g.Id == second.Id).Accepted);
+        Assert.Equal(0, current.Progress!.Single(g => g.Id == milestone).Total);
         await Import(Assert.Single(RoadmapDocument.Export(current).Tasks) with { Title = "Revised" }, true);
         Assert.Equal("Review", Assert.Single(current.Leaves!).State);
         Assert.Equal(1, current.Leaves![0].ContentRevision);
@@ -97,6 +99,7 @@ public sealed partial class ProjectStoreTests
         await SaveAsync(service, current.Revision, cancel with { PreviewHash = preview.Hash });
         current = await ReadAsync(service);
         Assert.Empty(current.Leaves!);
+        Assert.All(current.Progress!, group => Assert.Equal((0, 0), (group.Accepted, group.Total)));
         var restore = await reader.PreviewScopeAsync(workspace, project, leaf.TaskId, "Restore", default);
         await Reject(cancel with { Action = "Restore", PreviewHash = preview.Hash });
         await SaveAsync(service, current.Revision, cancel with { Action = "Restore", PreviewHash = restore.Hash });
@@ -128,5 +131,50 @@ public sealed partial class ProjectStoreTests
         current = await ReadAsync(service);
         Assert.Equal("WAIT", Assert.Single(current.Leaves!.Single(t => t.Id == leaf.TaskId).Dependencies));
         await Reject(accept);
+
+        var phase = Guid.NewGuid();
+        var document = RoadmapDocument.Export(current);
+        var extra = Enumerable.Range(1, 3).Select(i => new TaskEntry(Guid.NewGuid(), $"Task {i}", i, second.Id, $"T{i}")).ToArray();
+        document = document with
+        {
+            Phases = [new(phase, "Phase", 0)],
+            Milestones = document.Milestones.Select(m => m.Id == second.Id ? m with { PhaseId = phase } : m).ToArray(),
+            Tasks = [.. document.Tasks, .. extra]
+        };
+        var plan = await reader.PreviewAsync(workspace, project, document.Serialize(), default);
+        await SaveAsync(service, current.Revision, new ImportRoadmap(plan.Document, plan.Hash, "Scope", true, plan.Proof));
+        foreach (var task in extra.Take(2))
+        {
+            command.Parameters["$task"].Value = task.Id!.Value.ToString("D");
+            command.CommandText = "INSERT INTO dp07_task(task_id,content_revision,state) VALUES ($task,0,'Review')";
+            await command.ExecuteNonQueryAsync();
+            current = await ReadAsync(service);
+            await SaveAsync(service, current.Revision, accept with { TaskId = task.Id.Value });
+        }
+
+        async Task Check(int done, int total)
+        {
+            current = await ReadAsync(service);
+            var recorded = (await reader.ScopeHistoryAsync(workspace, project, default))[^1].After;
+            Assert.Equal(recorded, current.Progress!);
+            foreach (var id in new[] { project, phase, second.Id })
+            {
+                var group = current.Progress!.Single(g => g.Id == id);
+                Assert.Equal((done, total), (group.Accepted, group.Total));
+            }
+        }
+        await Check(2, 5);
+        var removed = extra[2].Id!.Value;
+        foreach (var action in new[] { "Cancel", "Restore" })
+        {
+            var scope = await reader.PreviewScopeAsync(workspace, project, removed, action, default);
+            await SaveAsync(service, current.Revision, cancel with { TaskId = removed, Action = action, PreviewHash = scope.Hash });
+            await Check(action == "Cancel" ? 2 : 1, action == "Cancel" ? 4 : 5);
+            if (action == "Cancel")
+            {
+                await SaveAsync(service, current.Revision, reopen with { TaskId = extra[0].Id!.Value });
+                await Check(1, 4);
+            }
+        }
     }
 }

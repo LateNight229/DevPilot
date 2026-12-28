@@ -1,5 +1,13 @@
 # PROJECT OS — Bàn giao hiện hành
 
+## DevPilot · DP08 InReview
+
+Owner nghiệm thu DP07-R1 PASS, giao DP08 theo DEVPILOT_REBASELINE_REVIEW.md mục 4 và DP08. Main sạch tại bf379f21f2ecfd103ea6312c6c72ecbde38be201 sau 1aeb644. Codex Direct vì V2 chưa đăng ký root. Diff DP08 chưa commit gồm Projects.cs, ProjectStore.Profile.cs, Program.cs, portfolio.js, roadmap.js, WebAcceptanceTests.cs và checkpoint. Snapshot SQLite dùng Counts chung với preview và lịch sử scope. Dashboard tra UUID, hiển thị N/A khi rỗng, làm tròn tối đa một chữ số, giới hạn 99.9% khi chưa đủ. Giữ UI/UX, ledger và T014. Workspace cũ và cutover NOT_RUN theo yêu cầu.
+
+Windows x64 SDK 10.0.404. dotnet build src/DevPilot.Web -c Release -p:Platform=x64 -o TEMP/DP08-build -p:RestoreLockedMode=true exit 0, 0 warning/error. dotnet test ProjectOS.sln -c Release -p:Platform=x64 -p:RestoreLockedMode=true exit 0, 52 Persistence + 9 Architecture + 4 Desktop, 0 fail/skip. SQLite kiểm tra 0/0, chuyển nhóm, đổi nội dung, 2/5 → 2/4 → 1/4 → 1/5 và lịch sử ba cấp.
+
+Edge headless node TEMP/dp01ux-browser/dp08.cjs TEMP/DP08-<uuid> exit 0, fixture --test-web riêng, 48 tổ hợp, DP05–07, đối chiếu SQLite, scope, feed, KPI và nhóm Roadmap. Accept, Cancel, Reopen, Restore, restart cho 2/4 → 2/3 → 1/3 → 1/4 → 1/4. Kiểm tra N/A, 33.3%, 99.9%, 100%. Lần đầu script lỗi escape, thiếu wwwroot và bước xác nhận preview, đã sửa và chạy lại fixture mới. git diff --check exit 0. Chờ Owner nghiệm thu DP08.
+
 ## DevPilot · DP07-R1 Accepted
 
 Owner nghiệm thu DP07-R1 PASS. Chốt checkpoint trước DP08. Ledger, T014 và workspace cũ giữ nguyên.

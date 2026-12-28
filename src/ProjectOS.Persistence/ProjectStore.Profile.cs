@@ -79,7 +79,8 @@ internal sealed partial class ProjectStore
         var profile = new ProjectProfile(row?.Scope, row?.Priority ?? 3, row?.Repo,
             row?.Deadline is null ? null : DateOnly.ParseExact(row.Deadline, "yyyy-MM-dd", CultureInfo.InvariantCulture),
             row?.NextTask is null ? null : Guid.Parse(row.NextTask), goal);
-        return snapshot with { Details = snapshot.Details with { Profile = profile }, Leaves = leaves, Roadmap = roadmap };
+        var current = snapshot with { Details = snapshot.Details with { Profile = profile }, Leaves = leaves, Roadmap = roadmap };
+        return current with { Progress = Counts(current) };
     }
 
     private sealed record ProfileRow(string? Scope, int Priority, string? Repo, string? Deadline, string? NextTask);

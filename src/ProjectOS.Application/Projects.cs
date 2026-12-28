@@ -28,7 +28,11 @@ public sealed record ProjectSnapshot(Guid Id, Guid WorkspaceId, string Code, Pro
     DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, DateTimeOffset? ActivatedAt,
     DateTimeOffset? ResumedAt, long Revision, IReadOnlyList<ProjectGoalSnapshot> Goals,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ProjectLeaf[]? Leaves = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RoadmapNode[]? Roadmap = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RoadmapNode[]? Roadmap = null)
+{
+    [JsonIgnore]
+    public RoadmapProgress[]? Progress { get; init; }
+}
 
 public sealed record ProjectGoalSnapshot(Guid Id, GoalDetails Details, DateTimeOffset? RetiredAt, long Revision);
 
