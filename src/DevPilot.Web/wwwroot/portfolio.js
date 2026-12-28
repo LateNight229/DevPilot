@@ -1,6 +1,7 @@
-const now = new Date();
-const day = ago => new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()-ago)).toISOString().slice(0,10);
-const time = hours => new Date(now-hours*3600000).toLocaleString("vi-VN");
+let timeZone;
+const localDay = value => new Date(value).toLocaleDateString("sv-SE",{timeZone});
+const day = ago => new Date(Date.parse(localDay(Date.now()))-ago*86400000).toISOString().slice(0,10);
+const time = hours => new Date(Date.now()-hours*3600000).toLocaleString("vi-VN",{timeZone});
 const settings = {deadline:3, inactivity:3, stale:2, backup:"Tắt"};
 const projects = [];
 const columns = ["To Do","In Progress","Review","Done"];
@@ -8,7 +9,7 @@ const columns = ["To Do","In Progress","Review","Done"];
 function projectData(project,id) {
  const rollups=new Map(project.progress.map(g=>[g.id,g]));
  const tasks=project.leaves.map(t=>({...t,name:t.title,status:t.state||"Unknown",hours:null,
-   date:t.acceptedAt===null?null:new Date(t.acceptedAt).toLocaleDateString("sv-SE",{timeZone:"Asia/Ho_Chi_Minh"})}));
+   date:t.acceptedAt===null?null:localDay(t.acceptedAt)}));
  const idle=Math.floor((Date.now()-Date.parse(project.updatedAt))/86400000);
  const due=project.profile.deadline?Math.round((Date.parse(project.profile.deadline)-Date.parse(day(0)))/86400000):Infinity;
  return {...project,uuid:project.id,id,tasks,idle,due,rollups,summary:rollups.get(project.id)};
@@ -204,14 +205,15 @@ function trend(p,range,smooth=false) {
 
 function history(p) {
  const days=Array.from({length:364},(_,i)=>day(363-i));
- const activeDay=chosenDate||p.tasks.filter(t=>t.date).at(-1)?.date||day(0);
+ const timeline=p.tasks.filter(t=>t.date).sort((a,b)=>b.acceptedAt-a.acceptedAt);
+ const activeDay=days.includes(chosenDate)?chosenDate:timeline.find(t=>days.includes(t.date))?.date||days.at(-1);
  
  const cells=days.map((d,i)=>{
    const month=d.slice(-2)==="01" ? `<span class="month" data-index="${i}">T${Number(d.slice(5,7))}</span>`:"";
    const title=d+" · "+daily(p,d)+" task";
    return month+`<button data-day="${d}" data-level="${Math.min(4,daily(p,d))}" title="${title}" aria-label="${title}" aria-pressed="${d===activeDay}"></button>`;
  }).join("");
- const timeline=p.tasks.filter(t=>t.date).reverse();
+
  const recent=n=>timeline.filter(t=>t.date>=day(n-1)&&t.date<=day(0)).length;
  const totals=[["Total Completed",timeline.length],["Last 7 Days",recent(7)],["Last 30 Days",recent(30)]];
  return `<div class="history-layout"><div class="stat"><h3>Owner nghiệm thu · 52 tuần</h3>
@@ -225,7 +227,66 @@ function history(p) {
  <div class="sep"><div class="chart-head"><h2>Task nghiệm thu mỗi ngày</h2>
  <div class="detailnav">${[7,14,30].map(n=>`<button data-period="${n}" class="${n===period?"active":""}" aria-pressed="${n===period}">${n}D</button>`).join("")}</div></div>
  ${trend(p,period)}
- <h3>Activity Timeline</h3>${timeline.map(t=>`<div class="tree-row"><span>${taskLabel(t)}</span><small>Owner · ${t.date}</small></div>`).join("")||"Chưa có nghiệm thu"}</div>`;
+ <h3>Activity Timeline</h3><div id="activity">Đang tải…</div></div>`;
+}
+
+async function loadActivity(p) {
+ const panel=$("activity");
+ try {
+   const events=await read("/api/projects/"+p.uuid+"/activity");
+   if(!panel.isConnected) return;
+   const tasks=new Map(p.roadmap.filter(n=>n.kind==="Task").map(n=>[n.id,n]));
+   const options=Array.from(tasks.values(),t=>`<option value="${t.id}">${esc(t.code)} · ${esc(t.title)}</option>`).join("");
+   panel.innerHTML=`<div class="fieldgrid">
+     <label>Task<select id="activity-task"><option value="">Tất cả</option>${options}</select></label>
+     <label>Từ ngày<input type="date" id="activity-from"></label>
+     <label>Đến ngày<input type="date" id="activity-to"></label></div>
+     ${p.state==="Archived"?"":`<form id="activity-note" class="project-actions">
+       <input name="text" aria-label="Ghi chú Owner" placeholder="Ghi chú Owner" required maxlength="2000">
+       <button class="btn-sm">Lưu ghi chú</button><output></output></form>`}
+     <div id="activity-rows"></div>`;
+   const update=()=>{
+     const task=$("activity-task").value, from=$("activity-from").value, to=$("activity-to").value;
+     $("activity-rows").innerHTML=events.filter(e=>{
+       const date=localDay(e.at);
+       return (!task||e.taskId===task)&&(!from||date>=from)&&(!to||date<=to);
+     }).map(e=>{
+       const item=tasks.get(e.taskId);
+       const action=decisionLabels[e.operation]||({AddActivityNote:"Ghi chú",SaveRoadmapNode:"Roadmap",
+         ImportRoadmap:"Nhập roadmap",RegisterProject:"Tạo dự án",EditProject:"Sửa dự án",
+         ChangeProjectLifecycle:"Trạng thái dự án"})[e.operation]||e.operation;
+       const change=e.beforeState&&e.afterState&&e.beforeState!==e.afterState?
+         ` · ${esc(e.beforeState)} → ${esc(e.afterState)}`:"";
+       return `<div class="tree-row" data-event-id="${e.id}"><span>${item?esc(item.code)+" · ":""}${esc(action)}${change}
+         ${e.reason?`<small>${esc(e.reason)}</small>`:""}</span>
+         <small>${esc(e.actor)} · ${esc(e.source)} · ${new Date(e.at).toLocaleString("vi-VN",{timeZone})}</small></div>`;
+     }).join("")||"Không có hoạt động";
+   };
+   panel.addEventListener("change",update);
+   update();
+ } catch {
+   panel.textContent="Không tải được lịch sử hoạt động.";
+ }
+}
+
+async function saveNote(form) {
+ const p=projects[selected], button=form.querySelector("button");
+ if(button.disabled) return;
+ const text=form.elements.text.value.trim(), taskId=$("activity-task").value||null;
+ const previous=form.pending;
+ if(!previous||previous.text!==text||previous.taskId!==taskId)
+   form.pending={commandId:crypto.randomUUID(),revision:p.revision,text,taskId};
+ button.disabled=true;
+ try {
+   const response=await fetch("/api/projects/"+p.uuid+"/activity",{
+     method:"POST",headers:{"Content-Type":"application/json","X-DevPilot-CSRF":csrf},body:JSON.stringify(form.pending)});
+   if(!response.ok) throw new Error(response.status===409?await response.json():"Không lưu được ghi chú.");
+   if(form.isConnected) await loadPortfolio(p.uuid);
+ } catch(error) {
+   form.querySelector("output").textContent=error.message;
+ } finally {
+   button.disabled=false;
+ }
 }
 
 function distribution(p) {
@@ -290,6 +351,7 @@ function render() {
  $("content").innerHTML=(all?`<h2>${title}</h2>`:heading(p,title))+
    (scopes[view]?scopedContent(p,screens[view]):screens[view](p));
  if(view==="history") {
+   loadActivity(p);
    const scroll=document.querySelector(".heat-scroll");
    const cells=scroll.querySelectorAll("button");
    const start=new Date(cells[0].dataset.day).getUTCDay();
@@ -313,6 +375,7 @@ document.addEventListener("submit",async event=>{
  event.preventDefault();
  const form=event.target;
  if(form.id==="roadmap-import"||form.id==="roadmap-form") return importRoadmap(form);
+ if(form.id==="activity-note") return saveNote(form);
  if(form.id==="decision-form") return saveDecision(form);
  if(form.id!=="preferences"){
    const p=projects[selected], data=Object.fromEntries(new FormData(form));
@@ -411,6 +474,7 @@ async function loadPortfolio(id) {
 }
 read("/api/session").then(session=>{
  csrf=session.csrf;
+ timeZone=session.timeZone;
  return loadPortfolio();
 }).catch(()=>{
  $("content").textContent="Không tải được dữ liệu SQLite. Hãy tải lại trang.";

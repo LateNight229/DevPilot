@@ -67,11 +67,12 @@ app.Use(async (context, next) =>
 });
 app.UseDefaultFiles();
 app.UseStaticFiles();
-app.MapGet("/api/session", (HttpContext context) =>
+app.MapGet("/api/session", async (HttpContext context, WorkspaceSettingsService settings, CancellationToken token) =>
 {
     context.Response.Cookies.Append("devpilot", session,
         new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/" });
-    return Results.Ok(new { csrf });
+    var preferences = await settings.ReadAsync(workspace, device, token);
+    return Results.Ok(new { csrf, timeZone = preferences!.TimeZone });
 });
 app.MapGet("/api/projects", async (CancellationToken token) =>
     (await projects.ListAsync(workspace, token)).Select(project => new
@@ -134,6 +135,10 @@ app.MapPost("/api/projects/{id:guid}/roadmap/editor-preview", async (Guid id, Ro
 });
 app.MapPost("/api/projects/{id:guid}/roadmap", async (Guid id, RoadmapInput input, CancellationToken token) =>
     await SaveAsync(input.CommandId, id, input.Revision, new SaveRoadmapNode(input.Node, input.Create, input.Hash, input.Reason, input.Confirmed, input.Proof), token));
+app.MapGet("/api/projects/{id:guid}/activity", async (Guid id, IProjectReader reader, CancellationToken token) =>
+    Results.Ok(await reader.ActivityAsync(workspace, id, token)));
+app.MapPost("/api/projects/{id:guid}/activity", async (Guid id, ActivityInput input, CancellationToken token) =>
+    await SaveAsync(input.CommandId, id, input.Revision, new AddActivityNote(input.TaskId, input.Text), token));
 app.MapGet("/api/projects/{id:guid}/scope", async (Guid id, CancellationToken token) =>
     await app.Services.GetRequiredService<IProjectReader>().ScopeHistoryAsync(workspace, id, token));
 app.MapGet("/api/projects/{id:guid}/tasks/{task:guid}/history", async (Guid id, Guid task, CancellationToken token) =>
@@ -256,6 +261,7 @@ static async Task SeedAsync(IServiceProvider services, Guid workspace)
 record ProjectInput(Guid CommandId, Guid Id, long Revision, bool Create, string Code, string Name,
     string? Description, DateOnly? NextReviewDate, ProjectProfile Profile);
 record LifecycleInput(Guid CommandId, long Revision, string Target, bool Confirmed, string? Reason, DateOnly? NextReviewDate);
+record ActivityInput(Guid CommandId, long Revision, Guid? TaskId, string Text);
 record DecisionInput(Guid CommandId, long Revision, string Action, bool Confirmed, string Reason,
     string? EvidenceRef, string? PreviewHash);
 record PreviewInput(string Document);

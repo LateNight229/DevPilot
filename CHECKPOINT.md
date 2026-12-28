@@ -1,5 +1,17 @@
 # PROJECT OS — Bàn giao hiện hành
 
+## DevPilot · DP10 Accepted
+
+Owner nghiệm thu DP10 PASS. Chốt checkpoint trước DP11.
+
+Owner nghiệm thu DP09 PASS, giao DP10 theo DEVPILOT_REBASELINE_REVIEW.md mục 8, History và DP10. Main sạch tại e3dc671e392a86d311261939394313468d6fb949 sau bd1f615. Codex Direct vì V2 chưa đăng ký root. Diff chưa commit gồm Program.cs, portfolio.js, Projects.cs, ProjectStore.cs, WorkspaceSettingsStore.cs, WebAcceptanceTests.cs và checkpoint. Giữ CSS, ledger và T014. DP11, workspace cũ và cutover ngoài phạm vi, NOT_RUN.
+
+Heatmap 52 tuần, biểu đồ 7/14/30 ngày và tổng chỉ đếm leaf có nghiệm thu hiệu lực theo timezone workspace. Timeline đọc audit_event theo project, lọc task và ngày, giữ Reopen. Ghi chú Owner dùng transaction và receipt hiện có, retry cùng command ID. Settings reader kiểm tra schema theo loại workspace để đọc timezone Web.
+
+Windows x64 SDK 10.0.404. dotnet build src/DevPilot.Web -c Release -p:Platform=x64 -o TEMP/DP10-build -p:RestoreLockedMode=true exit 0, 0 warning/error. dotnet test ProjectOS.sln -c Release -p:Platform=x64 -p:RestoreLockedMode=true exit 0, 54 Persistence + 9 Architecture + 4 Desktop, 0 fail/skip. Test retry, scope, rollback khi trigger chặn receipt. Lần đầu assertion sai kiểu ngoại lệ, đã kiểm tra DbUpdateException bọc SqliteException và chạy lại. node --check portfolio.js, git diff --check exit 0.
+
+Edge headless node TEMP/dp01ux-browser/dp10.cjs TEMP/DP10-<uuid> exit 0 trên --test-web. 48 tổ hợp 8 màn hình × 2 theme × 3 chiều rộng. 364 ô, 7/14/30 điểm, 1 nghiệm thu hiệu lực sau Reopen khớp SQLite và progress 1/4. Timeline 27 ID riêng biệt gồm 1 ghi chú, khớp sau restart. Kiểm tra lọc task, khoảng ngày, đổi dự án, escape HTML và ranh giới 16:59:59 → 17:00:00 UTC tại Asia/Ho_Chi_Minh. Đã sửa lỗi schema Settings Web, selector và điều kiện chờ ghi chú trong script, chạy lại fixture sạch. Chờ Owner nghiệm thu DP10.
+
 ## DevPilot · DP09 Accepted
 
 Owner nghiệm thu DP09 PASS tại bd1f615. Chốt checkpoint trước DP10.

@@ -14,7 +14,7 @@ internal sealed class WorkspaceSettingsReader(IServiceScopeFactory scopes, Works
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<WorkspaceDbContext>();
             await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-            await WorkspaceDatabase.CheckSchemaAsync(db.Database.GetDbConnection(), null, false, cancellationToken)
+            await database.CheckProjectSchemaAsync(db.Database.GetDbConnection(), null, cancellationToken)
                 .ConfigureAwait(false);
             return await WorkspaceSettingsStore.ReadAsync(db, workspaceId, deviceId, cancellationToken)
                 .ConfigureAwait(false);

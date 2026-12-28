@@ -16,6 +16,32 @@ internal sealed class ProjectReader(IServiceScopeFactory scopes, WorkspaceDataba
             return await ProjectStore.PlanNodeAsync(db, snapshot, revision, change, token);
         }, token);
 
+    public Task<ProjectActivity[]> ActivityAsync(Guid workspace, Guid project, CancellationToken token) =>
+        QueryAsync(async db =>
+        {
+            var rows = await db.Database.SqlQuery<ActivityRow>($"""
+                WITH target AS (
+                    SELECT id FROM project WHERE workspace_id={workspace.ToString("D")} AND id={project.ToString("D")}
+                ), entities AS (
+                    SELECT 'Project' AS kind,id FROM target
+                    UNION ALL SELECT 'Goal',id FROM goal WHERE project_id IN target
+                    UNION ALL SELECT kind,id FROM dp05_node WHERE project_id IN target
+                )
+                SELECT a.id AS Id, CASE WHEN a.entity_kind='Task' THEN a.entity_id END AS TaskId,
+                    a.operation AS Operation, a.occurred_at AS At, a.actor AS Actor, a.source AS Source,
+                    a.reason AS Reason, json_extract(a.before_json,'$.State') AS BeforeState,
+                    json_extract(a.after_json,'$.Task.State') AS AfterState
+                FROM audit_event a JOIN entities e ON e.kind=a.entity_kind AND e.id=a.entity_id
+                WHERE a.workspace_id={workspace.ToString("D")}
+                ORDER BY a.occurred_at DESC,a.rowid DESC
+                """).ToListAsync(token);
+            return rows.Select(r => new ProjectActivity(Guid.Parse(r.Id), r.TaskId is null ? null : Guid.Parse(r.TaskId),
+                r.Operation, r.At, r.Actor, r.Source, r.Reason, r.BeforeState, r.AfterState)).ToArray();
+        }, token);
+
+    private sealed record ActivityRow(string Id, string? TaskId, string Operation, long At, string Actor,
+        string Source, string? Reason, string? BeforeState, string? AfterState);
+
     public Task<AcceptanceEvent[]> AcceptanceHistoryAsync(Guid workspace, Guid project, Guid task, CancellationToken token) =>
         QueryAsync(async db =>
         {
@@ -186,6 +212,12 @@ internal sealed partial class ProjectStore(WorkspaceDbContext db, TimeProvider c
 
             switch (request.Change)
             {
+                case AddActivityNote note:
+                    if (!database.WebProjects || string.IsNullOrWhiteSpace(note.Text) || note.Text.Length > 2000 ||
+                        (note.TaskId is Guid taskId && before.Roadmap!.All(t => t.Id != taskId || t.Kind != "Task")))
+                        throw new ProjectWriteException("Ghi chú hoặc task không hợp lệ.");
+                    reason = note.Text.Trim();
+                    break;
                 case TaskDecision decision:
                     await DecideAsync(before, decision, device, now, cancellationToken);
                     reason = decision.Reason.Trim();
@@ -272,6 +304,12 @@ internal sealed partial class ProjectStore(WorkspaceDbContext db, TimeProvider c
         var kind = goalId is null ? "Project" : "Goal";
         var beforeJson = AuditSnapshot(before, goalId, includeGoals: false);
         var afterJson = AuditSnapshot(after, goalId, includeGoals: before is null);
+        if (request.Change is AddActivityNote noteChange)
+        {
+            kind = noteChange.TaskId is null ? "Project" : "Task";
+            entity = noteChange.TaskId?.ToString("D") ?? project;
+            beforeJson = afterJson = null;
+        }
         if (request.Change is TaskDecision decisionChange)
         {
             kind = "Task";

@@ -8,6 +8,59 @@ namespace ProjectOS.Persistence.Tests;
 public sealed partial class ProjectStoreTests
 {
     [Fact]
+    public async Task ActivityNotesAreScopedIdempotentAndAtomicWithReceipt()
+    {
+        await using var source = await OpenAsync();
+        await RegisterActiveProjectAsync(source);
+        var work = source.GetRequiredService<WorkItemService>();
+        var milestone = await AddScopeMilestoneAsync(work);
+        var leaf = await AddScopeLeafAsync(work, milestone, "CARD", 10);
+        var backup = Path.Combine(directory, "archive");
+        await source.GetRequiredService<IWorkspaceRecovery>().BackupAsync(backup, workspace);
+        var path = Path.Combine(WorkspaceDatabase.MigrateFixture(backup, workspace), "workspace.db");
+        WorkspaceDatabase.PrepareWebCopy(path);
+        await using var web = new ServiceCollection().AddWorkspacePersistence(path, webProjects: true).BuildServiceProvider();
+        await web.GetRequiredService<IWorkspaceRecovery>().InitializeAsync();
+        var service = web.GetRequiredService<ProjectService>();
+        var reader = web.GetRequiredService<IProjectReader>();
+        var current = await ReadAsync(service);
+        var note = new AddActivityNote(leaf.TaskId, " Check evidence ");
+        var request = Request(current.Revision, note);
+        var commandId = Guid.NewGuid();
+        await Assert.ThrowsAsync<ProjectWriteException>(() => SaveAsync(service, current.Revision, note with { TaskId = Guid.NewGuid() }));
+        await Assert.ThrowsAsync<ProjectWriteException>(() => SaveAsync(service, current.Revision, note with { Text = " " }));
+        await using var db = new SqliteConnection($"Data Source={path};Pooling=False");
+        await db.OpenAsync();
+        await using var command = db.CreateCommand();
+        command.CommandText = """
+            CREATE TRIGGER fail_note BEFORE INSERT ON command_receipt
+            BEGIN SELECT RAISE(ABORT,'receipt failure'); END;
+            """;
+        await command.ExecuteNonQueryAsync();
+        var failure = await Assert.ThrowsAsync<Microsoft.EntityFrameworkCore.DbUpdateException>(() => service.SaveAsync(commandId, request));
+        Assert.Contains("receipt failure", Assert.IsType<SqliteException>(failure.InnerException).Message);
+        Assert.Equal(current.Revision, (await ReadAsync(service)).Revision);
+        Assert.DoesNotContain(await reader.ActivityAsync(workspace, project, default), e => e.Operation == "AddActivityNote");
+        command.CommandText = "DROP TRIGGER fail_note";
+        await command.ExecuteNonQueryAsync();
+        await service.SaveAsync(commandId, request);
+        await service.SaveAsync(commandId, request);
+        var saved = await ReadAsync(service);
+        Assert.Equal(current.Revision + 1, saved.Revision);
+        Assert.Equal(current.Progress!, saved.Progress!);
+        var activity = await reader.ActivityAsync(workspace, project, default);
+        var entry = Assert.Single(activity, e => e.Operation == "AddActivityNote");
+        Assert.Equal(leaf.TaskId, entry.TaskId);
+        Assert.Equal("Check evidence", entry.Reason);
+        Assert.Equal("Owner", entry.Actor);
+        Assert.Empty(await reader.ActivityAsync(Guid.NewGuid(), project, default));
+        Assert.Empty(await reader.ActivityAsync(workspace, Guid.NewGuid(), default));
+        await SaveAsync(service, saved.Revision, new TaskDecision(leaf.TaskId, "Start", true, "Begin"));
+        var started = (await reader.ActivityAsync(workspace, project, default))[0];
+        Assert.Equal(("To Do", "In Progress"), (started.BeforeState, started.AfterState));
+    }
+
+    [Fact]
     public async Task KanbanRequiresValidTransitionsAndOwnerEvidenceAcrossRestart()
     {
         await using var source = await OpenAsync();

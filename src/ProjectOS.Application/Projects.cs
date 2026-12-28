@@ -42,6 +42,7 @@ public sealed record ProjectGoalSnapshot(Guid Id, GoalDetails Details, DateTimeO
 [JsonDerivedType(typeof(EditProjectGoal), nameof(EditProjectGoal))]
 [JsonDerivedType(typeof(RetireProjectGoal), nameof(RetireProjectGoal))]
 [JsonDerivedType(typeof(ChangeProjectLifecycle), nameof(ChangeProjectLifecycle))]
+[JsonDerivedType(typeof(AddActivityNote), nameof(AddActivityNote))]
 [JsonDerivedType(typeof(TaskDecision), nameof(TaskDecision))]
 [JsonDerivedType(typeof(ImportRoadmap), nameof(ImportRoadmap))]
 [JsonDerivedType(typeof(SaveRoadmapNode), nameof(SaveRoadmapNode))]
@@ -72,12 +73,17 @@ public sealed record ScopePreview(long Revision, string Hash, RoadmapProgress[] 
 public sealed record ImportRoadmap(string Document, string Hash, string Reason,
     bool Confirmed = false, string? Proof = null) : ProjectChange;
 
+public sealed record AddActivityNote(Guid? TaskId, string Text) : ProjectChange;
+public sealed record ProjectActivity(Guid Id, Guid? TaskId, string Operation, long At, string Actor,
+    string Source, string? Reason, string? BeforeState, string? AfterState);
+
 public sealed record AcceptanceEvent(string Action, long At, string Reason, string? EvidenceRef,
     long ContentRevision, string Owner);
 
 public interface IProjectReader
 {
     Task<RoadmapPreview> PreviewNodeAsync(Guid workspace, Guid project, long revision, SaveRoadmapNode change, CancellationToken token);
+    Task<ProjectActivity[]> ActivityAsync(Guid workspace, Guid project, CancellationToken token);
     Task<AcceptanceEvent[]> AcceptanceHistoryAsync(Guid workspace, Guid project, Guid task, CancellationToken token);
     Task<ScopePreview> PreviewScopeAsync(Guid workspace, Guid project, Guid task, string action, CancellationToken token);
     Task<ScopeRevision[]> ScopeHistoryAsync(Guid workspace, Guid project, CancellationToken token);
