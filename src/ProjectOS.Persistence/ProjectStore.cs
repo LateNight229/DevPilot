@@ -9,6 +9,74 @@ namespace ProjectOS.Persistence;
 
 internal sealed class ProjectReader(IServiceScopeFactory scopes, WorkspaceDatabase database) : IProjectReader
 {
+    public Task<RoadmapPreview> PreviewNodeAsync(Guid workspace, Guid project, long revision, SaveRoadmapNode change,
+        CancellationToken token) => QueryAsync(async db =>
+        {
+            var snapshot = await ProjectStore.ReadAsync(db, workspace, project, token, database.WebProjects);
+            return await ProjectStore.PlanNodeAsync(db, snapshot, revision, change, token);
+        }, token);
+
+    public Task<AcceptanceEvent[]> AcceptanceHistoryAsync(Guid workspace, Guid project, Guid task, CancellationToken token) =>
+        QueryAsync(async db =>
+        {
+            if (!database.WebProjects) throw new ProjectWriteException("Web project required.");
+            var key = task.ToString("D");
+            var owner = project.ToString("D");
+            var rows = await db.Database.SqlQuery<HistoryRow>($"""
+                WITH target AS (
+                    SELECT n.id,n.project_id FROM dp05_node n JOIN project p ON p.id=n.project_id
+                    WHERE n.id={key} AND n.kind='Task' AND p.id={owner} AND p.workspace_id={workspace.ToString("D")}
+                )
+                SELECT 'Legacy' AS Action,a.accepted_at AS At,a.reason AS Reason,
+                    (SELECT group_concat(DISTINCT e.safe_ref) FROM acceptance_result r JOIN json_each(r.evidence_refs) ref
+                     JOIN evidence e ON e.id=json_extract(ref.value,'$.EvidenceId') AND e.node_id=t.id
+                     WHERE r.acceptance_id=a.id AND json_extract(ref.value,'$.Verified')=1
+                         AND e.verification_state='Verified' AND e.invalidated_at IS NULL) AS EvidenceRef,
+                    a.node_revision AS ContentRevision,a.actor AS Owner
+                FROM target t JOIN dp03_task m ON m.id=t.id JOIN acceptance a ON a.id=m.acceptance_id
+                UNION ALL
+                SELECT json_extract(s.diff,'$.operation'),s.approved_at,s.reason,
+                    json_extract(s.diff,'$.After.EvidenceRef'),
+                    coalesce(json_extract(s.diff,'$.Before.ContentRevision'),json_extract(s.diff,'$.After.Task.ContentRevision'),0),
+                    s.approved_by
+                FROM target t JOIN dp07_scope s ON s.project_id=t.project_id
+                WHERE json_extract(s.diff,'$.entity')=t.id AND json_extract(s.diff,'$.operation') IN ('Accept','Reopen','Cancel','Restore')
+                UNION ALL
+                SELECT 'Invalidate',s.approved_at,s.reason,NULL,entry.value,s.approved_by
+                FROM target t JOIN dp07_scope s ON s.project_id=t.project_id
+                JOIN json_each(s.diff,'$.Invalidated') entry ON entry.key=t.id
+                ORDER BY At DESC
+                """).ToListAsync(token);
+            return rows.Select(r => new AcceptanceEvent(r.Action, r.At, r.Reason, r.EvidenceRef, r.ContentRevision, r.Owner)).ToArray();
+        }, token);
+
+    private sealed record HistoryRow(string Action, long At, string Reason, string? EvidenceRef, long ContentRevision, string Owner);
+
+    public Task<ScopePreview> PreviewScopeAsync(Guid workspace, Guid project, Guid task, string action, CancellationToken token) =>
+        QueryAsync(async db => ProjectStore.PreviewScope(
+            await ProjectStore.ReadAsync(db, workspace, project, token, database.WebProjects), task, action), token);
+
+    public Task<ScopeRevision[]> ScopeHistoryAsync(Guid workspace, Guid project, CancellationToken token) =>
+        QueryAsync(async db =>
+        {
+            if (!database.WebProjects) throw new ProjectWriteException("Web project required.");
+            var rows = await db.Database.SqlQuery<ScopeRow>($"""
+                SELECT s.id AS Id,s.parent_id AS ParentId,s.revision AS Revision,s.snapshot AS Snapshot,
+                    s.diff AS Diff,s.before_counts AS BeforeCounts,s.after_counts AS AfterCounts,
+                    s.reason AS Reason,s.approved_by AS ApprovedBy,s.approved_at AS ApprovedAt
+                FROM dp07_scope s JOIN project p ON p.id=s.project_id
+                WHERE p.workspace_id={workspace.ToString("D")} AND p.id={project.ToString("D")}
+                ORDER BY s.revision
+                """).ToListAsync(token);
+            return rows.Select(s => new ScopeRevision(Guid.Parse(s.Id), s.ParentId is null ? null : Guid.Parse(s.ParentId),
+                s.Revision, JsonSerializer.Deserialize<JsonElement>(s.Snapshot), JsonSerializer.Deserialize<JsonElement>(s.Diff),
+                JsonSerializer.Deserialize<RoadmapProgress[]>(s.BeforeCounts)!, JsonSerializer.Deserialize<RoadmapProgress[]>(s.AfterCounts)!,
+                s.Reason, Guid.Parse(s.ApprovedBy), s.ApprovedAt)).ToArray();
+        }, token);
+
+    private sealed record ScopeRow(string Id, string? ParentId, long Revision, string Snapshot, string Diff,
+        string BeforeCounts, string AfterCounts, string Reason, string ApprovedBy, long ApprovedAt);
+
     public Task<RoadmapPreview> PreviewAsync(Guid workspace, Guid project, string document, CancellationToken token) =>
         QueryAsync(async db =>
         {
@@ -118,11 +186,18 @@ internal sealed partial class ProjectStore(WorkspaceDbContext db, TimeProvider c
 
             switch (request.Change)
             {
+                case TaskDecision decision:
+                    await DecideAsync(before, decision, device, now, cancellationToken);
+                    reason = decision.Reason.Trim();
+                    break;
                 case ImportRoadmap import:
-                    await ApplyAsync(before, import, cancellationToken);
+                    reason = import.Reason;
+                    await ApplyAsync(before, import, now, cancellationToken);
                     break;
                 case SaveRoadmapNode roadmap:
-                    await SaveNodeAsync(before, roadmap, cancellationToken).ConfigureAwait(false);
+                    var plan = await PlanNodeAsync(db, before, request.ExpectedRevision, roadmap, cancellationToken);
+                    await ApplyPlanAsync(before, plan, roadmap.Hash, roadmap.Proof, roadmap.Confirmed, roadmap.Reason, now, cancellationToken);
+                    reason = roadmap.Reason;
                     break;
                 case EditProject edit:
                     var details = edit.Details;
@@ -197,6 +272,15 @@ internal sealed partial class ProjectStore(WorkspaceDbContext db, TimeProvider c
         var kind = goalId is null ? "Project" : "Goal";
         var beforeJson = AuditSnapshot(before, goalId, includeGoals: false);
         var afterJson = AuditSnapshot(after, goalId, includeGoals: before is null);
+        if (request.Change is TaskDecision decisionChange)
+        {
+            kind = "Task";
+            entity = decisionChange.TaskId.ToString("D");
+            operation = decisionChange.Action;
+            beforeJson = JsonSerializer.Serialize(before!.Leaves!.SingleOrDefault(t => t.Id == decisionChange.TaskId));
+            afterJson = JsonSerializer.Serialize(new { Task = after.Leaves!.SingleOrDefault(t => t.Id == decisionChange.TaskId),
+                decisionChange.EvidenceRef, decisionChange.PreviewHash });
+        }
         if (request.Change is ImportRoadmap importChange)
         {
             beforeJson = JsonSerializer.Serialize(before!.Roadmap);
@@ -208,6 +292,21 @@ internal sealed partial class ProjectStore(WorkspaceDbContext db, TimeProvider c
             kind = change.Node.Kind;
             beforeJson = change.Create ? null : JsonSerializer.Serialize(before!.Roadmap!.Single(n => n.Id == change.Node.Id));
             afterJson = JsonSerializer.Serialize(after.Roadmap!.Single(n => n.Id == change.Node.Id));
+        }
+        if (request.Change is SaveRoadmapNode or ImportRoadmap or TaskDecision)
+        {
+            var scopeReason = reason ?? throw new ProjectWriteException("Cần lý do.");
+            var invalidated = new Dictionary<Guid, long>();
+            if (request.Change is SaveRoadmapNode or ImportRoadmap)
+            {
+                var accepted = Accepted(after);
+                invalidated = before!.Leaves!.Where(t => t.AcceptedAt is not null && !accepted.Contains(t.Id))
+                    .ToDictionary(t => t.Id, t => t.ContentRevision);
+            }
+            var diff = JsonSerializer.Serialize(new { operation, entity, Invalidated = invalidated,
+                Before = JsonSerializer.Deserialize<JsonElement>(beforeJson ?? "null"),
+                After = JsonSerializer.Deserialize<JsonElement>(afterJson!) });
+            await RecordScopeAsync(before!, after, device, now, scopeReason, diff, cancellationToken);
         }
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE workspace SET revision = revision + 1 WHERE id = {workspace};

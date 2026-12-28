@@ -8,6 +8,12 @@ namespace ProjectOS.Persistence;
 
 internal sealed partial class ProjectStore
 {
+    // Bind approval to a preview issued by this host, including the document's project and revision.
+    private static readonly byte[] PreviewKey = RandomNumberGenerator.GetBytes(32);
+
+    private static string PreviewProof(string hash) =>
+        Convert.ToHexString(HMACSHA256.HashData(PreviewKey, Encoding.UTF8.GetBytes(hash)));
+
     internal static async Task<RoadmapPreview> PlanAsync(WorkspaceDbContext db, ProjectSnapshot? project,
         string document, CancellationToken token)
     {
@@ -31,8 +37,9 @@ internal sealed partial class ProjectStore
             if (previous is not null && previous with { Prerequisites = node.Prerequisites } == node &&
                 previous.Prerequisites.Order().SequenceEqual(node.Prerequisites))
                 continue;
-            if (previous is not null && node.Kind == "Task" && leaves.GetValueOrDefault(node.Id)?.State != "To Do")
-                throw new ProjectWriteException("Chỉ sửa task To Do.");
+            var leaf = leaves.GetValueOrDefault(node.Id);
+            if (previous is not null && node.Kind == "Task" && leaf?.State is not ("To Do" or "Review" or "Done"))
+                throw new ProjectWriteException("Task không đủ điều kiện sửa.");
             if (previous is null)
             {
                 var key = node.Id.ToString("D");
@@ -42,7 +49,7 @@ internal sealed partial class ProjectStore
                     """).SingleAsync(token) != 0)
                     throw new ProjectWriteException("UUID đã được sử dụng.");
             }
-            changes.Add(new(previous, node));
+            changes.Add(new(previous, node, leaf?.AcceptedAt != null && ContentChanged(previous!, node)));
             merged[node.Id] = node;
         }
 
@@ -55,9 +62,10 @@ internal sealed partial class ProjectStore
                 node.Kind == "Task" && parent?.Kind != "Milestone")
                 throw new ProjectWriteException("Phase hoặc milestone không hợp lệ.");
             if (node.Kind != "Task") continue;
-            if (!codes.Add(node.Code!)) throw new ProjectWriteException("Trùng mã task.");
+            if (!codes.Add(node.Code!)) throw new ProjectWriteException("Mã task đã tồn tại.");
             if (node.Prerequisites.Distinct().Count() != node.Prerequisites.Length ||
-                node.Prerequisites.Any(id => !tasks.ContainsKey(id) || old.ContainsKey(id) && !leaves.ContainsKey(id)))
+                node.Prerequisites.Any(id => !tasks.ContainsKey(id) || (leaves.ContainsKey(node.Id) || !old.ContainsKey(node.Id)) &&
+                    old.ContainsKey(id) && !leaves.ContainsKey(id)))
                 throw new ProjectWriteException("Dependency trùng hoặc thiếu task.");
         }
         var pending = tasks.Values.ToDictionary(n => n.Id, n => n.Prerequisites.Length);
@@ -69,38 +77,32 @@ internal sealed partial class ProjectStore
         if (pending.Values.Any(count => count > 0))
             throw new ProjectWriteException("Dependency tạo chu trình.");
 
-        RoadmapProgress[] Progress(Dictionary<Guid, RoadmapNode> nodes)
-        {
-            var groups = nodes.Values.Where(n => n.Kind != "Task").ToDictionary(n => n.Id, n => n.Title);
-            groups.Add(project.Id, project.Details.Name);
-            var totals = groups.Keys.ToDictionary(id => id, id => 0);
-            var accepted = groups.Keys.ToDictionary(id => id, id => 0);
-            foreach (var task in nodes.Values.Where(n => n.Kind == "Task"))
-            {
-                if (old.ContainsKey(task.Id) && !leaves.ContainsKey(task.Id)) continue;
-                var group = task.ParentId ?? project.Id;
-                while (true)
-                {
-                    totals[group]++;
-                    if (leaves.GetValueOrDefault(task.Id)?.AcceptedAt != null) accepted[group]++;
-                    if (group == project.Id) break;
-                    group = nodes[group].ParentId ?? project.Id;
-                }
-            }
-            return groups.Select(g => new RoadmapProgress(g.Key, g.Value, accepted[g.Key], totals[g.Key])).ToArray();
-        }
+        var active = leaves.Keys.Concat(changes.Where(c => c.Before is null && c.After.Kind == "Task")
+            .Select(c => c.After.Id)).ToHashSet();
+        var accepted = Accepted(project);
+        accepted.ExceptWith(changes.Where(c => c.InvalidatesAcceptance).Select(c => c.After.Id));
 
         var normalized = data.Serialize();
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized)));
         return new(normalized, hash, project.Revision, changes.ToArray(),
             old.Values.Where(n => leaves.ContainsKey(n.Id) && !included.Contains(n.Id)).ToArray(),
-            Progress(old), Progress(merged));
+            Counts(project), Counts(project, merged.Values, active, accepted), PreviewProof(hash));
     }
 
-    private async Task ApplyAsync(ProjectSnapshot project, ImportRoadmap import, CancellationToken token)
+    private static bool ContentChanged(RoadmapNode previous, RoadmapNode node) =>
+        previous.Title != node.Title || previous.Code != node.Code ||
+        !previous.Prerequisites.Order().SequenceEqual(node.Prerequisites.Order());
+
+    private async Task ApplyAsync(ProjectSnapshot project, ImportRoadmap import, long now, CancellationToken token)
     {
         var plan = await PlanAsync(db, project, import.Document, token);
-        if (plan.Hash != import.Hash || string.IsNullOrWhiteSpace(import.Reason) || plan.Changes.Length == 0)
+        await ApplyPlanAsync(project, plan, import.Hash, import.Proof, import.Confirmed, import.Reason, now, token);
+    }
+
+    private async Task ApplyPlanAsync(ProjectSnapshot project, RoadmapPreview plan, string? hash, string? proof,
+        bool confirmed, string? reason, long now, CancellationToken token)
+    {
+        if (!confirmed || plan.Hash != hash || plan.Proof != proof || string.IsNullOrWhiteSpace(reason) || plan.Changes.Length == 0)
             throw new ProjectWriteException("Preview không khớp, thiếu lý do hoặc không có thay đổi.");
 
         // Reserve temporary codes so exchanging two existing codes remains atomic.
@@ -125,6 +127,13 @@ internal sealed partial class ProjectStore
                 """, token);
         }
         foreach (var change in plan.Changes.Where(c => c.After.Kind == "Task"))
+        {
             await SaveDependenciesAsync(project.Id.ToString("D"), change.After, token);
+            if (change.Before is null || !ContentChanged(change.Before, change.After)) continue;
+            var leaf = project.Leaves!.Single(t => t.Id == change.After.Id);
+            var key = leaf.Id.ToString("D");
+            if (change.InvalidatesAcceptance) await InvalidateAsync(key, reason, now, token);
+            await SetTaskAsync(key, leaf.State == "Done" ? "Review" : leaf.State!, leaf.ContentRevision + 1, token);
+        }
     }
 }

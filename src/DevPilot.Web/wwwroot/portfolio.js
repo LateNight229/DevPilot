@@ -284,23 +284,22 @@ function render() {
 document.addEventListener("submit",async event=>{
  event.preventDefault();
  const form=event.target;
- if(form.id==="roadmap-import") return importRoadmap(form);
+ if(form.id==="roadmap-import"||form.id==="roadmap-form") return importRoadmap(form);
+ if(form.id==="decision-form") return saveDecision(form);
  if(form.id!=="preferences"){
    const p=projects[selected], data=Object.fromEntries(new FormData(form));
    const create=form.dataset.create==="true";
    const id=create?crypto.randomUUID():p.uuid;
    const body={commandId:crypto.randomUUID(),revision:create?0:p.revision,nextReviewDate:data.nextReviewDate||null};
    const lifecycle=form.id==="lifecycle-form";
-   const editingRoadmap=form.id==="roadmap-form";
-   if(editingRoadmap) Object.assign(body,roadmapChange(form));
-   else if(lifecycle) Object.assign(body,{target:form.dataset.targetState,confirmed:!!data.confirmed,reason:data.reason});
+   if(lifecycle) Object.assign(body,{target:form.dataset.targetState,confirmed:!!data.confirmed,reason:data.reason});
    else Object.assign(body,{id,create,code:data.code,name:data.name,description:create?null:p.description,
      profile:{goal:data.goal,scope:data.scope,repoPath:data.repoPath,priority:Number(data.priority),
        deadline:data.deadline||null,nextTaskId:data.nextTaskId||null}});
    const button=form.querySelector(".primary");
    button.disabled=true;
    try{
-     const path=editingRoadmap?"/api/projects/"+id+"/roadmap":lifecycle?"/api/projects/"+id+"/lifecycle":"/api/projects";
+     const path=lifecycle?"/api/projects/"+id+"/lifecycle":"/api/projects";
      const response=await fetch(path,{
        method:"POST",headers:{"Content-Type":"application/json","X-DevPilot-CSRF":csrf},body:JSON.stringify(body)});
      if(!response.ok) throw new Error(response.status===409?await response.json():"Không lưu được dự án. Hãy tải lại trang.");
@@ -318,6 +317,7 @@ document.addEventListener("click",event=>{
  const {project,view:screen,period:range,day:date}=button.dataset;
  if(button.hasAttribute("data-cancel")) return render();
  if(button.hasAttribute("data-import")) return openImport(projects[selected]);
+ if(button.dataset.taskAction) return openDecision(projects[selected],button.dataset);
  if(button.dataset.nodeKind){
    const p=projects[selected];
    $("content").innerHTML=heading(p,"Roadmap")+roadmapForm(p,button.dataset);

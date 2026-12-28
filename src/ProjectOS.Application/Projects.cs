@@ -14,7 +14,7 @@ public sealed record ProjectProfile(string? Scope, int Priority, string? RepoPat
     Guid? NextTaskId, string Goal);
 
 public sealed record ProjectLeaf(Guid Id, string Code, string Title, string? State, string? Blocker,
-    string[] Dependencies, string? Milestone, string? Phase, long? AcceptedAt);
+    string[] Dependencies, string? Milestone, string? Phase, long? AcceptedAt, long ContentRevision = 0);
 
 public sealed record RoadmapNode(Guid Id, string Kind, Guid? ParentId, string Title, int Order,
     string? Code, DateOnly? Deadline, Guid[] Prerequisites);
@@ -38,6 +38,7 @@ public sealed record ProjectGoalSnapshot(Guid Id, GoalDetails Details, DateTimeO
 [JsonDerivedType(typeof(EditProjectGoal), nameof(EditProjectGoal))]
 [JsonDerivedType(typeof(RetireProjectGoal), nameof(RetireProjectGoal))]
 [JsonDerivedType(typeof(ChangeProjectLifecycle), nameof(ChangeProjectLifecycle))]
+[JsonDerivedType(typeof(TaskDecision), nameof(TaskDecision))]
 [JsonDerivedType(typeof(ImportRoadmap), nameof(ImportRoadmap))]
 [JsonDerivedType(typeof(SaveRoadmapNode), nameof(SaveRoadmapNode))]
 public abstract record ProjectChange;
@@ -48,17 +49,35 @@ public sealed record AddProjectGoal(GoalDetails Details) : ProjectChange;
 public sealed record EditProjectGoal(Guid GoalId, long ExpectedGoalRevision, GoalDetails Details) : ProjectChange;
 public sealed record RetireProjectGoal(Guid GoalId, long ExpectedGoalRevision) : ProjectChange;
 public sealed record ChangeProjectLifecycle(ProjectLifecycle Target, ProjectLifecycleReview Review) : ProjectChange;
-public sealed record SaveRoadmapNode(RoadmapNode Node, bool Create) : ProjectChange;
+public sealed record SaveRoadmapNode(RoadmapNode Node, bool Create, string? Hash = null,
+    string? Reason = null, bool Confirmed = false, string? Proof = null) : ProjectChange;
 
 public sealed record ProjectWriteRequest(Guid WorkspaceId, Guid DeviceId, Guid CorrelationId, Guid ProjectId,
     long ExpectedRevision, ProjectChange Change);
 
 public sealed record CommitProjectChange(Guid CommandId, ProjectWriteRequest Request);
 
-public sealed record ImportRoadmap(string Document, string Hash, string Reason) : ProjectChange;
+public sealed record TaskDecision(Guid TaskId, string Action, bool Confirmed, string Reason,
+    string? EvidenceRef = null, string? PreviewHash = null) : ProjectChange;
+
+public sealed record ScopeRevision(Guid Id, Guid? ParentId, long Revision, JsonElement Snapshot, JsonElement Diff,
+    RoadmapProgress[] Before, RoadmapProgress[] After, string Reason, Guid ApprovedBy, long ApprovedAt);
+
+public sealed record ScopePreview(long Revision, string Hash, RoadmapProgress[] Before, RoadmapProgress[] After);
+
+public sealed record ImportRoadmap(string Document, string Hash, string Reason,
+    bool Confirmed = false, string? Proof = null) : ProjectChange;
+
+public sealed record AcceptanceEvent(string Action, long At, string Reason, string? EvidenceRef,
+    long ContentRevision, string Owner);
 
 public interface IProjectReader
 {
+    Task<RoadmapPreview> PreviewNodeAsync(Guid workspace, Guid project, long revision, SaveRoadmapNode change, CancellationToken token);
+    Task<AcceptanceEvent[]> AcceptanceHistoryAsync(Guid workspace, Guid project, Guid task, CancellationToken token);
+    Task<ScopePreview> PreviewScopeAsync(Guid workspace, Guid project, Guid task, string action, CancellationToken token);
+    Task<ScopeRevision[]> ScopeHistoryAsync(Guid workspace, Guid project, CancellationToken token);
+
     Task<RoadmapPreview> PreviewAsync(Guid workspace, Guid project, string document, CancellationToken token);
 
     Task<IReadOnlyList<PortfolioProject>> ListAsync(Guid workspaceId, CancellationToken cancellationToken = default);

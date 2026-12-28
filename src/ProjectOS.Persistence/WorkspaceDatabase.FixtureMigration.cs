@@ -54,6 +54,8 @@ public sealed partial class WorkspaceDatabase
             command.CommandText = RoadmapSchema;
             command.ExecuteNonQuery();
         }
+        command.CommandText = WebAcceptanceSchema;
+        command.ExecuteNonQuery();
         new WorkspaceDatabase(copy) { WebProjects = true }
             .CheckProjectSchemaAsync(db, transaction, CancellationToken.None).GetAwaiter().GetResult();
         if (!Equals(Scalar(db, "PRAGMA integrity_check"), "ok") ||

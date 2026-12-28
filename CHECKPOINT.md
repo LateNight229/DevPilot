@@ -1,5 +1,23 @@
 # PROJECT OS — Bàn giao hiện hành
 
+## DevPilot · DP07 InReview
+
+### DP07-R1 · InReview
+
+Owner yêu cầu hoàn thiện UI nghiệm thu và bảo vệ scope, giữ DP07 InReview. Main 0e860ee4a0778c5bd0ef2a50612b5d8fb07b1ef6, tiếp tục trên diff DP07 chưa commit, index rỗng. Codex Direct do V2 chưa đăng ký root. Nguồn AGENTS.md, DEVPILOT_REBASELINE_REVIEW.md mục 2–4 và DP07, QSA Dashboard UI. Ledger, T014 giữ nguyên, workspace cũ và cutover NOT_RUN. Chưa mở DP08.
+
+R1 thay đổi Web Program.cs, roadmap.js, portfolio.js, portfolio.css, Application Projects và RoadmapDocument, Persistence ProjectStore, Roadmap, Import, Acceptance, test RoadmapEditorTests, RoadmapImportTests, WebAcceptanceTests và WebProjectTests. UI Roadmap có Accept, Reopen, Cancel, Restore, lý do, xác nhận Owner, chứng cứ khi Accept, lịch sử và mục Đã hủy. Editor và import dùng chung preview/validation, SHA-256 và proof do host cấp, xác nhận, lý do, revision kiểm tra lại trong transaction. Preview cần tạo lại sau restart. Chuyển nhóm giữ nghiệm thu, sửa nội dung cảnh báo và đưa về Review. Lịch sử đọc quyết định, invalidation và nghiệm thu nguồn. Điều kiện Review dùng fixture, luồng Kanban thuộc DP09.
+
+Windows x64 SDK 10.0.404. dotnet build src/DevPilot.Web -c Release -p:Platform=x64 -o TEMP/DP07-build -p:RestoreLockedMode=true exit 0, 0 warning/error. dotnet test ProjectOS.sln -c Release -p:Platform=x64 -p:RestoreLockedMode=true exit 0, 52 Persistence + 9 Architecture + 4 Desktop, 0 fail/skip. Edge node TEMP/dp01ux-browser/dp07r1.cjs TEMP/DP07R1-2 exit 0, host --test-web riêng. Seed Review bằng SQLite trên fixture, thao tác Owner qua UI ở 390/1280, xác nhận bắt buộc, lịch sử, preview editor, hủy preview, chuyển nhóm, sửa nội dung, restart, DP05–06 và 48 tổ hợp 8 màn hình × 2 theme × 3 độ rộng. 7/7 ca API bị từ chối HTTP 409 gồm thiếu preview, thiếu xác nhận editor, sửa payload, import thiếu proof, Accept thiếu xác nhận/chứng cứ, Cancel thiếu preview. git diff --check exit 0. Chờ Owner nghiệm thu DP07.
+
+### Bằng chứng DP07 trước R1
+
+Owner nghiệm thu DP06 PASS về chức năng, giao DP07. Main 0e860ee4a0778c5bd0ef2a50612b5d8fb07b1ef6 là checkpoint DP06, index và working tree sạch ngay sau commit. Không thực hiện push. Lúc kiểm tra cuối origin/main cùng SHA. DP07 chưa commit, index rỗng. Codex Direct vì V2 chưa đăng ký root. Nguồn AGENTS.md, DEVPILOT_REBASELINE_REVIEW.md mục 3–4, Acceptance, ScopeRevision, DP07. Ledger và T014 giữ nguyên. Workspace cũ và cutover NOT_RUN.
+
+Application Projects, RoadmapDocument, Persistence ProjectStore, Acceptance, Import, Profile, Roadmap, WorkspaceDatabase, FixtureMigration và Acceptance, Web Program.cs, roadmap.js, WebAcceptanceTests và WebProjectTests. Web v9 thêm dp07_task, dp07_acceptance, dp07_scope khi PrepareWebCopy. Owner xác nhận Accept từ Review có evidence, không blocker hoặc dependency chưa thỏa. Reopen về Review, vô hiệu nghiệm thu trong Web, giữ bản ghi nguồn. Sửa title, code hoặc dependency qua preview tăng content revision và invalidate, chuyển nhóm giữ nghiệm thu. Cancel/Restore cần preview hash. Scope lưu parent, snapshot, diff, lý do, Owner và số đếm trước/sau cùng transaction audit/receipt. UI giữ layout, bổ sung cảnh báo trong preview import. API decision, preview, scope. Điều khiển Kanban thuộc DP09. Editor DP05 vẫn dùng Save trực tiếp, lý do tự ghi theo thao tác.
+
+Windows x64 SDK 10.0.404. dotnet build src/DevPilot.Web -c Release -p:Platform=x64 -o TEMP/DP07-build -p:RestoreLockedMode=true exit 0, 0 warning/error sau đổi tên SQL trùng AcceptanceSchema. dotnet test ProjectOS.sln -c Release -p:Platform=x64 -p:RestoreLockedMode=true exit 0, 52 Persistence + 9 Architecture + 4 Desktop, 0 fail/skip, cảnh báo xUnit2031 sẵn có RoadmapEditorTests.cs:57. Test rollback lỗi ghi scope, receipt, replay, stale, dependency, invalidation, legacy reopen, cancel/restore. Edge node TEMP/dp01ux-browser/dp07.cjs TEMP/DP07-clean exit 0, --test-web riêng, DP05–06 và 48 tổ hợp UI, seed Review bằng SQLite trên fixture, API Accept, preview, Reopen, scope, restart. Hai lần đầu lỗi seed trùng và copy fixture cũ, đã sửa script và dùng thư mục mới. git diff --check exit 0. Chờ Owner nghiệm thu DP07.
+
 ## DevPilot · DP06 Accepted
 
 Owner nghiệm thu DP06 PASS về chức năng và giao DP07. Main eb7c9238f377dc07743aa376bae8742abaf163e7 đã chứa DP05–06. Kiểm tra index không có staged diff, schema cùng blob 320c43a3ac2ab7cd1b4bac796e92d7c85652fcbd, git add riêng schema làm mới index không đổi nội dung. Python jsonschema 4.26.0 tại TEMP/DP06-validator, Draft202012Validator.check_schema và validate với FormatChecker đạt meta-schema, mẫu và 4 ca từ chối status, UUID, ngày sai, version. Không push. Bằng chứng trước nghiệm thu bên dưới.

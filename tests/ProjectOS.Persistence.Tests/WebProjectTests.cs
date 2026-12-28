@@ -38,6 +38,15 @@ public sealed partial class ProjectStoreTests
             new ChangeProjectLifecycle(ProjectLifecycle.Active, new(AffectedMilestonesReviewed: true, Reason: "Reopen")));
         Assert.Equal(ProjectLifecycle.Active, (await projects.ReadAsync(workspace, project))!.Lifecycle);
         Assert.Equal(1L, await SqlAsync("SELECT count(*) FROM effective_task_acceptance", path));
+        await SaveAsync(projects, current.Revision + 2, new TaskDecision(leaf.TaskId, "Reopen", true, "Recheck"));
+        var reopened = Assert.Single((await ReadAsync(projects)).Leaves!);
+        Assert.Equal("Review", reopened.State);
+        Assert.Null(reopened.AcceptedAt);
+        var history = await web.GetRequiredService<IProjectReader>().AcceptanceHistoryAsync(
+            workspace, project, leaf.TaskId, default);
+        Assert.Equal("Verified", Assert.Single(history, e => e.Action == "Legacy").Reason);
+        Assert.Equal("Recheck", Assert.Single(history, e => e.Action == "Reopen").Reason);
+        Assert.Equal(1L, await SqlAsync("SELECT count(*) FROM effective_task_acceptance", path));
     }
 
     [Fact]

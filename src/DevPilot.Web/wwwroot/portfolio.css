@@ -100,8 +100,8 @@ summary { cursor: pointer; padding: 8px 0; }
 .fieldgrid label { min-width: 0; }
 .project-summary, .project-actions, .feed-main { overflow-wrap: anywhere; }
 .project-actions output { color: var(--red); }
-#lifecycle-form input[type="checkbox"] { width: auto; }
-#roadmap-form input[type="checkbox"] { width: auto; }
+form input[type="checkbox"] { width: auto; }
+[data-decision] { min-width: 0; overflow-wrap: anywhere; }
 #roadmap-form details { max-height: 240px; overflow-y: auto; }
 #roadmap-form, .phase, .group-label, .tree-row { overflow-wrap: anywhere; }
 .heat-scroll { padding: 4px; overflow-y: hidden; container-type: inline-size; }

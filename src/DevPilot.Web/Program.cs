@@ -122,9 +122,34 @@ app.MapPost("/api/projects/{id:guid}/roadmap/preview", async (Guid id, PreviewIn
     catch (ProjectWriteException error) { return Results.Conflict(error.Message); }
 });
 app.MapPost("/api/projects/{id:guid}/roadmap/import", async (Guid id, ImportInput input, CancellationToken token) =>
-    await SaveAsync(input.CommandId, id, input.Revision, new ImportRoadmap(input.Document, input.Hash, input.Reason), token));
+    await SaveAsync(input.CommandId, id, input.Revision, new ImportRoadmap(input.Document, input.Hash, input.Reason, input.Confirmed, input.Proof), token));
+app.MapPost("/api/projects/{id:guid}/roadmap/editor-preview", async (Guid id, RoadmapInput input, CancellationToken token) =>
+{
+    try
+    {
+        return Results.Ok(await app.Services.GetRequiredService<IProjectReader>().PreviewNodeAsync(
+            workspace, id, input.Revision, new SaveRoadmapNode(input.Node, input.Create), token));
+    }
+    catch (ProjectWriteException error) { return Results.Conflict(error.Message); }
+});
 app.MapPost("/api/projects/{id:guid}/roadmap", async (Guid id, RoadmapInput input, CancellationToken token) =>
-    await SaveAsync(input.CommandId, id, input.Revision, new SaveRoadmapNode(input.Node, input.Create), token));
+    await SaveAsync(input.CommandId, id, input.Revision, new SaveRoadmapNode(input.Node, input.Create, input.Hash, input.Reason, input.Confirmed, input.Proof), token));
+app.MapGet("/api/projects/{id:guid}/scope", async (Guid id, CancellationToken token) =>
+    await app.Services.GetRequiredService<IProjectReader>().ScopeHistoryAsync(workspace, id, token));
+app.MapGet("/api/projects/{id:guid}/tasks/{task:guid}/history", async (Guid id, Guid task, CancellationToken token) =>
+    await app.Services.GetRequiredService<IProjectReader>().AcceptanceHistoryAsync(workspace, id, task, token));
+app.MapGet("/api/projects/{id:guid}/tasks/{task:guid}/preview", async (Guid id, Guid task, string action, CancellationToken token) =>
+{
+    try
+    {
+        return Results.Ok(await app.Services.GetRequiredService<IProjectReader>()
+            .PreviewScopeAsync(workspace, id, task, action, token));
+    }
+    catch (ProjectWriteException error) { return Results.Conflict(error.Message); }
+});
+app.MapPost("/api/projects/{id:guid}/tasks/{task:guid}/decision", async (Guid id, Guid task, DecisionInput input, CancellationToken token) =>
+    await SaveAsync(input.CommandId, id, input.Revision,
+        new TaskDecision(task, input.Action, input.Confirmed, input.Reason, input.EvidenceRef, input.PreviewHash), token));
 app.MapPost("/api/projects/{id:guid}/lifecycle", async (Guid id, LifecycleInput input, CancellationToken token) =>
 {
     if (!Enum.TryParse<ProjectLifecycle>(input.Target, out var target) || !Enum.IsDefined(target) ||
@@ -231,6 +256,9 @@ static async Task SeedAsync(IServiceProvider services, Guid workspace)
 record ProjectInput(Guid CommandId, Guid Id, long Revision, bool Create, string Code, string Name,
     string? Description, DateOnly? NextReviewDate, ProjectProfile Profile);
 record LifecycleInput(Guid CommandId, long Revision, string Target, bool Confirmed, string? Reason, DateOnly? NextReviewDate);
+record DecisionInput(Guid CommandId, long Revision, string Action, bool Confirmed, string Reason,
+    string? EvidenceRef, string? PreviewHash);
 record PreviewInput(string Document);
-record ImportInput(Guid CommandId, long Revision, string Document, string Hash, string Reason);
-record RoadmapInput(Guid CommandId, long Revision, bool Create, RoadmapNode Node);
+record ImportInput(Guid CommandId, long Revision, string Document, string Hash, string Reason, bool Confirmed, string? Proof);
+record RoadmapInput(Guid CommandId, long Revision, bool Create, RoadmapNode Node,
+    string? Hash, string? Reason, bool Confirmed, string? Proof);

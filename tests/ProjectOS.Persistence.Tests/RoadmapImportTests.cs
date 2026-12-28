@@ -39,7 +39,9 @@ public sealed partial class ProjectStoreTests
         var plan = await Preview("```json\n" + data.Serialize() + "\n```");
         Assert.Equal(4, plan.Changes.Length);
         Assert.Equal(2, plan.After.Single(g => g.Id == project).Total);
-        var change = new ImportRoadmap(plan.Document, plan.Hash, "Initial");
+        var change = new ImportRoadmap(plan.Document, plan.Hash, "Initial", true, plan.Proof);
+        await Assert.ThrowsAsync<ProjectWriteException>(() => SaveAsync(service, plan.Revision, change with { Confirmed = false }));
+        await Assert.ThrowsAsync<ProjectWriteException>(() => SaveAsync(service, plan.Revision, change with { Proof = null }));
         await Assert.ThrowsAsync<ProjectWriteException>(() => SaveAsync(service, plan.Revision, change with { Hash = "invalid" }));
         await Assert.ThrowsAsync<ProjectWriteException>(() => SaveAsync(service, plan.Revision, change with { Reason = " " }));
         await using var db = new SqliteConnection($"Data Source={path};Pooling=False");

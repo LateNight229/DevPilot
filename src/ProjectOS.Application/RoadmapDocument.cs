@@ -75,7 +75,7 @@ public sealed record RoadmapDocument(int SchemaVersion, Guid ProjectId, long Bas
             n.Code, n.Deadline, n.Prerequisites!)));
 }
 
-public sealed record RoadmapDelta(RoadmapNode? Before, RoadmapNode After);
+public sealed record RoadmapDelta(RoadmapNode? Before, RoadmapNode After, bool InvalidatesAcceptance = false);
 public sealed record RoadmapProgress(Guid Id, string Title, int Accepted, int Total);
 public sealed record RoadmapPreview(string Document, string Hash, long Revision, RoadmapDelta[] Changes,
-    RoadmapNode[] CancellationProposals, RoadmapProgress[] Before, RoadmapProgress[] After);
+    RoadmapNode[] CancellationProposals, RoadmapProgress[] Before, RoadmapProgress[] After, string Proof);
