@@ -44,6 +44,8 @@ builder.Services.AddWorkspacePersistence(file, webProjects: true);
 await using var app = builder.Build();
 await app.Services.GetRequiredService<IWorkspaceRecovery>().InitializeAsync();
 var projects = app.Services.GetRequiredService<ProjectService>();
+var reader = app.Services.GetRequiredService<IProjectReader>();
+var collector = new SourceCollector(reader, projects, workspace, device);
 var session = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 var csrf = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 var host = new Uri(address).Authority;
@@ -117,7 +119,6 @@ app.MapPost("/api/projects/{id:guid}/roadmap/preview", async (Guid id, PreviewIn
 {
     try
     {
-        var reader = app.Services.GetRequiredService<IProjectReader>();
         return Results.Ok(await reader.PreviewAsync(workspace, id, input.Document, token));
     }
     catch (ProjectWriteException error) { return Results.Conflict(error.Message); }
@@ -135,6 +136,23 @@ app.MapPost("/api/projects/{id:guid}/roadmap/editor-preview", async (Guid id, Ro
 });
 app.MapPost("/api/projects/{id:guid}/roadmap", async (Guid id, RoadmapInput input, CancellationToken token) =>
     await SaveAsync(input.CommandId, id, input.Revision, new SaveRoadmapNode(input.Node, input.Create, input.Hash, input.Reason, input.Confirmed, input.Proof), token));
+app.MapGet("/api/projects/{id:guid}/sources", async (Guid id, CancellationToken token) =>
+    Results.Ok(new
+    {
+        Sources = await reader.SourcesAsync(workspace, id, token),
+        Observations = await reader.ObservationsAsync(workspace, id, token)
+    }));
+app.MapPost("/api/projects/{id:guid}/sources", async (Guid id, SourceInput input, CancellationToken token) =>
+    await SaveAsync(input.CommandId, id, input.Revision, new ConfigureSource(input.Path, input.Enabled, input.Trusted), token));
+app.MapPost("/api/projects/{id:guid}/scan", async (Guid id, CancellationToken token) =>
+{
+    try
+    {
+        await collector.ScanAsync(id, token);
+        return Results.Ok();
+    }
+    catch (ProjectWriteException error) { return Results.Conflict(error.Message); }
+});
 app.MapGet("/api/projects/{id:guid}/activity", async (Guid id, IProjectReader reader, CancellationToken token) =>
     Results.Ok(await reader.ActivityAsync(workspace, id, token)));
 app.MapPost("/api/projects/{id:guid}/activity", async (Guid id, ActivityInput input, CancellationToken token) =>
@@ -176,6 +194,7 @@ async Task<IResult> SaveAsync(Guid command, Guid id, long revision, ProjectChang
     catch (CommandIdConflictException) { return Results.Conflict("Lệnh đã được sử dụng."); }
 }
 await app.StartAsync();
+var background = collector.RunAsync(app.Lifetime.ApplicationStopping);
 if (test)
 {
     host = new Uri(app.Urls.Single()).Authority;
@@ -261,6 +280,7 @@ static async Task SeedAsync(IServiceProvider services, Guid workspace)
 record ProjectInput(Guid CommandId, Guid Id, long Revision, bool Create, string Code, string Name,
     string? Description, DateOnly? NextReviewDate, ProjectProfile Profile);
 record LifecycleInput(Guid CommandId, long Revision, string Target, bool Confirmed, string? Reason, DateOnly? NextReviewDate);
+record SourceInput(Guid CommandId, long Revision, string Path, bool Enabled, bool Trusted);
 record ActivityInput(Guid CommandId, long Revision, Guid? TaskId, string Text);
 record DecisionInput(Guid CommandId, long Revision, string Action, bool Confirmed, string Reason,
     string? EvidenceRef, string? PreviewHash);

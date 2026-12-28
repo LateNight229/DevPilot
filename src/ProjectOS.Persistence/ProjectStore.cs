@@ -7,7 +7,7 @@ using ProjectOS.Domain;
 
 namespace ProjectOS.Persistence;
 
-internal sealed class ProjectReader(IServiceScopeFactory scopes, WorkspaceDatabase database) : IProjectReader
+internal sealed partial class ProjectReader(IServiceScopeFactory scopes, WorkspaceDatabase database) : IProjectReader
 {
     public Task<RoadmapPreview> PreviewNodeAsync(Guid workspace, Guid project, long revision, SaveRoadmapNode change,
         CancellationToken token) => QueryAsync(async db =>
@@ -212,6 +212,12 @@ internal sealed partial class ProjectStore(WorkspaceDbContext db, TimeProvider c
 
             switch (request.Change)
             {
+                case CollectSnapshot batch:
+                    return await CollectAsync(command, before, batch, now, cancellationToken);
+                case ConfigureSource config:
+                    await ConfigureAsync(before, config, cancellationToken);
+                    reason = config.Enabled ? "Bật nguồn" : "Tắt nguồn";
+                    break;
                 case AddActivityNote note:
                     if (!database.WebProjects || string.IsNullOrWhiteSpace(note.Text) || note.Text.Length > 2000 ||
                         (note.TaskId is Guid taskId && before.Roadmap!.All(t => t.Id != taskId || t.Kind != "Task")))

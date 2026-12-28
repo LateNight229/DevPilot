@@ -1,5 +1,17 @@
 # PROJECT OS — Bàn giao hiện hành
 
+## DevPilot · DP11 InReview
+
+Owner nghiệm thu DP10 PASS. Main sạch tại ef709ba12793ade9cff1068b0b6731a04dda4cd0 trước DP11. Phạm vi DEVPILOT_REBASELINE_REVIEW.md mục 6–7, DP11 và DEVPILOT_SCOPE_REBASELINE.md mục 4. Codex Direct vì V2 chưa đăng ký root. Diff chưa commit gồm Program.cs, SourceCollector.cs, portfolio.js, Projects.cs, Collector.cs, ProjectStore.cs, ProjectStore.Collector.cs, WorkspaceDatabase.cs, WorkspaceDatabase.Collector.cs, WebCollectorTests.cs và checkpoint. Giữ CSS, ledger, T014. DP12, workspace cũ, cutover NOT_RUN. Chờ Owner nghiệm thu DP11.
+
+Settings cấu hình đường dẫn tương đối dưới repo tuyệt đối của project. Tự quét lúc khởi động và mỗi 30 giây với nguồn bật của project Active, có Quét ngay. File local JSON, JSONL hoặc Markdown có một khối JSON, tối đa 1 MiB và 1000 sự kiện mỗi lượt. Không đọc log phiên hoặc suy đoán ID từ văn bản tự do. Parser v1 nhận schemaVersion=1, projectId UUID, taskId UUID hoặc code, state, eventAt ISO có timezone, tùy chọn eventId, executor, startedAt. JSON có thể là mảng. Roadmap tasks chỉ quan sát. Không có LLM, ghi repo hoặc tự nghiệm thu. Nguồn chưa tin cậy hay thiếu timestamp chỉ quan sát. Mapping sai, stale, conflict và trạng thái bị bảo vệ có kết quả riêng. Chỉ cập nhật In Progress, Review, Blocked và Unblocked theo guard. SQLite lưu nguồn, hash, locator, parser, timestamp, kết quả và receipt, không lưu log thô. JSONL xác minh prefix trước khi parse phần nối thêm. Bỏ qua file cùng size và mtime, nên thay đổi giữ nguyên cả hai dấu này có thể bị bỏ qua. Settings hiển thị 10 quan sát gần nhất trong 100 bản ghi API, dữ liệu gốc giữ trong SQLite. Không có fixture Codex Miner/PIS xác thực mapping, không tích hợp.
+
+Windows x64 SDK 10.0.404. dotnet build src/DevPilot.Web -c Release -p:Platform=x64 -o TEMP/DP11-build -p:RestoreLockedMode=true exit 0, 0 warning/error. dotnet test ProjectOS.sln -c Release -p:Platform=x64 -p:RestoreLockedMode=true exit 0, 55 Persistence + 9 Architecture + 4 Desktop, 0 fail/skip. Test đầu dùng timestamp trước audit gốc nên Stale, đổi clock fixture nguồn để kiểm tra sự kiện mới. node --check portfolio.js và git diff --check exit 0.
+
+Edge headless node TEMP/dp01ux-browser/dp11.cjs TEMP/DP11-0cc4ee15-810e-418a-b150-7b3a8ec2f728 exit 0. 48 tổ hợp, DP06–10, nguồn JSONL, hash trước/sau, replay, receipt, restart, sai project, stale, conflict, file lỗi và phục hồi, 4 Activity collector, progress 1/5. Đã sửa selector script và dùng task độc lập sau khi dependency chưa thỏa chặn Review. dp11-formats.cjs cùng fixture exit 0, JSON, Markdown, roadmap, nguồn không tin cậy, file thiếu và quá lớn.
+
+node TEMP/dp01ux-browser/dp11-metrics.cjs trên fixture trên exit 0. Get-Process tiến trình Web, không gồm Edge, một nguồn. 100 sự kiện Done bị bảo vệ trong 28.914 giây gồm chờ timer, CPU 0.953125 giây, WorkingSet64 từ 82796544 lên 102387712 byte. Chu kỳ không đổi 31.353 giây, CPU 0.46875 giây, WorkingSet64 104464384 byte, PrivateMemorySize64 39632896 byte. Không tăng số observation, SHA256 nguồn trước/sau 2f16bda2f3d3ec9a3400ec6259c099caf96b6b3620ea62e5df2cd8a23e890deb. Số đo toàn tiến trình, không tách riêng parser.
+
 ## DevPilot · DP10 Accepted
 
 Owner nghiệm thu DP10 PASS. Chốt checkpoint trước DP11.

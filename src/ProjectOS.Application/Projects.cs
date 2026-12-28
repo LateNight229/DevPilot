@@ -42,6 +42,8 @@ public sealed record ProjectGoalSnapshot(Guid Id, GoalDetails Details, DateTimeO
 [JsonDerivedType(typeof(EditProjectGoal), nameof(EditProjectGoal))]
 [JsonDerivedType(typeof(RetireProjectGoal), nameof(RetireProjectGoal))]
 [JsonDerivedType(typeof(ChangeProjectLifecycle), nameof(ChangeProjectLifecycle))]
+[JsonDerivedType(typeof(ConfigureSource), nameof(ConfigureSource))]
+[JsonDerivedType(typeof(CollectSnapshot), nameof(CollectSnapshot))]
 [JsonDerivedType(typeof(AddActivityNote), nameof(AddActivityNote))]
 [JsonDerivedType(typeof(TaskDecision), nameof(TaskDecision))]
 [JsonDerivedType(typeof(ImportRoadmap), nameof(ImportRoadmap))]
@@ -83,6 +85,8 @@ public sealed record AcceptanceEvent(string Action, long At, string Reason, stri
 public interface IProjectReader
 {
     Task<RoadmapPreview> PreviewNodeAsync(Guid workspace, Guid project, long revision, SaveRoadmapNode change, CancellationToken token);
+    Task<CollectorSource[]> SourcesAsync(Guid workspace, Guid? project, CancellationToken token);
+    Task<Observation[]> ObservationsAsync(Guid workspace, Guid project, CancellationToken token);
     Task<ProjectActivity[]> ActivityAsync(Guid workspace, Guid project, CancellationToken token);
     Task<AcceptanceEvent[]> AcceptanceHistoryAsync(Guid workspace, Guid project, Guid task, CancellationToken token);
     Task<ScopePreview> PreviewScopeAsync(Guid workspace, Guid project, Guid task, string action, CancellationToken token);

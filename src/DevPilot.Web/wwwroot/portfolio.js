@@ -166,9 +166,61 @@ function reminders(p) {
  return items.map(item=>`<div class="tree-row">${item}</div>`).join("") || "Không có nhắc nhở";
 }
 
+async function showSources(p) {
+ const panel=$("sources");
+ try {
+   const {sources,observations}=await read("/api/projects/"+p.uuid+"/sources");
+   if(!panel.isConnected) return;
+   const path=p.profile.repoPath;
+   const active=sources.filter(s=>s.root===path);
+   const options=active.map(s=>`<option value="${esc(s.path)}">${esc(s.path)}</option>`).join("");
+   panel.innerHTML=`<form id="source-form">
+     <div class="fieldgrid"><label>File trong repo<input name="path" list="source-paths" required placeholder="updates.jsonl">
+       <datalist id="source-paths">${options}</datalist></label>
+     <label><input type="checkbox" name="enabled" checked> Bật thu thập</label>
+     <label><input type="checkbox" name="trusted"> Cho phép cập nhật trạng thái</label></div>
+     <div class="project-actions"><button class="btn-sm">Lưu nguồn</button>
+       <button type="button" class="btn-sm" data-scan>Quét ngay</button><output></output></div></form>
+     ${active.map(s=>`<div class="tree-row"><span>${esc(s.path)}</span>
+       <small>${s.enabled?s.trusted?"Tin cậy":"Quan sát":"Tắt"} · ${esc(s.error||"")}${s.readAt?new Date(s.readAt).toLocaleString("vi-VN",{timeZone}):""}</small></div>`).join("")}
+     ${observations.slice(0,10).map(o=>`<div class="tree-row"><span>${esc(o.locator)} · ${esc(o.state||"")}</span>
+       <small>${esc(o.result)} · ${esc(o.parser)}</small></div>`).join("")}`;
+   const form=$("source-form");
+   form.elements.path.addEventListener("change",()=>{
+     const existing=active.find(s=>s.path===form.elements.path.value);
+     form.elements.enabled.checked=existing?.enabled??true;
+     form.elements.trusted.checked=existing?.trusted??false;
+   });
+   form.querySelector("[data-scan]").disabled=!active.some(s=>s.enabled);
+   if(!path||["Archived","Completed"].includes(p.state))
+     form.querySelectorAll("input,button").forEach(el=>el.disabled=true);
+ } catch {
+   panel.textContent="Không tải được nguồn.";
+ }
+}
+
+async function sourceAction(scan) {
+ const p=projects[selected], form=$("source-form");
+ const {path,enabled,trusted}=form.elements;
+ const body={commandId:crypto.randomUUID(),revision:p.revision,path:path.value.trim(),
+   enabled:enabled.checked,trusted:trusted.checked};
+ const buttons=form.querySelectorAll("button");
+ buttons.forEach(b=>b.disabled=true);
+ try {
+   const response=await fetch("/api/projects/"+p.uuid+(scan?"/scan":"/sources"),{
+     method:"POST",headers:{"Content-Type":"application/json","X-DevPilot-CSRF":csrf},
+     body:scan?undefined:JSON.stringify(body)});
+   if(!response.ok) throw new Error(response.status===409?await response.json():"Không xử lý được nguồn.");
+   if(form.isConnected) await loadPortfolio(p.uuid);
+ } catch(error) {
+   form.querySelector("output").textContent=error.message;
+   buttons.forEach(b=>b.disabled=false);
+ }
+}
+
 function preferences() {
  const field=(key,label)=>`<label>${label} <input type="number" min="1" max="365" required name="${key}" value="${settings[key]}"></label>`;
- return `<form id="preferences"><h3>Nguồn dữ liệu</h3>
+ return `<h3>Nguồn dữ liệu</h3><div id="sources"></div><form id="preferences">
  <select disabled aria-label="Nguồn"><option>SQLite v9</option></select>
  <h3>Reminders</h3><div class="fieldgrid">
  ${field("deadline","Deadline trước (ngày)")}${field("inactivity","Inactivity (ngày)")}${field("stale","Stale (giờ)")}</div>
@@ -350,6 +402,7 @@ function render() {
  const all=scopes[view]==="all";
  $("content").innerHTML=(all?`<h2>${title}</h2>`:heading(p,title))+
    (scopes[view]?scopedContent(p,screens[view]):screens[view](p));
+ if(view==="settings") showSources(p);
  if(view==="history") {
    loadActivity(p);
    const scroll=document.querySelector(".heat-scroll");
@@ -375,6 +428,7 @@ document.addEventListener("submit",async event=>{
  event.preventDefault();
  const form=event.target;
  if(form.id==="roadmap-import"||form.id==="roadmap-form") return importRoadmap(form);
+ if(form.id==="source-form") return sourceAction(false);
  if(form.id==="activity-note") return saveNote(form);
  if(form.id==="decision-form") return saveDecision(form);
  if(form.id!=="preferences"){
@@ -406,6 +460,7 @@ document.addEventListener("click",event=>{
  const button=event.target.closest("button");
  if(!button) return;
  const {project,view:screen,period:range,day:date}=button.dataset;
+ if(button.hasAttribute("data-scan")) return sourceAction(true);
  if(button.hasAttribute("data-cancel")) return render();
  if(button.hasAttribute("data-import")) return openImport(projects[selected]);
  if(button.dataset.taskAction) return openDecision(projects[selected],button.dataset);
