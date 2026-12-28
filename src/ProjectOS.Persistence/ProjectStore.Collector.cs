@@ -22,6 +22,22 @@ internal sealed partial class ProjectReader
                 """).ToArrayAsync(token);
         }, token);
 
+    public Task<WorkEvidence[]> WorkEvidenceAsync(Guid workspace, Guid project, CancellationToken token) =>
+        QueryAsync(db => db.Database.SqlQuery<WorkEvidence>($"""
+            WITH evidence AS (
+                SELECT o.task_id AS TaskId, o.event_at AS EventAt, o.read_at AS ReadAt,
+                    o.executor AS Executor, o.started_at AS StartedAt, o.state AS State, o.result AS Result,
+                    s.enabled AND s.error IS NULL AND s.root=d.repo_path AND p.lifecycle='Active' AS Available,
+                    dense_rank() OVER (PARTITION BY o.task_id ORDER BY o.event_at DESC) AS position
+                FROM dp11_observation o JOIN dp11_source s ON s.id=o.source_id JOIN project p ON p.id=s.project_id
+                JOIN dp04_project d ON d.project_id=p.id
+                WHERE p.id={project.ToString("D")} AND p.workspace_id={workspace.ToString("D")}
+                    AND o.task_id IS NOT NULL AND o.result IN ('Applied','Unchanged','Observed','Conflict')
+            )
+            SELECT TaskId,EventAt,ReadAt,Executor,StartedAt,State,Result,Available
+            FROM evidence WHERE position=1
+            """).ToArrayAsync(token), token);
+
     public Task<Observation[]> ObservationsAsync(Guid workspace, Guid project, CancellationToken token) =>
         QueryAsync(db => db.Database.SqlQuery<Observation>($"""
             SELECT o.locator AS Locator,o.result AS Result,o.state AS State,o.task_id AS TaskId,

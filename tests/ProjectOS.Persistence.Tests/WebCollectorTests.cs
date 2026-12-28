@@ -63,8 +63,16 @@ public sealed partial class ProjectStoreTests
         Assert.Single(observations, o => o.Result == "Observed");
         Assert.Equal(4, (await reader.ActivityAsync(workspace, project, default)).Count(e => e.Actor == "Collector"));
         Assert.Empty(await reader.ObservationsAsync(Guid.NewGuid(), project, default));
+        var evidence = Assert.Single(await reader.WorkEvidenceAsync(workspace, project, default));
+        Assert.Equal(leaf.TaskId, evidence.TaskId);
+        Assert.Equal(time + 10, evidence.EventAt);
+        Assert.Equal("Conflict", evidence.Result);
+        Assert.Null(evidence.StartedAt);
+        Assert.True(evidence.Available);
+        Assert.Empty(await reader.WorkEvidenceAsync(Guid.NewGuid(), project, default));
         await Assert.ThrowsAsync<ProjectWriteException>(() => SaveAsync(service, current.Revision, batch));
         await SaveAsync(service, current.Revision, new ConfigureSource("updates.jsonl", false, false));
         Assert.Empty(await reader.SourcesAsync(workspace, null, default));
+        Assert.False(Assert.Single(await reader.WorkEvidenceAsync(workspace, project, default)).Available);
     }
 }

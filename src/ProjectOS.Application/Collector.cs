@@ -9,3 +9,7 @@ public sealed record SourceEvent(string Key, string Hash, string Locator, Guid? 
     string? Code, string? State, long? At, string? Executor, long? StartedAt, string? Error);
 public sealed record CollectSnapshot(Guid SourceId, string? PreviousHash, string Hash, string Parser,
     long Length, long Modified, string? Prefix, string? Error, SourceEvent[] Events) : ProjectChange;
+
+
+public sealed record WorkEvidence(Guid TaskId, long? EventAt, long ReadAt, string? Executor,
+    long? StartedAt, string? State, string Result, bool Available);

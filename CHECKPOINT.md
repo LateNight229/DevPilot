@@ -1,5 +1,15 @@
 # PROJECT OS — Bàn giao hiện hành
 
+## DevPilot · DP12 InReview
+
+Owner nghiệm thu DP11 PASS phạm vi MVP. Main sạch tại 8ca33dbe1f95ef5ab93bd2e7f01f51cb2ae5aab0 trùng origin/main trước DP12. Codex Direct vì V2 chưa đăng ký root. Theo DEVPILOT_REBASELINE_REVIEW.md mục 6–7 và DP12. Diff chưa commit gồm Program.cs, portfolio.js, Collector.cs, Projects.cs, ProjectStore.Collector.cs, WebCollectorTests.cs và checkpoint. Chờ Owner review.
+
+Current Work giữ bố cục thẻ và bộ lọc dự án. Task In Progress hiển thị riêng trạng thái task, blocker, quan sát nguồn và khai báo Owner. API work lấy sự kiện mới nhất theo UUID, độc lập giới hạn 100 dòng Settings. Missing mapping, xung đột, thiếu executor hoặc timestamp, nguồn lỗi hoặc tắt cho Unknown. Từ 2 giờ tính theo eventAt là Stale. Gần đây chỉ biểu thị tuổi sự kiện. Bắt đầu thiếu bằng chứng hiển thị Unknown. Owner lưu executor và checkpoint qua Activity có tiền tố Current Work. Làm mới mỗi 15 giây khi mở Current Work, tạm dừng khi focus form hoặc đang lưu. Giới hạn Collector DP11 bên dưới vẫn áp dụng. Không dùng LLM. Workspace cũ và cutover NOT_RUN theo phạm vi.
+
+Windows x64 SDK riêng 10.0.404. dotnet mặc định thiếu SDK, chuyển sang LOCALAPPDATA/DevPilot/sdk10. dotnet build src/DevPilot.Web -c Release -p:Platform=x64 -o TEMP/DP12-1798426420637 -p:RestoreLockedMode=true exit 0, 0 warning/error. dotnet test ProjectOS.sln -c Release -p:Platform=x64 -p:RestoreLockedMode=true exit 0, 55 Persistence + 9 Architecture + 4 Desktop, 0 fail/skip. node --check portfolio.js và git diff --check exit 0.
+
+Edge headless node TEMP/dp01ux-browser/dp12.cjs TEMP/DP12-1798426722975 exit 0 với wwwroot sao chép vào fixture --test-web. 48 tổ hợp, DP06–11, hai executor, nhập tay, tự cập nhật, thiếu startedAt, conflict, ngưỡng 2h qua clock trình duyệt, lỗi nguồn và phục hồi, restart, Review và progress 1/6. Đã sửa lỗi mất lựa chọn dự án khi refresh, selector và kỳ vọng fixture theo dữ liệu thực.
+
 ## DevPilot · DP11 InReview
 
 Owner nghiệm thu DP10 PASS. Main sạch tại ef709ba12793ade9cff1068b0b6731a04dda4cd0 trước DP11. Phạm vi DEVPILOT_REBASELINE_REVIEW.md mục 6–7, DP11 và DEVPILOT_SCOPE_REBASELINE.md mục 4. Codex Direct vì V2 chưa đăng ký root. Diff chưa commit gồm Program.cs, SourceCollector.cs, portfolio.js, Projects.cs, Collector.cs, ProjectStore.cs, ProjectStore.Collector.cs, WorkspaceDatabase.cs, WorkspaceDatabase.Collector.cs, WebCollectorTests.cs và checkpoint. Giữ CSS, ledger, T014. DP12, workspace cũ, cutover NOT_RUN. Chờ Owner nghiệm thu DP11.

@@ -1,14 +1,14 @@
 let timeZone;
 const localDay = value => new Date(value).toLocaleDateString("sv-SE",{timeZone});
 const day = ago => new Date(Date.parse(localDay(Date.now()))-ago*86400000).toISOString().slice(0,10);
-const time = hours => new Date(Date.now()-hours*3600000).toLocaleString("vi-VN",{timeZone});
+const workTime = at => at==null?"Unknown":new Date(at).toLocaleString("vi-VN",{timeZone});
 const settings = {deadline:3, inactivity:3, stale:2, backup:"Tắt"};
 const projects = [];
 const columns = ["To Do","In Progress","Review","Done"];
 
 function projectData(project,id) {
  const rollups=new Map(project.progress.map(g=>[g.id,g]));
- const tasks=project.leaves.map(t=>({...t,name:t.title,status:t.state||"Unknown",hours:null,
+ const tasks=project.leaves.map(t=>({...t,name:t.title,status:t.state||"Unknown",
    date:t.acceptedAt===null?null:localDay(t.acceptedAt)}));
  const idle=Math.floor((Date.now()-Date.parse(project.updatedAt))/86400000);
  const due=project.profile.deadline?Math.round((Date.parse(project.profile.deadline)-Date.parse(day(0)))/86400000):Infinity;
@@ -142,24 +142,75 @@ function lifecycleForm(p,target) {
  <div class="project-actions"><button class="primary">Xác nhận</button><button type="button" data-cancel>Hủy</button><output></output></div></form>`;
 }
 
-function stale(t) {
- return t.hours!==null && t.hours>=settings.stale;
+function activityStatus(event,now) {
+ if(!event?.available || !event.executor || event.eventAt==null || event.eventAt>now) return "Unknown";
+ return now-event.eventAt>=settings.stale*3600000?"Stale":"Gần đây";
 }
 
 function currentWork(p) {
- return p.tasks.filter(t=>t.status==="In Progress").map(t=>`<div class="board-card">
- <div class="tree-row"><b>${taskLabel(t)}</b>${badge(t.hours===null?"Unknown":stale(t)?"Stale":"Gần đây")}</div>
- <p>Executor · Unknown ${warning(t)}</p>
- <p>Last activity · ${t.hours===null?"Thiếu thời điểm quan sát":time(t.hours)}</p>
- </div>`).join("") || "Chưa có công việc đang thực hiện";
+ return `<div data-work="${p.uuid}">Đang tải…</div>`;
 }
 
+function workCards(p,work) {
+ const now=Date.now();
+ return p.tasks.filter(t=>t.status==="In Progress").map(t=>{
+   const matches=work.evidence.filter(e=>e.taskId===t.id);
+   const event=matches.length===1 && matches[0].result!=="Conflict"?matches[0]:null;
+   const manual=work.manual.find(n=>n.taskId===t.id);
+   const started=event?.eventAt!=null && event.startedAt<=event.eventAt?event.startedAt:null;
+   return `<div class="board-card" data-work-task="${t.id}">
+     <div class="tree-row"><b>${taskLabel(t)}</b>${badge(t.status)}</div>
+     <p>Quan sát · ${badge(activityStatus(event,now))} · ${esc(event?.executor||"Unknown")}</p>
+     <p>Nguồn · ${esc(event?.state||"Unknown")} · ${workTime(event?.eventAt)} · Đọc ${workTime(event?.readAt)}</p>
+     <p>Bắt đầu · ${workTime(started)} ${warning(t)}</p>
+     <p>Owner · ${manual?esc(manual.reason.slice("Current Work · ".length))+" · "+workTime(manual.at):"Unknown"}</p>
+     ${p.state==="Archived"?"":`<form class="project-actions" data-work-note="${t.id}">
+       <select name="executor" aria-label="Executor"><option>Codex</option><option>OpenCode</option><option>Other</option></select>
+       <input name="text" maxlength="1800" placeholder="Checkpoint" aria-label="Checkpoint">
+       <button>Lưu</button><output></output></form>`}
+   </div>`;
+ }).join("") || "Chưa có công việc đang thực hiện";
+}
+
+async function refreshWork() {
+ for(const panel of document.querySelectorAll("[data-work]")) {
+   const id=panel.dataset.work;
+   const path="/api/projects/"+id;
+   try {
+     const [record,work]=await Promise.all([read(path),read(path+"/work")]);
+     if(!panel.isConnected) continue;
+     const index=projects.findIndex(item=>item.uuid===id);
+     if(index<0) continue;
+     const p=projectData(record,index);
+     const html=workCards(p,work);
+     if(panel.dataset.snapshot!==html) {
+       const drafts=new Map([...panel.querySelectorAll("[data-work-note]")].map(form=>[form.dataset.workNote,form]));
+       panel.innerHTML=html;
+       for(const form of panel.querySelectorAll("[data-work-note]")) {
+         const draft=drafts.get(form.dataset.workNote);
+         if(draft) form.replaceWith(draft);
+       }
+       panel.dataset.snapshot=html;
+     }
+     projects[index]=p;
+     renderFeed();
+   } catch {
+     panel.textContent="Unknown · Không đọc được dữ liệu";
+     delete panel.dataset.snapshot;
+   }
+ }
+}
+
+setInterval(()=>{
+ if(view==="work" && !document.querySelector("[data-work-note]:focus-within, [data-work-note] button:disabled"))
+   refreshWork();
+},15000);
 function reminders(p) {
  const items=[];
  if (p.due<=settings.deadline) items.push("Deadline · "+day(-p.due));
  if (p.idle>=settings.inactivity) items.push("Inactivity · "+p.idle+" ngày");
  for (const t of p.tasks) {
-   if (stale(t)) items.push("Stale · "+taskLabel(t)+" · "+t.hours+" giờ");
+
    if (t.blocker) items.push("Blocked · "+taskLabel(t)+" · "+t.blocker);
    if (t.status==="Review") items.push("Chờ Owner review · "+taskLabel(t));
  }
@@ -211,7 +262,7 @@ async function sourceAction(scan) {
      method:"POST",headers:{"Content-Type":"application/json","X-DevPilot-CSRF":csrf},
      body:scan?undefined:JSON.stringify(body)});
    if(!response.ok) throw new Error(response.status===409?await response.json():"Không xử lý được nguồn.");
-   if(form.isConnected) await loadPortfolio(p.uuid);
+   if(form.isConnected) await loadPortfolio(projects[selected].uuid);
  } catch(error) {
    form.querySelector("output").textContent=error.message;
    buttons.forEach(b=>b.disabled=false);
@@ -259,7 +310,7 @@ function history(p) {
  const days=Array.from({length:364},(_,i)=>day(363-i));
  const timeline=p.tasks.filter(t=>t.date).sort((a,b)=>b.acceptedAt-a.acceptedAt);
  const activeDay=days.includes(chosenDate)?chosenDate:timeline.find(t=>days.includes(t.date))?.date||days.at(-1);
- 
+
  const cells=days.map((d,i)=>{
    const month=d.slice(-2)==="01" ? `<span class="month" data-index="${i}">T${Number(d.slice(5,7))}</span>`:"";
    const title=d+" · "+daily(p,d)+" task";
@@ -322,9 +373,13 @@ async function loadActivity(p) {
 }
 
 async function saveNote(form) {
- const p=projects[selected], button=form.querySelector("button");
+ const panel=form.closest("[data-work]");
+ const p=panel?projects.find(item=>item.uuid===panel.dataset.work):projects[selected];
+ const button=form.querySelector("button");
  if(button.disabled) return;
- const text=form.elements.text.value.trim(), taskId=$("activity-task").value||null;
+ const taskId=form.dataset.workNote||$("activity-task").value||null;
+ const input=form.elements.text.value.trim();
+ const text=panel?("Current Work · "+form.elements.executor.value+" · "+input).trim():input;
  const previous=form.pending;
  if(!previous||previous.text!==text||previous.taskId!==taskId)
    form.pending={commandId:crypto.randomUUID(),revision:p.revision,text,taskId};
@@ -333,7 +388,7 @@ async function saveNote(form) {
    const response=await fetch("/api/projects/"+p.uuid+"/activity",{
      method:"POST",headers:{"Content-Type":"application/json","X-DevPilot-CSRF":csrf},body:JSON.stringify(form.pending)});
    if(!response.ok) throw new Error(response.status===409?await response.json():"Không lưu được ghi chú.");
-   if(form.isConnected) await loadPortfolio(p.uuid);
+   if(form.isConnected) await loadPortfolio(projects[selected].uuid);
  } catch(error) {
    form.querySelector("output").textContent=error.message;
  } finally {
@@ -402,6 +457,7 @@ function render() {
  const all=scopes[view]==="all";
  $("content").innerHTML=(all?`<h2>${title}</h2>`:heading(p,title))+
    (scopes[view]?scopedContent(p,screens[view]):screens[view](p));
+ if(view==="work" || view==="overview") refreshWork();
  if(view==="settings") showSources(p);
  if(view==="history") {
    loadActivity(p);
@@ -429,6 +485,7 @@ document.addEventListener("submit",async event=>{
  const form=event.target;
  if(form.id==="roadmap-import"||form.id==="roadmap-form") return importRoadmap(form);
  if(form.id==="source-form") return sourceAction(false);
+ if(form.dataset.workNote) return saveNote(form);
  if(form.id==="activity-note") return saveNote(form);
  if(form.id==="decision-form") return saveDecision(form);
  if(form.id!=="preferences"){

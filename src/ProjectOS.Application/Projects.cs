@@ -86,6 +86,7 @@ public interface IProjectReader
 {
     Task<RoadmapPreview> PreviewNodeAsync(Guid workspace, Guid project, long revision, SaveRoadmapNode change, CancellationToken token);
     Task<CollectorSource[]> SourcesAsync(Guid workspace, Guid? project, CancellationToken token);
+    Task<WorkEvidence[]> WorkEvidenceAsync(Guid workspace, Guid project, CancellationToken token);
     Task<Observation[]> ObservationsAsync(Guid workspace, Guid project, CancellationToken token);
     Task<ProjectActivity[]> ActivityAsync(Guid workspace, Guid project, CancellationToken token);
     Task<AcceptanceEvent[]> AcceptanceHistoryAsync(Guid workspace, Guid project, Guid task, CancellationToken token);

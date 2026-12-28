@@ -153,6 +153,17 @@ app.MapPost("/api/projects/{id:guid}/scan", async (Guid id, CancellationToken to
     }
     catch (ProjectWriteException error) { return Results.Conflict(error.Message); }
 });
+app.MapGet("/api/projects/{id:guid}/work", async (Guid id, IProjectReader reader, CancellationToken token) =>
+{
+    var evidence = await reader.WorkEvidenceAsync(workspace, id, token);
+    var notes = await reader.ActivityAsync(workspace, id, token);
+    return Results.Ok(new
+    {
+        Evidence = evidence,
+        Manual = notes.Where(n => n.Operation == "AddActivityNote" && n.TaskId != null &&
+            n.Reason?.StartsWith("Current Work · ", StringComparison.Ordinal) == true)
+    });
+});
 app.MapGet("/api/projects/{id:guid}/activity", async (Guid id, IProjectReader reader, CancellationToken token) =>
     Results.Ok(await reader.ActivityAsync(workspace, id, token)));
 app.MapPost("/api/projects/{id:guid}/activity", async (Guid id, ActivityInput input, CancellationToken token) =>
