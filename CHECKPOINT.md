@@ -1,6 +1,8 @@
 # PROJECT OS — Bàn giao hiện hành
 
-## DevPilot · DP06 InReview
+## DevPilot · DP06 Accepted
+
+Owner nghiệm thu DP06 PASS về chức năng và giao DP07. Main eb7c9238f377dc07743aa376bae8742abaf163e7 đã chứa DP05–06. Kiểm tra index không có staged diff, schema cùng blob 320c43a3ac2ab7cd1b4bac796e92d7c85652fcbd, git add riêng schema làm mới index không đổi nội dung. Python jsonschema 4.26.0 tại TEMP/DP06-validator, Draft202012Validator.check_schema và validate với FormatChecker đạt meta-schema, mẫu và 4 ca từ chối status, UUID, ngày sai, version. Không push. Bằng chứng trước nghiệm thu bên dưới.
 
 Owner nghiệm thu DP05 PASS, giao DP06, tạm dừng rồi yêu cầu tiếp tục. Main 7ebf6745d587418e47175fd796ef489d83839bfc, DP03 và DP04 đã commit. Index có DP05 và một phần DP06, gồm Program.cs và ProjectStore.Roadmap.cs. Giữ nguyên index, kiểm tra working tree gồm cả file mới. Codex Direct do V2 chưa đăng ký root. Nguồn AGENTS.md, DEVPILOT_REBASELINE_REVIEW.md mục Import và DP06. Ledger, T014 giữ nguyên. Workspace cũ và cutover NOT_RUN.
 
@@ -8,7 +10,7 @@ DP06 gồm Application RoadmapDocument, Projects, Persistence ProjectStore.Impor
 
 Windows x64 SDK 10.0.404 tại LOCALAPPDATA/DevPilot/sdk10. dotnet build src/DevPilot.Web -c Release -p:Platform=x64 -o TEMP/DP06-resume -p:RestoreLockedMode=true exit 0, 0 warning, 0 error. dotnet test ProjectOS.sln -c Release -p:Platform=x64 -p:RestoreLockedMode=true exit 0, 51 Persistence + 9 Architecture + 4 Desktop, 0 fail/skip. Kiểm tra lỗi SQLite giữa import, rollback, replay, stale revision, hash, duplicate, orphan, cycle, round-trip.
 
-Node kiểm tra các ràng buộc trong schema với mẫu và từ chối trường status dư, exit 0. Edge headless node TEMP/dp01ux-browser/dp06.cjs TEMP/DP06-resume, host --test-web riêng. Lần đầu thiếu wwwroot, sau khi copy static files exit 0. Kiểm tra DP05, 48 tổ hợp 8 màn hình × 2 theme × 3 độ rộng 390/1280/2560, tải JSON/Markdown, preview, hủy, nhập mẫu với projectId và baseRevision từ export, task thiếu được giữ, round-trip, stale qua hai tab và restart. git diff HEAD --check exit 0. Chờ Owner nghiệm thu DP06.
+Node kiểm tra các ràng buộc trong schema với mẫu và từ chối trường status dư, exit 0. Edge headless node TEMP/dp01ux-browser/dp06.cjs TEMP/DP06-resume, host --test-web riêng. Lần đầu thiếu wwwroot, sau khi copy static files exit 0. Kiểm tra DP05, 48 tổ hợp 8 màn hình × 2 theme × 3 độ rộng 390/1280/2560, tải JSON/Markdown, preview, hủy, nhập mẫu với projectId và baseRevision từ export, task thiếu được giữ, round-trip, stale qua hai tab và restart. git diff HEAD --check exit 0. Kết thúc kiểm tra DP06.
 
 ## DevPilot · DP05 Accepted
 
