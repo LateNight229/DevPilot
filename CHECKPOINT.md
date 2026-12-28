@@ -1,6 +1,8 @@
 # PROJECT OS — Bàn giao hiện hành
 
-## DevPilot · DP08 InReview
+## DevPilot · DP08 Accepted
+
+Owner nghiệm thu DP08 PASS. Chốt checkpoint trước DP09.
 
 Owner nghiệm thu DP07-R1 PASS, giao DP08 theo DEVPILOT_REBASELINE_REVIEW.md mục 4 và DP08. Main sạch tại bf379f21f2ecfd103ea6312c6c72ecbde38be201 sau 1aeb644. Codex Direct vì V2 chưa đăng ký root. Diff DP08 chưa commit gồm Projects.cs, ProjectStore.Profile.cs, Program.cs, portfolio.js, roadmap.js, WebAcceptanceTests.cs và checkpoint. Snapshot SQLite dùng Counts chung với preview và lịch sử scope. Dashboard tra UUID, hiển thị N/A khi rỗng, làm tròn tối đa một chữ số, giới hạn 99.9% khi chưa đủ. Giữ UI/UX, ledger và T014. Workspace cũ và cutover NOT_RUN theo yêu cầu.
 
