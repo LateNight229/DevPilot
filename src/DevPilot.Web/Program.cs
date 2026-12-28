@@ -45,7 +45,8 @@ await using var app = builder.Build();
 await app.Services.GetRequiredService<IWorkspaceRecovery>().InitializeAsync();
 var projects = app.Services.GetRequiredService<ProjectService>();
 var reader = app.Services.GetRequiredService<IProjectReader>();
-var collector = new SourceCollector(reader, projects, workspace, device);
+var reminders = app.Services.GetRequiredService<IReminderService>();
+var collector = new SourceCollector(reader, projects, reminders, workspace, device);
 var session = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 var csrf = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 var host = new Uri(address).Authority;
@@ -76,6 +77,11 @@ app.MapGet("/api/session", async (HttpContext context, WorkspaceSettingsService 
     var preferences = await settings.ReadAsync(workspace, device, token);
     return Results.Ok(new { csrf, timeZone = preferences!.TimeZone });
 });
+app.MapGet("/api/reminders", async (CancellationToken token) => await reminders.ScanAsync(workspace, token));
+app.MapPost("/api/reminders/settings", async (ReminderSettings settings, CancellationToken token) =>
+    settings.Valid ? Results.Ok(await reminders.ScanAsync(workspace, token, settings)) : Results.BadRequest());
+app.MapPost("/api/reminders/{id:guid}/read", async (Guid id, CancellationToken token) =>
+    await reminders.ScanAsync(workspace, token, markRead: id));
 app.MapGet("/api/projects", async (CancellationToken token) =>
     (await projects.ListAsync(workspace, token)).Select(project => new
     {
@@ -199,12 +205,15 @@ async Task<IResult> SaveAsync(Guid command, Guid id, long revision, ProjectChang
     {
         var receipt = await projects.SaveAsync(command,
             new ProjectWriteRequest(workspace, device, command, id, revision, change), token);
+        await reminders.ScanAsync(workspace, token);
         return Results.Ok(receipt.Result);
     }
     catch (ProjectWriteException error) { return Results.Conflict(error.Message); }
     catch (CommandIdConflictException) { return Results.Conflict("Lệnh đã được sử dụng."); }
 }
+await reminders.ScanAsync(workspace, CancellationToken.None);
 await app.StartAsync();
+var scheduler = RunRemindersAsync(app.Lifetime.ApplicationStopping);
 var background = collector.RunAsync(app.Lifetime.ApplicationStopping);
 if (test)
 {
@@ -231,6 +240,19 @@ if (smoke)
 if (args.Contains("--open"))
     Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
 await app.WaitForShutdownAsync();
+
+async Task RunRemindersAsync(CancellationToken token)
+{
+    using var timer = new PeriodicTimer(TimeSpan.FromMinutes(15));
+    while (await timer.WaitForNextTickAsync(token))
+    {
+        try { await reminders.ScanAsync(workspace, token); }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            Console.Error.WriteLine("Reminders: " + error.GetType().Name);
+        }
+    }
+}
 
 static async Task CreateWorkspaceAsync(string root, string file)
 {

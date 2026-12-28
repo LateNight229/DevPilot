@@ -1,5 +1,15 @@
 # PROJECT OS — Bàn giao hiện hành
 
+## DevPilot · DP13 InReview
+
+Owner nghiệm thu DP12 PASS. Main sạch tại 8e41f6b60709fc961e676a1b19b808993662d8df trùng origin/main trước DP13. Codex Direct vì V2 chưa đăng ký root. Theo DEVPILOT_REBASELINE_REVIEW.md mục 6–7, DP13. Diff chưa commit gồm Program.cs, SourceCollector.cs, portfolio.js, Reminders.cs ở Application và Persistence, PersistenceServices.cs, ProjectStore.cs, ProjectStore.Collector.cs, WorkspaceDatabase.cs, WebCollectorTests.cs, ReminderTests.cs và checkpoint. Chờ Owner review.
+
+SQLite lưu cấu hình và từng kỳ nhắc, unique theo project/task/rule đang mở. Đóng khi hết điều kiện, giữ ID và đã đọc khi chuyển quá hạn. Deadline project/task theo ngày địa phương, mặc định 3 ngày. Inactivity 72 giờ theo updated_at, Stale 2 giờ theo quan sát DP12 hợp lệ. Blocked và Review ngay. Paused chỉ nhắc ngày xem lại, Completed và Archived dừng nhắc. Quét khi mở, sau mutation Web/Collector và mỗi 15 phút. Reminders tải lại mỗi 15 giây khi mở. Không sửa trạng thái task, không LLM, Telegram, email hoặc cutover. Giữ CSS, ledger, T014.
+
+Windows x64 SDK 10.0.404. dotnet build src/DevPilot.Web -c Release -p:Platform=x64 -o TEMP/DP13-1798427142267 -p:RestoreLockedMode=true exit 0. dotnet test ProjectOS.sln -c Release -p:Platform=x64 -p:RestoreLockedMode=true exit 0, 56 Persistence + 9 Architecture + 4 Desktop, 0 fail/skip. Kiểm tra biên 2h, 72h, 3 ngày lịch, nửa đêm Asia/Ho_Chi_Minh, cấu hình, Paused và nguồn thiếu. node --check portfolio.js và git diff --check exit 0.
+
+Edge headless node TEMP/dp01ux-browser/dp13.cjs TEMP/DP13-1798427343994 exit 0 trên fixture --test-web sạch, 48 tổ hợp giao diện, DP06–12, Blocked, đóng khi Unblocked, Review, đã đọc, cấu hình, restart và dedup. Đã sửa script kiểm tra sai màn hình và tạo fixture mới tránh sao chép DB thử cũ. Chưa đo chu kỳ 15 phút bằng thời gian thực.
+
 ## DevPilot · DP12 InReview
 
 Owner nghiệm thu DP11 PASS phạm vi MVP. Main sạch tại 8ca33dbe1f95ef5ab93bd2e7f01f51cb2ae5aab0 trùng origin/main trước DP12. Codex Direct vì V2 chưa đăng ký root. Theo DEVPILOT_REBASELINE_REVIEW.md mục 6–7 và DP12. Diff chưa commit gồm Program.cs, portfolio.js, Collector.cs, Projects.cs, ProjectStore.Collector.cs, WebCollectorTests.cs và checkpoint. Chờ Owner review.

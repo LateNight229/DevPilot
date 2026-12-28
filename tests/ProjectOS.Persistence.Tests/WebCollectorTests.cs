@@ -50,6 +50,15 @@ public sealed partial class ProjectStoreTests
         await service.SaveAsync(command, request);
         current = await ReadAsync(service);
         Assert.Equal("Review", Assert.Single(current.Leaves!).State);
+        var inbox = web.GetRequiredService<IReminderService>();
+        var first = await inbox.ScanAsync(workspace, default, new ReminderSettings(5, 4, 3));
+        var review = Assert.Single(first.Items, r => r.Rule == "Review");
+        Assert.Equal(leaf.TaskId, review.TaskId);
+        var read = await inbox.ScanAsync(workspace, default, markRead: review.Id);
+        Assert.NotNull(Assert.Single(read.Items, r => r.Id == review.Id).ReadAt);
+        var replay = await inbox.ScanAsync(workspace, default);
+        Assert.Equal(read.Settings, replay.Settings);
+        Assert.Equal(read.Items, replay.Items);
         Assert.Null(current.Details.Profile!.NextTaskId);
         Assert.Equal(0, current.Progress!.Single(g => g.Id == project).Accepted);
         Assert.Equal(0L, await SqlAsync("SELECT count(*) FROM dp07_acceptance", path));

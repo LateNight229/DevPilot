@@ -23,7 +23,10 @@ internal sealed partial class ProjectReader
         }, token);
 
     public Task<WorkEvidence[]> WorkEvidenceAsync(Guid workspace, Guid project, CancellationToken token) =>
-        QueryAsync(db => db.Database.SqlQuery<WorkEvidence>($"""
+        QueryAsync(db => WorkEvidenceAsync(db, workspace, project, token), token);
+
+    private static Task<WorkEvidence[]> WorkEvidenceAsync(WorkspaceDbContext db, Guid workspace, Guid project,
+        CancellationToken token) => db.Database.SqlQuery<WorkEvidence>($"""
             WITH evidence AS (
                 SELECT o.task_id AS TaskId, o.event_at AS EventAt, o.read_at AS ReadAt,
                     o.executor AS Executor, o.started_at AS StartedAt, o.state AS State, o.result AS Result,
@@ -36,7 +39,7 @@ internal sealed partial class ProjectReader
             )
             SELECT TaskId,EventAt,ReadAt,Executor,StartedAt,State,Result,Available
             FROM evidence WHERE position=1
-            """).ToArrayAsync(token), token);
+            """).ToArrayAsync(token);
 
     public Task<Observation[]> ObservationsAsync(Guid workspace, Guid project, CancellationToken token) =>
         QueryAsync(db => db.Database.SqlQuery<Observation>($"""

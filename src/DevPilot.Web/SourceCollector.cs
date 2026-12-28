@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using ProjectOS.Application;
 
-internal sealed class SourceCollector(IProjectReader reader, ProjectService projects, Guid workspace, Guid device)
+internal sealed class SourceCollector(IProjectReader reader, ProjectService projects, IReminderService reminders, Guid workspace, Guid device)
 {
     private readonly SemaphoreSlim gate = new(1);
     private const int Limit = 1024 * 1024;
@@ -39,6 +39,7 @@ internal sealed class SourceCollector(IProjectReader reader, ProjectService proj
                 var command = Guid.NewGuid();
                 await projects.SaveAsync(command, new ProjectWriteRequest(workspace, device, command,
                     source.ProjectId, current.Revision, batch), token);
+                await reminders.ScanAsync(workspace, token);
             }
         }
         finally { gate.Release(); }

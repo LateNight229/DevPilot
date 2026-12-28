@@ -7,7 +7,7 @@ using ProjectOS.Domain;
 
 namespace ProjectOS.Persistence;
 
-internal sealed partial class ProjectReader(IServiceScopeFactory scopes, WorkspaceDatabase database) : IProjectReader
+internal sealed partial class ProjectReader(IServiceScopeFactory scopes, WorkspaceDatabase database, TimeProvider clock) : IProjectReader
 {
     public Task<RoadmapPreview> PreviewNodeAsync(Guid workspace, Guid project, long revision, SaveRoadmapNode change,
         CancellationToken token) => QueryAsync(async db =>

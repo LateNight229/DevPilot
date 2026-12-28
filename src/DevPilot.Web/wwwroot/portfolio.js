@@ -10,9 +10,7 @@ function projectData(project,id) {
  const rollups=new Map(project.progress.map(g=>[g.id,g]));
  const tasks=project.leaves.map(t=>({...t,name:t.title,status:t.state||"Unknown",
    date:t.acceptedAt===null?null:localDay(t.acceptedAt)}));
- const idle=Math.floor((Date.now()-Date.parse(project.updatedAt))/86400000);
- const due=project.profile.deadline?Math.round((Date.parse(project.profile.deadline)-Date.parse(day(0)))/86400000):Infinity;
- return {...project,uuid:project.id,id,tasks,idle,due,rollups,summary:rollups.get(project.id)};
+ return {...project,uuid:project.id,id,tasks,rollups,summary:rollups.get(project.id)};
 }
 const $=id=>document.getElementById(id);
 let selected=0,view="overview",period=14,chosenDate=null,csrf;
@@ -206,17 +204,41 @@ setInterval(()=>{
    refreshWork();
 },15000);
 function reminders(p) {
- const items=[];
- if (p.due<=settings.deadline) items.push("Deadline · "+day(-p.due));
- if (p.idle>=settings.inactivity) items.push("Inactivity · "+p.idle+" ngày");
- for (const t of p.tasks) {
-
-   if (t.blocker) items.push("Blocked · "+taskLabel(t)+" · "+t.blocker);
-   if (t.status==="Review") items.push("Chờ Owner review · "+taskLabel(t));
- }
- return items.map(item=>`<div class="tree-row">${item}</div>`).join("") || "Không có nhắc nhở";
+ return `<div data-reminders="${p.uuid}">Đang tải…</div>`;
 }
 
+function showInbox(inbox) {
+ Object.assign(settings,inbox.settings);
+ for(const panel of document.querySelectorAll("[data-reminders]")) {
+   const p=projects.find(project=>project.uuid===panel.dataset.reminders);
+   const items=inbox.items.filter(item=>item.projectId===p.uuid);
+   const html=items.map(item=>{
+     const task=p.tasks.find(t=>t.id===item.taskId);
+     const label=({Review:"Chờ Owner review",Paused:"Xem lại dự án",Deadline:item.overdue?"Deadline quá hạn":"Deadline"})[item.rule]||item.rule;
+     const date=item.rule==="Deadline"?localDay(item.dueAt-1):workTime(item.dueAt);
+     return `<div class="tree-row"><span>${label} · ${task?taskLabel(task)+" · ":""}${esc(item.detail||"")} ${date}</span>
+       ${item.readAt===null?`<button data-read="${item.id}">Đã đọc</button>`:"<small>Đã đọc</small>"}</div>`;
+   }).join("") || "Không có nhắc nhở";
+   if(panel.innerHTML!==html) panel.innerHTML=html;
+ }
+}
+
+async function refreshInbox() {
+ try {
+   showInbox(await read("/api/reminders"));
+ } catch {
+   for(const panel of document.querySelectorAll("[data-reminders]")) panel.textContent="Không tải được nhắc nhở";
+ }
+}
+
+async function updateInbox(path,body) {
+ const response=await fetch("/api/reminders/"+path,{
+   method:"POST",headers:{"Content-Type":"application/json","X-DevPilot-CSRF":csrf},body:JSON.stringify(body)});
+ if(!response.ok) throw new Error("Không lưu được nhắc nhở.");
+ showInbox(await response.json());
+}
+
+setInterval(()=>{if(view==="reminders") refreshInbox()},15000);
 async function showSources(p) {
  const panel=$("sources");
  try {
@@ -277,7 +299,7 @@ function preferences() {
  ${field("deadline","Deadline trước (ngày)")}${field("inactivity","Inactivity (ngày)")}${field("stale","Stale (giờ)")}</div>
  <p>Blocked và Review · nhắc ngay</p>
  <h3>Backup mô phỏng</h3><select name="backup" aria-label="Backup">${["Tắt","Hàng ngày","Hàng tuần"].map(s=>`<option ${s===settings.backup?"selected":""}>${s}</option>`).join("")}</select>
- <p class="muted">Áp dụng trong phiên DEMO. Không tạo bản sao lưu.</p>
+ <p class="muted">Backup chỉ mô phỏng trong phiên. Không tạo bản sao lưu.</p>
  <button>Áp dụng</button> <output></output></form>`;
 }
 
@@ -458,6 +480,7 @@ function render() {
  $("content").innerHTML=(all?`<h2>${title}</h2>`:heading(p,title))+
    (scopes[view]?scopedContent(p,screens[view]):screens[view](p));
  if(view==="work" || view==="overview") refreshWork();
+ if(view==="reminders") refreshInbox();
  if(view==="settings") showSources(p);
  if(view==="history") {
    loadActivity(p);
@@ -510,13 +533,28 @@ document.addEventListener("submit",async event=>{
    finally{button.disabled=false;}
    return;
  }
- for(const [key,value] of new FormData(form)) settings[key]=key==="backup"?value:Number(value);
- form.querySelector("output").textContent="Đã áp dụng";
+ const data=new FormData(form);
+ const output=form.querySelector("output");
+ try {
+   await updateInbox("settings",{deadline:Number(data.get("deadline")),inactivity:Number(data.get("inactivity")),stale:Number(data.get("stale"))});
+   settings.backup=data.get("backup");
+   output.textContent="Đã áp dụng";
+ } catch(error) {
+   output.textContent=error.message;
+ }
 });
 document.addEventListener("click",event=>{
  const button=event.target.closest("button");
  if(!button) return;
  const {project,view:screen,period:range,day:date}=button.dataset;
+ if(button.dataset.read) {
+   button.disabled=true;
+   updateInbox(button.dataset.read+"/read").catch(error=>{
+     button.disabled=false;
+     button.title=error.message;
+   });
+   return;
+ }
  if(button.hasAttribute("data-scan")) return sourceAction(true);
  if(button.hasAttribute("data-cancel")) return render();
  if(button.hasAttribute("data-import")) return openImport(projects[selected]);
@@ -584,9 +622,10 @@ async function loadPortfolio(id) {
  if(!projects.length) view="projects";
  render();
 }
-read("/api/session").then(session=>{
+read("/api/session").then(async session=>{
  csrf=session.csrf;
  timeZone=session.timeZone;
+ showInbox(await read("/api/reminders"));
  return loadPortfolio();
 }).catch(()=>{
  $("content").textContent="Không tải được dữ liệu SQLite. Hãy tải lại trang.";

@@ -77,7 +77,7 @@ public sealed partial class WorkspaceDatabase
                 await CheckProjectSchemaAsync(web, null, cancellationToken).ConfigureAwait(false);
                 UpgradeWebTasks(web);
                 using var collector = web.CreateCommand();
-                collector.CommandText = CollectorSchema;
+                collector.CommandText = CollectorSchema + ReminderSchema;
                 collector.ExecuteNonQuery();
                 SetJournalMode(web, "wal");
                 state = WorkspaceDatabaseState.Ready;
