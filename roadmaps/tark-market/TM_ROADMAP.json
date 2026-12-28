@@ -1,0 +1,1019 @@
+{
+  "schemaVersion": 1,
+  "projectId": "49ca99ce-1cd7-41f7-b6bc-06a8ba4c7cec",
+  "baseRevision": 1,
+  "phases": [
+    {
+      "id": "76c7f4b8-428d-55b1-993f-c984fd4b6800",
+      "title": "GĐ1 — Marketplace V1",
+      "order": 0
+    },
+    {
+      "id": "d9c6d819-7ec8-534f-98ab-b886535eb338",
+      "title": "Bổ sung GĐ1 — MFI và Test Harness",
+      "order": 1
+    }
+  ],
+  "milestones": [
+    {
+      "id": "bb11f129-960e-5b2a-9050-a127e71faed0",
+      "title": "M0 — Nền dự án và quy trình",
+      "order": 0,
+      "phaseId": "76c7f4b8-428d-55b1-993f-c984fd4b6800"
+    },
+    {
+      "id": "ac3f8222-2665-5a7e-b204-bf06d0175ff7",
+      "title": "M1A — UX, tài khoản và hồ sơ",
+      "order": 1,
+      "phaseId": "76c7f4b8-428d-55b1-993f-c984fd4b6800"
+    },
+    {
+      "id": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "title": "M1B — Seller, sản phẩm và storefront",
+      "order": 2,
+      "phaseId": "76c7f4b8-428d-55b1-993f-c984fd4b6800"
+    },
+    {
+      "id": "e2917e96-148d-586e-b184-86b6c379ba7b",
+      "title": "M2 — Cart, checkout và vòng đời đơn",
+      "order": 3,
+      "phaseId": "76c7f4b8-428d-55b1-993f-c984fd4b6800"
+    },
+    {
+      "id": "57bf8c86-3ff2-5703-adf6-949f137bce34",
+      "title": "M3A — Giao nhận, COD và trả hàng",
+      "order": 4,
+      "phaseId": "76c7f4b8-428d-55b1-993f-c984fd4b6800"
+    },
+    {
+      "id": "16036cf7-1f2a-5729-ab0a-627173a7354e",
+      "title": "M3B — Settlement, admin và vận hành",
+      "order": 5,
+      "phaseId": "76c7f4b8-428d-55b1-993f-c984fd4b6800"
+    },
+    {
+      "id": "99aac494-2599-5623-837c-e475ee37c579",
+      "title": "M4 — Release readiness và bàn giao",
+      "order": 6,
+      "phaseId": "76c7f4b8-428d-55b1-993f-c984fd4b6800"
+    },
+    {
+      "id": "b68e28c7-9e09-5e9e-8e7e-3c67830b6d23",
+      "title": "Martfury Integration",
+      "order": 0,
+      "phaseId": "d9c6d819-7ec8-534f-98ab-b886535eb338"
+    },
+    {
+      "id": "486d7867-2e42-585a-974a-bced6e32f807",
+      "title": "Test Harness",
+      "order": 1,
+      "phaseId": "d9c6d819-7ec8-534f-98ab-b886535eb338"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "8257ba74-2a74-56fb-ab99-18ca18d54518",
+      "title": "Chuẩn hóa scope V1, decision register và backlog",
+      "order": 0,
+      "milestoneId": "bb11f129-960e-5b2a-9050-a127e71faed0",
+      "code": "T001",
+      "deadline": null,
+      "prerequisites": []
+    },
+    {
+      "id": "a0c43b5f-be24-5f09-834c-ce2219a900d0",
+      "title": "Chuẩn hóa repo, AGENTS, README và PR/task template",
+      "order": 1,
+      "milestoneId": "bb11f129-960e-5b2a-9050-a127e71faed0",
+      "code": "T002",
+      "deadline": null,
+      "prerequisites": [
+        "8257ba74-2a74-56fb-ab99-18ca18d54518"
+      ]
+    },
+    {
+      "id": "51187dd9-0a91-582e-a828-0234037ba2ae",
+      "title": "Scaffold Spring Boot, pin JDK/dependencies và Maven Wrapper",
+      "order": 2,
+      "milestoneId": "bb11f129-960e-5b2a-9050-a127e71faed0",
+      "code": "T003",
+      "deadline": null,
+      "prerequisites": [
+        "a0c43b5f-be24-5f09-834c-ce2219a900d0"
+      ]
+    },
+    {
+      "id": "a1c607e4-637d-5351-93bb-54ab85782f70",
+      "title": "Scaffold Next.js, TypeScript, package manager và lockfile",
+      "order": 3,
+      "milestoneId": "bb11f129-960e-5b2a-9050-a127e71faed0",
+      "code": "T004",
+      "deadline": null,
+      "prerequisites": [
+        "a0c43b5f-be24-5f09-834c-ce2219a900d0"
+      ]
+    },
+    {
+      "id": "7669efda-2a58-5c5f-a1db-76f495467606",
+      "title": "Docker local PostgreSQL và cấu hình môi trường",
+      "order": 4,
+      "milestoneId": "bb11f129-960e-5b2a-9050-a127e71faed0",
+      "code": "T005",
+      "deadline": null,
+      "prerequisites": [
+        "51187dd9-0a91-582e-a828-0234037ba2ae"
+      ]
+    },
+    {
+      "id": "175f7522-0199-56ab-a56d-f1947479f5cb",
+      "title": "Flyway, schema ownership, seed và kiểm tra upgrade nền",
+      "order": 5,
+      "milestoneId": "bb11f129-960e-5b2a-9050-a127e71faed0",
+      "code": "T006",
+      "deadline": null,
+      "prerequisites": [
+        "7669efda-2a58-5c5f-a1db-76f495467606"
+      ]
+    },
+    {
+      "id": "bf9507e5-74af-5768-97ed-9fb555fd1eec",
+      "title": "Module boundaries, exception, money/time conventions",
+      "order": 6,
+      "milestoneId": "bb11f129-960e-5b2a-9050-a127e71faed0",
+      "code": "T007",
+      "deadline": null,
+      "prerequisites": [
+        "51187dd9-0a91-582e-a828-0234037ba2ae"
+      ]
+    },
+    {
+      "id": "55197e8b-389c-5c16-93ed-fb1fcd02c21e",
+      "title": "API contract và client generation pipeline",
+      "order": 7,
+      "milestoneId": "bb11f129-960e-5b2a-9050-a127e71faed0",
+      "code": "T008",
+      "deadline": null,
+      "prerequisites": [
+        "a1c607e4-637d-5351-93bb-54ab85782f70",
+        "bf9507e5-74af-5768-97ed-9fb555fd1eec"
+      ]
+    },
+    {
+      "id": "3594cd4d-ca6b-5f28-892c-5de2b6d80656",
+      "title": "CI PR, branch policy và test harness",
+      "order": 8,
+      "milestoneId": "bb11f129-960e-5b2a-9050-a127e71faed0",
+      "code": "T009",
+      "deadline": null,
+      "prerequisites": [
+        "175f7522-0199-56ab-a56d-f1947479f5cb",
+        "55197e8b-389c-5c16-93ed-fb1fcd02c21e"
+      ]
+    },
+    {
+      "id": "8d5489ab-d606-5f99-ab70-c69e23da9fd9",
+      "title": "Container build, registry, staging deploy và smoke test nền",
+      "order": 9,
+      "milestoneId": "bb11f129-960e-5b2a-9050-a127e71faed0",
+      "code": "T010",
+      "deadline": null,
+      "prerequisites": [
+        "3594cd4d-ca6b-5f28-892c-5de2b6d80656"
+      ]
+    },
+    {
+      "id": "c66e9e84-eaf3-5d5e-a745-ffd4104a573f",
+      "title": "Wireframe luồng buyer/seller/admin và bộ UI tối thiểu",
+      "order": 0,
+      "milestoneId": "ac3f8222-2665-5a7e-b204-bf06d0175ff7",
+      "code": "T011",
+      "deadline": null,
+      "prerequisites": [
+        "8257ba74-2a74-56fb-ab99-18ca18d54518"
+      ]
+    },
+    {
+      "id": "0d538dcd-6a6f-5a76-8880-95d8ccf42100",
+      "title": "Thiết kế chi tiết auth, role, profile và migration",
+      "order": 1,
+      "milestoneId": "ac3f8222-2665-5a7e-b204-bf06d0175ff7",
+      "code": "T012",
+      "deadline": null,
+      "prerequisites": [
+        "175f7522-0199-56ab-a56d-f1947479f5cb",
+        "bf9507e5-74af-5768-97ed-9fb555fd1eec"
+      ]
+    },
+    {
+      "id": "488c4e1b-51f2-5293-a9fc-3e85cccc0ed5",
+      "title": "Email adapter và verify/reset token nền",
+      "order": 2,
+      "milestoneId": "ac3f8222-2665-5a7e-b204-bf06d0175ff7",
+      "code": "T013",
+      "deadline": null,
+      "prerequisites": [
+        "0d538dcd-6a6f-5a76-8880-95d8ccf42100"
+      ]
+    },
+    {
+      "id": "f13cec96-83e4-50ca-a974-3f3050dffd55",
+      "title": "Đăng ký/đăng nhập/logout và session lifecycle BE",
+      "order": 3,
+      "milestoneId": "ac3f8222-2665-5a7e-b204-bf06d0175ff7",
+      "code": "T014",
+      "deadline": null,
+      "prerequisites": [
+        "0d538dcd-6a6f-5a76-8880-95d8ccf42100"
+      ]
+    },
+    {
+      "id": "bf96add7-ab44-57ea-a2f0-290bdd16df34",
+      "title": "Xác minh email, quên mật khẩu, khóa tài khoản BE",
+      "order": 4,
+      "milestoneId": "ac3f8222-2665-5a7e-b204-bf06d0175ff7",
+      "code": "T015",
+      "deadline": null,
+      "prerequisites": [
+        "488c4e1b-51f2-5293-a9fc-3e85cccc0ed5",
+        "f13cec96-83e4-50ca-a974-3f3050dffd55"
+      ]
+    },
+    {
+      "id": "45d38e99-4222-556a-a095-2441dd4f6794",
+      "title": "UI tài khoản và tích hợp auth",
+      "order": 5,
+      "milestoneId": "ac3f8222-2665-5a7e-b204-bf06d0175ff7",
+      "code": "T016",
+      "deadline": null,
+      "prerequisites": [
+        "c66e9e84-eaf3-5d5e-a745-ffd4104a573f",
+        "f13cec96-83e4-50ca-a974-3f3050dffd55",
+        "bf96add7-ab44-57ea-a2f0-290bdd16df34"
+      ]
+    },
+    {
+      "id": "05e83d10-021e-5106-8959-c943f519c006",
+      "title": "Hồ sơ và sổ địa chỉ buyer end-to-end",
+      "order": 6,
+      "milestoneId": "ac3f8222-2665-5a7e-b204-bf06d0175ff7",
+      "code": "T017",
+      "deadline": null,
+      "prerequisites": [
+        "f13cec96-83e4-50ca-a974-3f3050dffd55",
+        "c66e9e84-eaf3-5d5e-a745-ffd4104a573f"
+      ]
+    },
+    {
+      "id": "e046aad3-1233-5424-9de2-076c313ed940",
+      "title": "Admin bootstrap và route/permission guard",
+      "order": 7,
+      "milestoneId": "ac3f8222-2665-5a7e-b204-bf06d0175ff7",
+      "code": "T018",
+      "deadline": null,
+      "prerequisites": [
+        "f13cec96-83e4-50ca-a974-3f3050dffd55"
+      ]
+    },
+    {
+      "id": "483e5c47-f2c7-55d8-ae6e-22cb1323ac95",
+      "title": "Thiết kế sellers/catalog/inventory M1, DDL và contracts",
+      "order": 0,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T019",
+      "deadline": null,
+      "prerequisites": [
+        "175f7522-0199-56ab-a56d-f1947479f5cb",
+        "0d538dcd-6a6f-5a76-8880-95d8ccf42100"
+      ]
+    },
+    {
+      "id": "2295e31a-5e02-5d5e-9ead-a4fd17eed390",
+      "title": "Object storage, ảnh public và hồ sơ private",
+      "order": 1,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T020",
+      "deadline": null,
+      "prerequisites": [
+        "e046aad3-1233-5424-9de2-076c313ed940"
+      ]
+    },
+    {
+      "id": "c2e13aa8-3f83-5d27-96ca-0f2c694bee61",
+      "title": "Đăng ký shop và nộp hồ sơ BE",
+      "order": 2,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T021",
+      "deadline": null,
+      "prerequisites": [
+        "483e5c47-f2c7-55d8-ae6e-22cb1323ac95",
+        "2295e31a-5e02-5d5e-9ead-a4fd17eed390"
+      ]
+    },
+    {
+      "id": "67f29d95-e066-509d-844d-9b501b0e2366",
+      "title": "UI seller onboarding và admin duyệt shop",
+      "order": 3,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T022",
+      "deadline": null,
+      "prerequisites": [
+        "c2e13aa8-3f83-5d27-96ca-0f2c694bee61",
+        "c66e9e84-eaf3-5d5e-a745-ffd4104a573f"
+      ]
+    },
+    {
+      "id": "205e4f56-c642-59cf-9f84-291714381a22",
+      "title": "Shop membership và staff permissions end-to-end",
+      "order": 4,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T023",
+      "deadline": null,
+      "prerequisites": [
+        "c2e13aa8-3f83-5d27-96ca-0f2c694bee61"
+      ]
+    },
+    {
+      "id": "41904279-f56b-5b0a-92e2-7682fbfde2dc",
+      "title": "Commission policy và seller acceptance",
+      "order": 5,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T024",
+      "deadline": null,
+      "prerequisites": [
+        "c2e13aa8-3f83-5d27-96ca-0f2c694bee61"
+      ]
+    },
+    {
+      "id": "56d798e3-3246-59f9-bb61-289d36d71b73",
+      "title": "Category admin và seed danh mục",
+      "order": 6,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T025",
+      "deadline": null,
+      "prerequisites": [
+        "483e5c47-f2c7-55d8-ae6e-22cb1323ac95",
+        "e046aad3-1233-5424-9de2-076c313ed940"
+      ]
+    },
+    {
+      "id": "45941576-4616-55e2-bad3-6ee8a7b62db7",
+      "title": "Listing/SKU CRUD backend và quy tắc publish",
+      "order": 7,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T026",
+      "deadline": null,
+      "prerequisites": [
+        "483e5c47-f2c7-55d8-ae6e-22cb1323ac95",
+        "2295e31a-5e02-5d5e-9ead-a4fd17eed390",
+        "56d798e3-3246-59f9-bb61-289d36d71b73"
+      ]
+    },
+    {
+      "id": "23d99a1c-e5a9-514e-b67c-416f2824ac36",
+      "title": "Seller UI sản phẩm, biến thể và ảnh",
+      "order": 8,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T027",
+      "deadline": null,
+      "prerequisites": [
+        "45941576-4616-55e2-bad3-6ee8a7b62db7",
+        "c66e9e84-eaf3-5d5e-a745-ffd4104a573f"
+      ]
+    },
+    {
+      "id": "ad1df975-3bf1-5855-b2e9-ab5a792d88a5",
+      "title": "Điểm xuất hàng, stock và movement BE",
+      "order": 9,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T028",
+      "deadline": null,
+      "prerequisites": [
+        "483e5c47-f2c7-55d8-ae6e-22cb1323ac95"
+      ]
+    },
+    {
+      "id": "bdbb2c21-59f0-57bb-89de-5f730c56c98f",
+      "title": "Seller UI quản lý tồn kho",
+      "order": 10,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T029",
+      "deadline": null,
+      "prerequisites": [
+        "ad1df975-3bf1-5855-b2e9-ab5a792d88a5",
+        "23d99a1c-e5a9-514e-b67c-416f2824ac36"
+      ]
+    },
+    {
+      "id": "d3c70a92-ece5-5f47-b262-0d71bc9ee4ca",
+      "title": "Public catalog query, shop page và search cơ bản",
+      "order": 11,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T030",
+      "deadline": null,
+      "prerequisites": [
+        "45941576-4616-55e2-bad3-6ee8a7b62db7",
+        "ad1df975-3bf1-5855-b2e9-ab5a792d88a5"
+      ]
+    },
+    {
+      "id": "73889c43-be91-5258-be12-73e4225db0b9",
+      "title": "Storefront responsive và product detail",
+      "order": 12,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T031",
+      "deadline": null,
+      "prerequisites": [
+        "d3c70a92-ece5-5f47-b262-0d71bc9ee4ca",
+        "c66e9e84-eaf3-5d5e-a745-ffd4104a573f"
+      ]
+    },
+    {
+      "id": "0979cc83-8eda-5107-b9e9-231f672f3eed",
+      "title": "Landing page, SEO và social sharing",
+      "order": 13,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T032",
+      "deadline": null,
+      "prerequisites": [
+        "73889c43-be91-5258-be12-73e4225db0b9"
+      ]
+    },
+    {
+      "id": "79ac4c21-0862-524c-a4ca-002666b56049",
+      "title": "Demo M1 và integration ownership regression",
+      "order": 14,
+      "milestoneId": "d02aee98-fabd-547c-bbec-9dd5bcd71f1a",
+      "code": "T033",
+      "deadline": null,
+      "prerequisites": [
+        "67f29d95-e066-509d-844d-9b501b0e2366",
+        "205e4f56-c642-59cf-9f84-291714381a22",
+        "41904279-f56b-5b0a-92e2-7682fbfde2dc",
+        "bdbb2c21-59f0-57bb-89de-5f730c56c98f",
+        "0979cc83-8eda-5107-b9e9-231f672f3eed"
+      ]
+    },
+    {
+      "id": "6553d9e4-1a66-579a-bbdb-e8ae69244860",
+      "title": "Thiết kế order/payment COD/reservation và state transitions",
+      "order": 0,
+      "milestoneId": "e2917e96-148d-586e-b184-86b6c379ba7b",
+      "code": "T034",
+      "deadline": null,
+      "prerequisites": [
+        "79ac4c21-0862-524c-a4ca-002666b56049"
+      ]
+    },
+    {
+      "id": "334fd94a-07b0-544a-9ef2-12815f6e9678",
+      "title": "Cart backend và UI nhiều shop",
+      "order": 1,
+      "milestoneId": "e2917e96-148d-586e-b184-86b6c379ba7b",
+      "code": "T035",
+      "deadline": null,
+      "prerequisites": [
+        "6553d9e4-1a66-579a-bbdb-e8ae69244860",
+        "05e83d10-021e-5106-8959-c943f519c006"
+      ]
+    },
+    {
+      "id": "76c240dd-be92-5290-bae0-b009f8728ade",
+      "title": "Shipping zone/rate cấu hình và quote",
+      "order": 2,
+      "milestoneId": "e2917e96-148d-586e-b184-86b6c379ba7b",
+      "code": "T036",
+      "deadline": null,
+      "prerequisites": [
+        "6553d9e4-1a66-579a-bbdb-e8ae69244860",
+        "ad1df975-3bf1-5855-b2e9-ab5a792d88a5"
+      ]
+    },
+    {
+      "id": "5744754d-9578-5c01-8d28-fb7f54557621",
+      "title": "Reservation APIs và concurrency tests",
+      "order": 3,
+      "milestoneId": "e2917e96-148d-586e-b184-86b6c379ba7b",
+      "code": "T037",
+      "deadline": null,
+      "prerequisites": [
+        "6553d9e4-1a66-579a-bbdb-e8ae69244860",
+        "ad1df975-3bf1-5855-b2e9-ab5a792d88a5"
+      ]
+    },
+    {
+      "id": "083ede7d-d60a-595a-a131-da508cf881c3",
+      "title": "Outbox/inbox, worker leases và replay nền",
+      "order": 4,
+      "milestoneId": "e2917e96-148d-586e-b184-86b6c379ba7b",
+      "code": "T038",
+      "deadline": null,
+      "prerequisites": [
+        "bf9507e5-74af-5768-97ed-9fb555fd1eec",
+        "8d5489ab-d606-5f99-ab70-c69e23da9fd9"
+      ]
+    },
+    {
+      "id": "106f3db3-2c6a-5643-a711-a2e1eea6a0c0",
+      "title": "Checkout orchestration và COD obligations",
+      "order": 5,
+      "milestoneId": "e2917e96-148d-586e-b184-86b6c379ba7b",
+      "code": "T039",
+      "deadline": null,
+      "prerequisites": [
+        "334fd94a-07b0-544a-9ef2-12815f6e9678",
+        "76c240dd-be92-5290-bae0-b009f8728ade",
+        "5744754d-9578-5c01-8d28-fb7f54557621",
+        "083ede7d-d60a-595a-a131-da508cf881c3",
+        "41904279-f56b-5b0a-92e2-7682fbfde2dc"
+      ]
+    },
+    {
+      "id": "807b28b7-f64c-56ed-9e21-72ad55b2b076",
+      "title": "Checkout UI, xác nhận giá và kết quả đặt hàng",
+      "order": 6,
+      "milestoneId": "e2917e96-148d-586e-b184-86b6c379ba7b",
+      "code": "T040",
+      "deadline": null,
+      "prerequisites": [
+        "106f3db3-2c6a-5643-a711-a2e1eea6a0c0",
+        "73889c43-be91-5258-be12-73e4225db0b9"
+      ]
+    },
+    {
+      "id": "68fc40c1-33bf-5604-aa54-a7ef51dee595",
+      "title": "Buyer order list/detail và quyền truy cập",
+      "order": 7,
+      "milestoneId": "e2917e96-148d-586e-b184-86b6c379ba7b",
+      "code": "T041",
+      "deadline": null,
+      "prerequisites": [
+        "106f3db3-2c6a-5643-a711-a2e1eea6a0c0"
+      ]
+    },
+    {
+      "id": "92cbf139-2fcb-508d-b6a3-df62b292b89f",
+      "title": "Seller order list/detail, confirm/reject",
+      "order": 8,
+      "milestoneId": "e2917e96-148d-586e-b184-86b6c379ba7b",
+      "code": "T042",
+      "deadline": null,
+      "prerequisites": [
+        "106f3db3-2c6a-5643-a711-a2e1eea6a0c0",
+        "205e4f56-c642-59cf-9f84-291714381a22"
+      ]
+    },
+    {
+      "id": "885e8105-d279-5001-a84e-ca7ef808867e",
+      "title": "Cancel/expire worker và xử lý quá hạn",
+      "order": 9,
+      "milestoneId": "e2917e96-148d-586e-b184-86b6c379ba7b",
+      "code": "T043",
+      "deadline": null,
+      "prerequisites": [
+        "68fc40c1-33bf-5604-aa54-a7ef51dee595",
+        "92cbf139-2fcb-508d-b6a3-df62b292b89f",
+        "083ede7d-d60a-595a-a131-da508cf881c3"
+      ]
+    },
+    {
+      "id": "22cb5e57-e160-5fa4-a0da-96d1ae31af8c",
+      "title": "Email đơn hàng và lịch sử gửi",
+      "order": 10,
+      "milestoneId": "e2917e96-148d-586e-b184-86b6c379ba7b",
+      "code": "T044",
+      "deadline": null,
+      "prerequisites": [
+        "488c4e1b-51f2-5293-a9fc-3e85cccc0ed5",
+        "083ede7d-d60a-595a-a131-da508cf881c3",
+        "106f3db3-2c6a-5643-a711-a2e1eea6a0c0"
+      ]
+    },
+    {
+      "id": "4a8092d7-0285-5642-a3a3-119e99c6823f",
+      "title": "Demo M2 và test E2E đặt hàng",
+      "order": 11,
+      "milestoneId": "e2917e96-148d-586e-b184-86b6c379ba7b",
+      "code": "T045",
+      "deadline": null,
+      "prerequisites": [
+        "807b28b7-f64c-56ed-9e21-72ad55b2b076",
+        "68fc40c1-33bf-5604-aa54-a7ef51dee595",
+        "92cbf139-2fcb-508d-b6a3-df62b292b89f",
+        "885e8105-d279-5001-a84e-ca7ef808867e",
+        "22cb5e57-e160-5fa4-a0da-96d1ae31af8c"
+      ]
+    },
+    {
+      "id": "fd0df3cf-3d55-5d4f-86fd-90a44ab35696",
+      "title": "Thiết kế fulfillment/aftersales và financial event mapping",
+      "order": 0,
+      "milestoneId": "57bf8c86-3ff2-5703-adf6-949f137bce34",
+      "code": "T046",
+      "deadline": null,
+      "prerequisites": [
+        "4a8092d7-0285-5642-a3a3-119e99c6823f"
+      ]
+    },
+    {
+      "id": "bf6eeb0f-8975-5c59-8f62-a3eea386a39b",
+      "title": "Shipment và dispatch end-to-end",
+      "order": 1,
+      "milestoneId": "57bf8c86-3ff2-5703-adf6-949f137bce34",
+      "code": "T047",
+      "deadline": null,
+      "prerequisites": [
+        "fd0df3cf-3d55-5d4f-86fd-90a44ab35696"
+      ]
+    },
+    {
+      "id": "4bfec9a1-bbd3-541a-81d5-77c6c8b9be6e",
+      "title": "Cập nhật giao hàng, giao thất bại và hàng quay về",
+      "order": 2,
+      "milestoneId": "57bf8c86-3ff2-5703-adf6-949f137bce34",
+      "code": "T048",
+      "deadline": null,
+      "prerequisites": [
+        "bf6eeb0f-8975-5c59-8f62-a3eea386a39b"
+      ]
+    },
+    {
+      "id": "e127d4c2-6f02-5d66-8698-72d6dfe2ed5d",
+      "title": "COD collection, remittance và allocations",
+      "order": 3,
+      "milestoneId": "57bf8c86-3ff2-5703-adf6-949f137bce34",
+      "code": "T049",
+      "deadline": null,
+      "prerequisites": [
+        "fd0df3cf-3d55-5d4f-86fd-90a44ab35696",
+        "4bfec9a1-bbd3-541a-81d5-77c6c8b9be6e"
+      ]
+    },
+    {
+      "id": "3340fec6-7385-5b2e-bc61-65215a25830e",
+      "title": "Admin return case và kiểm hàng end-to-end",
+      "order": 4,
+      "milestoneId": "57bf8c86-3ff2-5703-adf6-949f137bce34",
+      "code": "T050",
+      "deadline": null,
+      "prerequisites": [
+        "fd0df3cf-3d55-5d4f-86fd-90a44ab35696",
+        "4bfec9a1-bbd3-541a-81d5-77c6c8b9be6e"
+      ]
+    },
+    {
+      "id": "ae1637ec-f616-50cf-8cc3-99f253821424",
+      "title": "Refund thủ công và điều chỉnh COD",
+      "order": 5,
+      "milestoneId": "57bf8c86-3ff2-5703-adf6-949f137bce34",
+      "code": "T051",
+      "deadline": null,
+      "prerequisites": [
+        "e127d4c2-6f02-5d66-8698-72d6dfe2ed5d",
+        "3340fec6-7385-5b2e-bc61-65215a25830e"
+      ]
+    },
+    {
+      "id": "2d5bb42c-1643-5cf2-8424-732dea4658d1",
+      "title": "Kiểm thử tích hợp fulfillment/payment/return",
+      "order": 6,
+      "milestoneId": "57bf8c86-3ff2-5703-adf6-949f137bce34",
+      "code": "T052",
+      "deadline": null,
+      "prerequisites": [
+        "e127d4c2-6f02-5d66-8698-72d6dfe2ed5d",
+        "3340fec6-7385-5b2e-bc61-65215a25830e",
+        "ae1637ec-f616-50cf-8cc3-99f253821424"
+      ]
+    },
+    {
+      "id": "4e0bf34e-f9ad-5cd6-9306-1504b072fbc9",
+      "title": "Thiết kế operational ledger và payout invariants",
+      "order": 0,
+      "milestoneId": "16036cf7-1f2a-5729-ab0a-627173a7354e",
+      "code": "T053",
+      "deadline": null,
+      "prerequisites": [
+        "fd0df3cf-3d55-5d4f-86fd-90a44ab35696"
+      ]
+    },
+    {
+      "id": "aa44eb33-b72a-5e3b-a497-0c40bae86700",
+      "title": "Journal append-only, balance validation và reversal",
+      "order": 1,
+      "milestoneId": "16036cf7-1f2a-5729-ab0a-627173a7354e",
+      "code": "T054",
+      "deadline": null,
+      "prerequisites": [
+        "4e0bf34e-f9ad-5cd6-9306-1504b072fbc9",
+        "e127d4c2-6f02-5d66-8698-72d6dfe2ed5d",
+        "ae1637ec-f616-50cf-8cc3-99f253821424"
+      ]
+    },
+    {
+      "id": "8b8c17e5-c8e8-569c-b0fa-8f268ef633b0",
+      "title": "Seller entitlements và eligibility workflow",
+      "order": 2,
+      "milestoneId": "16036cf7-1f2a-5729-ab0a-627173a7354e",
+      "code": "T055",
+      "deadline": null,
+      "prerequisites": [
+        "aa44eb33-b72a-5e3b-a497-0c40bae86700",
+        "3340fec6-7385-5b2e-bc61-65215a25830e"
+      ]
+    },
+    {
+      "id": "3ed19857-ba4b-56f3-a13a-87561c119e34",
+      "title": "Manual payout batches và chống trả trùng",
+      "order": 3,
+      "milestoneId": "16036cf7-1f2a-5729-ab0a-627173a7354e",
+      "code": "T056",
+      "deadline": null,
+      "prerequisites": [
+        "8b8c17e5-c8e8-569c-b0fa-8f268ef633b0"
+      ]
+    },
+    {
+      "id": "a9637f42-5f29-50ba-95eb-5be7f334b155",
+      "title": "Admin/seller UI đối soát và payout",
+      "order": 4,
+      "milestoneId": "16036cf7-1f2a-5729-ab0a-627173a7354e",
+      "code": "T057",
+      "deadline": null,
+      "prerequisites": [
+        "3ed19857-ba4b-56f3-a13a-87561c119e34",
+        "205e4f56-c642-59cf-9f84-291714381a22"
+      ]
+    },
+    {
+      "id": "d57c0227-a48b-50f5-8bb6-40921aab7d5d",
+      "title": "Audit trail, admin tra cứu và tác vụ cần xử lý",
+      "order": 5,
+      "milestoneId": "16036cf7-1f2a-5729-ab0a-627173a7354e",
+      "code": "T058",
+      "deadline": null,
+      "prerequisites": [
+        "885e8105-d279-5001-a84e-ca7ef808867e",
+        "2d5bb42c-1643-5cf2-8424-732dea4658d1",
+        "a9637f42-5f29-50ba-95eb-5be7f334b155"
+      ]
+    },
+    {
+      "id": "c4d8305e-24c8-5d3a-b7f6-b3df7603a7b0",
+      "title": "Định nghĩa KPI, attribution và nhập chi phí marketing",
+      "order": 6,
+      "milestoneId": "16036cf7-1f2a-5729-ab0a-627173a7354e",
+      "code": "T059",
+      "deadline": null,
+      "prerequisites": [
+        "0979cc83-8eda-5107-b9e9-231f672f3eed",
+        "e127d4c2-6f02-5d66-8698-72d6dfe2ed5d"
+      ]
+    },
+    {
+      "id": "47624c39-7ce8-5c53-8878-348ee3b2643e",
+      "title": "Dashboard MVP, report queries và cohort",
+      "order": 7,
+      "milestoneId": "16036cf7-1f2a-5729-ab0a-627173a7354e",
+      "code": "T060",
+      "deadline": null,
+      "prerequisites": [
+        "c4d8305e-24c8-5d3a-b7f6-b3df7603a7b0",
+        "8b8c17e5-c8e8-569c-b0fa-8f268ef633b0"
+      ]
+    },
+    {
+      "id": "025eaca2-2017-52e0-a5d3-2d83359d0045",
+      "title": "Demo M3 và financial reconciliation tests",
+      "order": 8,
+      "milestoneId": "16036cf7-1f2a-5729-ab0a-627173a7354e",
+      "code": "T061",
+      "deadline": null,
+      "prerequisites": [
+        "d57c0227-a48b-50f5-8bb6-40921aab7d5d",
+        "47624c39-7ce8-5c53-8878-348ee3b2643e"
+      ]
+    },
+    {
+      "id": "a1825ddd-c3e9-5904-ad90-5c7cd24e96cb",
+      "title": "Security review và kiểm thử quyền toàn hệ thống",
+      "order": 0,
+      "milestoneId": "99aac494-2599-5623-837c-e475ee37c579",
+      "code": "T062",
+      "deadline": null,
+      "prerequisites": [
+        "025eaca2-2017-52e0-a5d3-2d83359d0045"
+      ]
+    },
+    {
+      "id": "b3341d80-96c0-57ae-8146-18490a6f7b89",
+      "title": "Performance baseline, indexes và tối ưu có đo",
+      "order": 1,
+      "milestoneId": "99aac494-2599-5623-837c-e475ee37c579",
+      "code": "T063",
+      "deadline": null,
+      "prerequisites": [
+        "025eaca2-2017-52e0-a5d3-2d83359d0045"
+      ]
+    },
+    {
+      "id": "05f68932-59bc-58b9-8da9-05a319a45bd9",
+      "title": "Production infra, secrets, TLS và deployment pipeline",
+      "order": 2,
+      "milestoneId": "99aac494-2599-5623-837c-e475ee37c579",
+      "code": "T064",
+      "deadline": null,
+      "prerequisites": [
+        "8d5489ab-d606-5f99-ab70-c69e23da9fd9",
+        "025eaca2-2017-52e0-a5d3-2d83359d0045"
+      ]
+    },
+    {
+      "id": "04658c7a-0151-57e9-9d5b-a7a18d5d8a37",
+      "title": "Metrics, alerts, worker lag và operational runbooks",
+      "order": 3,
+      "milestoneId": "99aac494-2599-5623-837c-e475ee37c579",
+      "code": "T065",
+      "deadline": null,
+      "prerequisites": [
+        "05f68932-59bc-58b9-8da9-05a319a45bd9"
+      ]
+    },
+    {
+      "id": "9f02e6c5-306a-55b1-afd7-e3f65febd864",
+      "title": "Backup restore drill và rollback rehearsal",
+      "order": 4,
+      "milestoneId": "99aac494-2599-5623-837c-e475ee37c579",
+      "code": "T066",
+      "deadline": null,
+      "prerequisites": [
+        "05f68932-59bc-58b9-8da9-05a319a45bd9"
+      ]
+    },
+    {
+      "id": "bf35785a-61fa-58e1-9ef9-591ee94f53a6",
+      "title": "Content/data launch pack và tài liệu vận hành",
+      "order": 5,
+      "milestoneId": "99aac494-2599-5623-837c-e475ee37c579",
+      "code": "T067",
+      "deadline": null,
+      "prerequisites": [
+        "d57c0227-a48b-50f5-8bb6-40921aab7d5d",
+        "05f68932-59bc-58b9-8da9-05a319a45bd9"
+      ]
+    },
+    {
+      "id": "a9e07528-9987-535a-9955-517a7d9c0122",
+      "title": "UAT buyer/seller/admin và sửa lỗi trong scope",
+      "order": 6,
+      "milestoneId": "99aac494-2599-5623-837c-e475ee37c579",
+      "code": "T068",
+      "deadline": null,
+      "prerequisites": [
+        "a1825ddd-c3e9-5904-ad90-5c7cd24e96cb",
+        "b3341d80-96c0-57ae-8146-18490a6f7b89",
+        "04658c7a-0151-57e9-9d5b-a7a18d5d8a37",
+        "9f02e6c5-306a-55b1-afd7-e3f65febd864",
+        "bf35785a-61fa-58e1-9ef9-591ee94f53a6"
+      ]
+    },
+    {
+      "id": "76221d80-52df-5e3f-9887-d9f8312f769d",
+      "title": "Release pilot và nghiệm thu go-live",
+      "order": 7,
+      "milestoneId": "99aac494-2599-5623-837c-e475ee37c579",
+      "code": "T069",
+      "deadline": null,
+      "prerequisites": [
+        "a9e07528-9987-535a-9955-517a7d9c0122"
+      ]
+    },
+    {
+      "id": "ab1cefc8-a177-574f-905e-f2dc553f2ec8",
+      "title": "Hypercare, handoff dev và retrospective estimate",
+      "order": 8,
+      "milestoneId": "99aac494-2599-5623-837c-e475ee37c579",
+      "code": "T070",
+      "deadline": null,
+      "prerequisites": [
+        "76221d80-52df-5e3f-9887-d9f8312f769d"
+      ]
+    },
+    {
+      "id": "44857cb9-e6b7-5f76-a8d1-9cf0948406a8",
+      "title": "MFI-01 — Phạm vi theo hồ sơ MFI",
+      "order": 0,
+      "milestoneId": "b68e28c7-9e09-5e9e-8e7e-3c67830b6d23",
+      "code": "MFI-01",
+      "deadline": null,
+      "prerequisites": []
+    },
+    {
+      "id": "e7aa26f1-1e6a-546c-820b-d5c0e791bb8f",
+      "title": "MFI-02 — Phạm vi theo hồ sơ MFI",
+      "order": 1,
+      "milestoneId": "b68e28c7-9e09-5e9e-8e7e-3c67830b6d23",
+      "code": "MFI-02",
+      "deadline": null,
+      "prerequisites": []
+    },
+    {
+      "id": "fa22ae16-a0b0-521c-be1e-7567dde22e2f",
+      "title": "Route/component map, feature matrix và implementation plan",
+      "order": 2,
+      "milestoneId": "b68e28c7-9e09-5e9e-8e7e-3c67830b6d23",
+      "code": "MFI-03",
+      "deadline": null,
+      "prerequisites": []
+    },
+    {
+      "id": "8b756206-15c9-5874-8329-7602e50621fb",
+      "title": "Design foundation và buyer storefront shell",
+      "order": 3,
+      "milestoneId": "b68e28c7-9e09-5e9e-8e7e-3c67830b6d23",
+      "code": "MFI-04",
+      "deadline": null,
+      "prerequisites": []
+    },
+    {
+      "id": "f9bb96f3-fb44-5e35-b72f-548b26c8c980",
+      "title": "Homepage redesign",
+      "order": 4,
+      "milestoneId": "b68e28c7-9e09-5e9e-8e7e-3c67830b6d23",
+      "code": "MFI-05A",
+      "deadline": null,
+      "prerequisites": []
+    },
+    {
+      "id": "96daa11c-4ec0-586b-a5cf-99828963a363",
+      "title": "Catalog redesign",
+      "order": 5,
+      "milestoneId": "b68e28c7-9e09-5e9e-8e7e-3c67830b6d23",
+      "code": "MFI-05B",
+      "deadline": null,
+      "prerequisites": []
+    },
+    {
+      "id": "924843fc-8537-5fc8-8363-cc1c68ee2851",
+      "title": "Product detail redesign",
+      "order": 6,
+      "milestoneId": "b68e28c7-9e09-5e9e-8e7e-3c67830b6d23",
+      "code": "MFI-05C",
+      "deadline": null,
+      "prerequisites": []
+    },
+    {
+      "id": "0a07030d-54f7-5bfd-85ad-3a73083ddd73",
+      "title": "Vendor storefront redesign",
+      "order": 7,
+      "milestoneId": "b68e28c7-9e09-5e9e-8e7e-3c67830b6d23",
+      "code": "MFI-05D",
+      "deadline": null,
+      "prerequisites": []
+    },
+    {
+      "id": "9b0b5ec7-3084-5177-8771-1d0db6536380",
+      "title": "Feature Registry và Buyer Account",
+      "order": 8,
+      "milestoneId": "b68e28c7-9e09-5e9e-8e7e-3c67830b6d23",
+      "code": "MFI-06",
+      "deadline": null,
+      "prerequisites": []
+    },
+    {
+      "id": "f9bd7f14-6f25-5b7b-9f14-a5ed4e33de35",
+      "title": "Full Integration Regression",
+      "order": 9,
+      "milestoneId": "b68e28c7-9e09-5e9e-8e7e-3c67830b6d23",
+      "code": "MFI-07",
+      "deadline": null,
+      "prerequisites": []
+    },
+    {
+      "id": "d6fd4078-93a8-53fc-9220-ee09685a7d77",
+      "title": "Owner Demo và M1 Final Acceptance",
+      "order": 10,
+      "milestoneId": "b68e28c7-9e09-5e9e-8e7e-3c67830b6d23",
+      "code": "MFI-08",
+      "deadline": null,
+      "prerequisites": []
+    },
+    {
+      "id": "fc49d8ee-69f0-5a13-bbe4-efe74594c086",
+      "title": "Final Integration và M1 Closure",
+      "order": 11,
+      "milestoneId": "b68e28c7-9e09-5e9e-8e7e-3c67830b6d23",
+      "code": "MFI-FINAL",
+      "deadline": null,
+      "prerequisites": []
+    },
+    {
+      "id": "01a88521-85e3-5e92-9da3-464c0b207fe5",
+      "title": "Test harness môi trường cô lập",
+      "order": 0,
+      "milestoneId": "486d7867-2e42-585a-974a-bced6e32f807",
+      "code": "TH001",
+      "deadline": null,
+      "prerequisites": []
+    }
+  ]
+}

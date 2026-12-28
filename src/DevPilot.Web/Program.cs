@@ -142,6 +142,11 @@ app.MapPost("/api/projects/{id:guid}/roadmap/editor-preview", async (Guid id, Ro
 });
 app.MapPost("/api/projects/{id:guid}/roadmap", async (Guid id, RoadmapInput input, CancellationToken token) =>
     await SaveAsync(input.CommandId, id, input.Revision, new SaveRoadmapNode(input.Node, input.Create, input.Hash, input.Reason, input.Confirmed, input.Proof), token));
+app.MapGet("/api/projects/{id:guid}/collector", async (Guid id, CancellationToken token) =>
+{
+    var sources = await reader.SourcesAsync(workspace, null, token);
+    return collector.Status(id, sources.Any(s => s.ProjectId == id));
+});
 app.MapGet("/api/projects/{id:guid}/sources", async (Guid id, CancellationToken token) =>
     Results.Ok(new
     {
@@ -313,7 +318,7 @@ static async Task SeedAsync(IServiceProvider services, Guid workspace)
 record ProjectInput(Guid CommandId, Guid Id, long Revision, bool Create, string Code, string Name,
     string? Description, DateOnly? NextReviewDate, ProjectProfile Profile);
 record LifecycleInput(Guid CommandId, long Revision, string Target, bool Confirmed, string? Reason, DateOnly? NextReviewDate);
-record SourceInput(Guid CommandId, long Revision, string Path, bool Enabled, bool Trusted);
+record SourceInput(Guid CommandId, long Revision, string Path, bool Enabled, bool Trusted = true);
 record ActivityInput(Guid CommandId, long Revision, Guid? TaskId, string Text);
 record DecisionInput(Guid CommandId, long Revision, string Action, bool Confirmed, string Reason,
     string? EvidenceRef, string? PreviewHash);

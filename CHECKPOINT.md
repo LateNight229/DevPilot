@@ -1,5 +1,13 @@
 # PROJECT OS — Bàn giao hiện hành
 
+## DevPilot · DP14 InReview
+
+Owner nghiệm thu DP13 PASS trong MVP, đã commit push. Main sạch tại bff50e473307e7a7edea59799e0c7b5d4643dee7 trùng origin/main trước DP14. Codex Direct do Agent Bridge V2 chưa đăng ký root. Nguồn backlog DP14 và gate release trong DEVPILOT_REBASELINE_REVIEW.md. Diff chưa commit gồm Start-DevPilot.bat, docs/dev/collector.v1.schema.json, DEVPILOT_GUIDE.md, DP14_RELEASE.md, DP14_REAL_PROJECT_UAT.md, tests/DevPilot.Release và checkpoint. Không sửa ledger, T014, logic sản phẩm hoặc workspace cũ.
+
+[Báo cáo](docs/dev/DP14_RELEASE.md) · [Hướng dẫn](docs/dev/DEVPILOT_GUIDE.md) · [Real Project UAT](docs/dev/DP14_REAL_PROJECT_UAT.md). Owner chọn DevPilot làm công cụ cá nhân, chấp nhận residual risks MVP, không DP14-R1. Lỗi phát sinh xử lý theo nhu cầu thực tế. BAT --serve đã mở 127.0.0.1:51842, Edge HTTP 200, Web v9 có 0 project. Đã kiểm tra form Add Project. Chờ Owner chọn dự án, walkthrough thực tế và xác nhận sử dụng được trước khi chốt PASS và commit sạch. DP01 và DP11 PARTIAL. Collector có thể bỏ qua thay đổi giữ nguyên size và mtime. Backup Settings chưa hoạt động thật, chỉ mô phỏng lịch và không tạo bản sao. Workspace thật, cutover và Owner UAT NOT_RUN.
+
+Windows x64, SDK 10.0.404. Start-DevPilot.bat --smoke-fixture exit 0. pwsh -NoProfile -File tests/DevPilot.Release/run.ps1 exit 0, TEMP/dp14-release.log. Full regression 69/69, 0 skip. Edge 48 + 160 tổ hợp, 176 request cùng origin, 0 ngoài origin trong kiểm tra offline. Bản sao v8 giữ 30 bảng/31 dòng sau migration v9. Backup/restore Web v9 trùng 44 bảng/300 dòng. SQLite 3.53.3 đi kèm ứng dụng kiểm tra integrity và FK đạt, Python SQLite 3.40.1 báo CHECK với NULL JSON. Crash, replay, security, persistence, đo 100 sự kiện và schema đã kiểm tra. Scheduler PASS, python TEMP/dp14-scheduler.py TEMP/DP14-1798427507826 exit 0. Sau 901,265 giây không có HTTP, SQLite ghi đúng một nhắc Inactivity.
+
 ## DevPilot · DP13 InReview
 
 Owner nghiệm thu DP12 PASS. Main sạch tại 8e41f6b60709fc961e676a1b19b808993662d8df trùng origin/main trước DP13. Codex Direct vì V2 chưa đăng ký root. Theo DEVPILOT_REBASELINE_REVIEW.md mục 6–7, DP13. Diff chưa commit gồm Program.cs, SourceCollector.cs, portfolio.js, Reminders.cs ở Application và Persistence, PersistenceServices.cs, ProjectStore.cs, ProjectStore.Collector.cs, WorkspaceDatabase.cs, WebCollectorTests.cs, ReminderTests.cs và checkpoint. Chờ Owner review.

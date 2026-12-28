@@ -7,13 +7,22 @@ using ProjectOS.Application;
 internal sealed class SourceCollector(IProjectReader reader, ProjectService projects, IReminderService reminders, Guid workspace, Guid device)
 {
     private readonly SemaphoreSlim gate = new(1);
+    private const int IntervalSeconds = 30;
+    private sealed record Feedback(bool Scanning, DateTimeOffset? At, string? Result, int NewEvents);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, Feedback> latest = new();
+
+    public object Status(Guid project, bool enabled)
+    {
+        latest.TryGetValue(project, out var last);
+        return new { enabled, intervalSeconds = IntervalSeconds, last };
+    }
     private const int Limit = 1024 * 1024;
     private static readonly UTF8Encoding Utf8 = new(false, true);
     private static string Hash(ReadOnlySpan<byte> bytes) => Convert.ToHexString(SHA256.HashData(bytes));
 
     public async Task RunAsync(CancellationToken token)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(IntervalSeconds));
         do
         {
             try { await ScanAsync(null, token); }
@@ -30,16 +39,38 @@ internal sealed class SourceCollector(IProjectReader reader, ProjectService proj
         try
         {
             var sources = await reader.SourcesAsync(workspace, null, token);
-            foreach (var source in sources.Where(s => project is null || s.ProjectId == project))
+            foreach (var group in sources.Where(s => project is null || s.ProjectId == project).GroupBy(s => s.ProjectId))
             {
-                var batch = await ReadAsync(source, token);
-                if (batch is null) continue;
-                var current = await projects.ReadAsync(workspace, source.ProjectId, token);
-                if (current is null) continue;
-                var command = Guid.NewGuid();
-                await projects.SaveAsync(command, new ProjectWriteRequest(workspace, device, command,
-                    source.ProjectId, current.Revision, batch), token);
-                await reminders.ScanAsync(workspace, token);
+                var previous = latest.GetValueOrDefault(group.Key) ?? new Feedback(false, null, null, 0);
+                latest[group.Key] = previous with { Scanning = true };
+                var result = "unchanged";
+                var count = 0;
+                try
+                {
+                    foreach (var source in group)
+                    {
+                        var batch = await ReadAsync(source, token);
+                        if ((batch is null ? source.Error : batch.Error) is not null) result = "sourceError";
+                        if (batch is null) continue;
+                        var current = await projects.ReadAsync(workspace, source.ProjectId, token);
+                        if (current is null) continue;
+                        var command = Guid.NewGuid();
+                        var receipt = await projects.SaveAsync(command, new ProjectWriteRequest(workspace, device, command,
+                            source.ProjectId, current.Revision, batch), token);
+                        count += receipt.Result.GetProperty("NewEvents").GetInt32();
+                        if (result != "sourceError") result = "success";
+                        await reminders.ScanAsync(workspace, token);
+                    }
+                }
+                catch
+                {
+                    result = "error";
+                    throw;
+                }
+                finally
+                {
+                    latest[group.Key] = new Feedback(false, DateTimeOffset.UtcNow, result, count);
+                }
             }
         }
         finally { gate.Release(); }
@@ -110,7 +141,7 @@ internal sealed class SourceCollector(IProjectReader reader, ProjectService proj
                 lineNo++;
                 if (string.IsNullOrWhiteSpace(line)) continue;
                 using var json = JsonDocument.Parse(line);
-                events.Add(ParseEvent(json.RootElement, $"byte:{offset}/line:{lineNo}"));
+                events.Add(ParseEvent(json.RootElement, $"byte:{offset}/line:{lineNo}", true));
             }
         }
         else
@@ -179,12 +210,12 @@ internal sealed class SourceCollector(IProjectReader reader, ProjectService proj
         return date.ToUnixTimeMilliseconds();
     }
 
-    private static SourceEvent ParseEvent(JsonElement item, string locator)
+    private static SourceEvent ParseEvent(JsonElement item, string locator, bool jsonl = false)
     {
         var project = RequiredProject(item);
         var fields = item.EnumerateObject().Select(p => p.Name).ToArray();
         if (fields.Distinct().Count() != fields.Length || fields.Any(f => f is not
-            ("schemaVersion" or "projectId" or "taskId" or "code" or "eventId" or "eventAt" or "state" or "executor" or "startedAt")))
+            ("schemaVersion" or "projectId" or "taskId" or "code" or "eventId" or "eventAt" or "state" or "executor" or "startedAt" or "ownerConfirmed" or "evidenceRef")))
             throw new InvalidDataException();
         var task = Id(item, "taskId");
         var code = Value(item, "code");
@@ -195,8 +226,13 @@ internal sealed class SourceCollector(IProjectReader reader, ProjectService proj
         var started = Timestamp(item, "startedAt");
         var executor = Value(item, "executor") switch { "Codex" => "Codex", "OpenCode" => "OpenCode", null => null, _ => "Other" };
         var eventId = Value(item, "eventId");
+        var confirmed = jsonl && state == "Done" && !string.IsNullOrWhiteSpace(eventId) &&
+            item.TryGetProperty("ownerConfirmed", out var approval) && approval.ValueKind == JsonValueKind.True;
+        var evidence = Value(item, "evidenceRef");
         var hash = Hash(JsonSerializer.SerializeToUtf8Bytes(new { project, task, code, state, at, started, executor }));
+        if (confirmed || evidence is not null)
+            hash = Hash(JsonSerializer.SerializeToUtf8Bytes(new { hash, confirmed, evidence }));
         var key = string.IsNullOrWhiteSpace(eventId) ? hash : Hash(Utf8.GetBytes(eventId));
-        return new(key, hash, locator, project, task, code, state, at, executor, started, null);
+        return new(key, hash, locator, project, task, code, state, at, executor, started, null, confirmed, evidence);
     }
 }

@@ -84,6 +84,7 @@ internal sealed partial class ProjectStore
             throw new ProjectWriteException("Nguồn hoặc revision đã thay đổi.");
 
         var applied = 0;
+        var newEvents = 0;
         var leaves = project.Leaves!.ToDictionary(t => t.Id);
         foreach (var item in batch.Events)
         {
@@ -91,6 +92,7 @@ internal sealed partial class ProjectStore
                 SELECT hash AS Value FROM dp11_observation WHERE source_id={id} AND event_key={item.Key}
                 """).ToListAsync(token);
             if (hashes.Contains(item.Hash)) continue;
+            newEvents++;
             var matches = project.Roadmap!.Where(n => n.Kind == "Task" &&
                 (item.TaskId is not null || item.Code is not null) &&
                 (item.TaskId is null || n.Id == item.TaskId) &&
@@ -139,7 +141,7 @@ internal sealed partial class ProjectStore
             UPDATE project SET updated_at={now},revision=revision+1 WHERE id={projectId} AND {applied}>0;
             UPDATE workspace SET revision=revision+1 WHERE id={project.WorkspaceId.ToString("D")};
             """, token);
-        return JsonSerializer.SerializeToElement(new { Applied = applied });
+        return JsonSerializer.SerializeToElement(new { Applied = applied, NewEvents = newEvents });
     }
 
     private sealed record SourceGuard(bool Trusted, string? Hash);

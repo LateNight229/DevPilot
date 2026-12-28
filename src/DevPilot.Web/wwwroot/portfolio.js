@@ -6,10 +6,15 @@ const settings = {deadline:3, inactivity:3, stale:2, backup:"Tắt"};
 const projects = [];
 const columns = ["To Do","In Progress","Review","Done"];
 
+let acceptanceDates = {};
 function projectData(project,id) {
  const rollups=new Map(project.progress.map(g=>[g.id,g]));
- const tasks=project.leaves.map(t=>({...t,name:t.title,status:t.state||"Unknown",
-   date:t.acceptedAt===null?null:localDay(t.acceptedAt)}));
+ const tasks=project.leaves.map(t=>{
+   const entry=acceptanceDates[project.id]?.[t.id];
+   const milestoneDate=entry && entry.at===t.acceptedAt && /^\d{4}-\d{2}-\d{2}$/.test(entry.day)?entry:null;
+   return {...t,name:t.title,status:t.state||"Unknown",milestoneDate,
+     date:milestoneDate?.day??(t.acceptedAt===null?null:localDay(t.acceptedAt))};
+ });
  return {...project,uuid:project.id,id,tasks,rollups,summary:rollups.get(project.id)};
 }
 const $=id=>document.getElementById(id);
@@ -200,6 +205,7 @@ async function refreshWork() {
 }
 
 setInterval(()=>{
+ if(view==="settings") refreshCollector();
  if(view==="work" && !document.querySelector("[data-work-note]:focus-within, [data-work-note] button:disabled"))
    refreshWork();
 },15000);
@@ -239,6 +245,26 @@ async function updateInbox(path,body) {
 }
 
 setInterval(()=>{if(view==="reminders") refreshInbox()},15000);
+function collectorText({enabled,intervalSeconds,last}) {
+ const failed=["error","sourceError"].includes(last?.result);
+ const status=last?.scanning?"Đang quét":!enabled?"Đã tắt":failed?"Lỗi":"Đang hoạt động";
+ const at=last?.at?workTime(last.at):"Chưa quét";
+ const results={success:"Thành công",unchanged:"File không thay đổi",sourceError:"Lỗi nguồn",error:"Lỗi quét"};
+ const result=last?.newEvents&&!failed?last.newEvents+" sự kiện mới":results[last?.result];
+ return [status,"Tự động mỗi "+intervalSeconds+" giây",at,result].filter(Boolean).join(" · ");
+}
+
+async function refreshCollector() {
+ const output=$("collector-feedback");
+ if(!output || output.dataset.pending) return;
+ try {
+   const status=await read("/api/projects/"+projects[selected].uuid+"/collector");
+   if(output.isConnected&&!output.dataset.pending) output.textContent=collectorText(status);
+ } catch {
+   if(output.isConnected&&!output.dataset.pending) output.textContent="Không tải được trạng thái Collector.";
+ }
+}
+
 async function showSources(p) {
  const panel=$("sources");
  try {
@@ -251,19 +277,24 @@ async function showSources(p) {
      <div class="fieldgrid"><label>File trong repo<input name="path" list="source-paths" required placeholder="updates.jsonl">
        <datalist id="source-paths">${options}</datalist></label>
      <label><input type="checkbox" name="enabled" checked> Bật thu thập</label>
-     <label><input type="checkbox" name="trusted"> Cho phép cập nhật trạng thái</label></div>
+     <label><input type="checkbox" name="trusted" checked> Cho phép cập nhật trạng thái</label></div>
      <div class="project-actions"><button class="btn-sm">Lưu nguồn</button>
-       <button type="button" class="btn-sm" data-scan>Quét ngay</button><output></output></div></form>
+       <button type="button" class="btn-sm" data-scan>Quét ngay</button><output></output></div>
+     <small id="collector-feedback" role="status" style="display:block;margin-top:6px">Đang tải trạng thái…</small></form>
      ${active.map(s=>`<div class="tree-row"><span>${esc(s.path)}</span>
        <small>${s.enabled?s.trusted?"Tin cậy":"Quan sát":"Tắt"} · ${esc(s.error||"")}${s.readAt?new Date(s.readAt).toLocaleString("vi-VN",{timeZone}):""}</small></div>`).join("")}
      ${observations.slice(0,10).map(o=>`<div class="tree-row"><span>${esc(o.locator)} · ${esc(o.state||"")}</span>
        <small>${esc(o.result)} · ${esc(o.parser)}</small></div>`).join("")}`;
    const form=$("source-form");
-   form.elements.path.addEventListener("change",()=>{
+   refreshCollector();
+   const selectSource=()=>{
      const existing=active.find(s=>s.path===form.elements.path.value);
      form.elements.enabled.checked=existing?.enabled??true;
-     form.elements.trusted.checked=existing?.trusted??false;
-   });
+     form.elements.trusted.checked=existing?.trusted??true;
+   };
+   form.elements.path.value=active.find(s=>s.path==="updates.jsonl")?.path??"updates.jsonl";
+   selectSource();
+   form.elements.path.addEventListener("input",selectSource);
    form.querySelector("[data-scan]").disabled=!active.some(s=>s.enabled);
    if(!path||["Archived","Completed"].includes(p.state))
      form.querySelectorAll("input,button").forEach(el=>el.disabled=true);
@@ -278,6 +309,11 @@ async function sourceAction(scan) {
  const body={commandId:crypto.randomUUID(),revision:p.revision,path:path.value.trim(),
    enabled:enabled.checked,trusted:trusted.checked};
  const buttons=form.querySelectorAll("button");
+ const feedback=$("collector-feedback");
+ if(scan){
+   feedback.dataset.pending="true";
+   feedback.textContent="Đang quét…";
+ }
  buttons.forEach(b=>b.disabled=true);
  try {
    const response=await fetch("/api/projects/"+p.uuid+(scan?"/scan":"/sources"),{
@@ -288,6 +324,9 @@ async function sourceAction(scan) {
  } catch(error) {
    form.querySelector("output").textContent=error.message;
    buttons.forEach(b=>b.disabled=false);
+ } finally {
+   delete feedback.dataset.pending;
+   if(feedback.isConnected) refreshCollector();
  }
 }
 
@@ -330,7 +369,7 @@ function trend(p,range,smooth=false) {
 
 function history(p) {
  const days=Array.from({length:364},(_,i)=>day(363-i));
- const timeline=p.tasks.filter(t=>t.date).sort((a,b)=>b.acceptedAt-a.acceptedAt);
+ const timeline=p.tasks.filter(t=>t.date).sort((a,b)=>b.date.localeCompare(a.date)||b.acceptedAt-a.acceptedAt);
  const activeDay=days.includes(chosenDate)?chosenDate:timeline.find(t=>days.includes(t.date))?.date||days.at(-1);
 
  const cells=days.map((d,i)=>{
@@ -342,6 +381,7 @@ function history(p) {
  const recent=n=>timeline.filter(t=>t.date>=day(n-1)&&t.date<=day(0)).length;
  const totals=[["Total Completed",timeline.length],["Last 7 Days",recent(7)],["Last 30 Days",recent(30)]];
  return `<div class="history-layout"><div class="stat"><h3>Owner nghiệm thu · 52 tuần</h3>
+ ${p.tasks.some(t=>t.milestoneDate)?'<small>Nghiệm thu hồi tố theo ngày commit của task</small>':""}
  <div class="heat-scroll"><div class="heatmap">
  ${["CN","T2","T3","T4","T5","T6","T7"].map(s=>`<small>${s}</small>`).join("")}${cells}</div></div>
  <div class="heat-legend heatmap">0 ${[0,1,2,3,4].map(n=>`<span data-level="${n}"></span>`).join("")} 4+ task/ngày</div>
@@ -359,6 +399,16 @@ async function loadActivity(p) {
  const panel=$("activity");
  try {
    const events=await read("/api/projects/"+p.uuid+"/activity");
+   const dates=new Map(p.tasks.filter(t=>t.milestoneDate).map(t=>[t.id,t.milestoneDate]));
+   const batches=new Map(events.filter(e=>e.operation==="Accept"&&dates.get(e.taskId)?.at===e.at)
+     .map(e=>[e.taskId,e]));
+   for(const event of events){
+     const accept=batches.get(event.taskId);
+     if(accept && event.reason===accept.reason && event.at<=accept.at && ["Start","Submit","Accept"].includes(event.operation))
+       event.milestoneDate=dates.get(event.taskId);
+   }
+   const eventDay=e=>e.milestoneDate?.day??localDay(e.at);
+   events.sort((a,b)=>eventDay(b).localeCompare(eventDay(a))||b.at-a.at);
    if(!panel.isConnected) return;
    const tasks=new Map(p.roadmap.filter(n=>n.kind==="Task").map(n=>[n.id,n]));
    const options=Array.from(tasks.values(),t=>`<option value="${t.id}">${esc(t.code)} · ${esc(t.title)}</option>`).join("");
@@ -373,7 +423,7 @@ async function loadActivity(p) {
    const update=()=>{
      const task=$("activity-task").value, from=$("activity-from").value, to=$("activity-to").value;
      $("activity-rows").innerHTML=events.filter(e=>{
-       const date=localDay(e.at);
+       const date=eventDay(e);
        return (!task||e.taskId===task)&&(!from||date>=from)&&(!to||date<=to);
      }).map(e=>{
        const item=tasks.get(e.taskId);
@@ -384,7 +434,9 @@ async function loadActivity(p) {
          ` · ${esc(e.beforeState)} → ${esc(e.afterState)}`:"";
        return `<div class="tree-row" data-event-id="${e.id}"><span>${item?esc(item.code)+" · ":""}${esc(action)}${change}
          ${e.reason?`<small>${esc(e.reason)}</small>`:""}</span>
-         <small>${esc(e.actor)} · ${esc(e.source)} · ${new Date(e.at).toLocaleString("vi-VN",{timeZone})}</small></div>`;
+         <small>${esc(e.actor)} · ${esc(e.source)} · ${e.milestoneDate?
+           esc(eventDay(e)+" · "+(e.milestoneDate.estimated?"Ước tính theo commit ":"Commit ")+e.milestoneDate.commit):
+           workTime(e.at)}</small></div>`;
      }).join("")||"Không có hoạt động";
    };
    panel.addEventListener("change",update);
@@ -626,6 +678,7 @@ read("/api/session").then(async session=>{
  csrf=session.csrf;
  timeZone=session.timeZone;
  showInbox(await read("/api/reminders"));
+ acceptanceDates=await read("/acceptance-dates.json").catch(()=>({}));
  return loadPortfolio();
 }).catch(()=>{
  $("content").textContent="Không tải được dữ liệu SQLite. Hãy tải lại trang.";
